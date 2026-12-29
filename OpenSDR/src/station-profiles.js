@@ -85,12 +85,15 @@ export class StationProfiles {
         this.value = value;
         this.active = null;
     }
-    remember(view) {
+    remember(view, nextKey = this.active) {
         if (!this.active) return;
         const saved = stationProfile(view);
         this.value.devices[this.active] = saved;
-        // Auch ueber USB, Testsignal und das Entfernen eines KiwiSDR hinweg behalten.
-        if (this.active.startsWith('kiwi:')) this.value.lastKiwi = saved;
+        // Beim Wechsel die laufende Ansicht auch fuer den naechsten Start
+        // mit dem neuen Empfaenger sichern. Alte Sicherungen bleiben lesbar.
+        if (nextKey !== this.active) this.value.devices[nextKey] = saved;
+        if (this.active.startsWith('kiwi:') || nextKey.startsWith('kiwi:')) this.value.lastKiwi = saved;
+        this.active = nextKey;
     }
     select(key, legacy) {
         const {devices,lastKiwi} = this.value;

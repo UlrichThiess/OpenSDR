@@ -75,7 +75,7 @@ test('Alle Katalogbereiche, UTC-Automatik und nur bekannte Profile werden uebern
     }
 });
 
-test('Empfaengerwechsel stellt die aktive Suche, ihre Sperren und die vorherige Auswahl fuer Esc wieder her',()=>{
+test('Empfaengerwechsel behaelt Suche, Sortierung, Scrollposition und Auswahl fuer Esc trotz abweichender Geraeteprofile',()=>{
     const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
     const section=(start,end)=>main.slice(main.indexOf(start),main.indexOf(end,main.indexOf(start)));
     const fields={}, $=id=>fields[id]??={checked:false,value:''};
@@ -98,21 +98,28 @@ test('Empfaengerwechsel stellt die aktive Suche, ihre Sperren und die vorherige 
         updateStationBands(){},displayStationBand(){},renderStations(){},isCatalog:()=>false
     });
     $('source').value=north;
+    $('usb-receiver').value='rtl';
+    stationProfiles.value.devices[south]={controls:{'station-search':'BBC'}};
+    stationProfiles.value.devices[rtlA]={controls:{'station-area':'marine','station-band':'marine-navtex'}};
     app.switchStationReceiver(view);
     assert.equal(headers[2].parentElement['aria-sort'],'descending');
     $('station-search').value='SSTV';
     app.searchStations();
-    $('source').value='demo';
-    app.switchStationReceiver();
-    assert.equal($('station-search').value,'');
-    assert.equal($('station-spectrum').disabled,false);
-    assert.equal(headers[0].parentElement['aria-sort'],'ascending');
-    $('source').value=south;
-    app.switchStationReceiver();
-    assert.equal($('station-search').value,'SSTV');
-    assert.equal($('station-area').value,'all');
-    assert.equal($('station-spectrum').disabled,true);
-    assert.equal($('station-spectrum').checked,false);
+    for (const [source,key] of [[south,south],['demo','demo'],['usb',rtlA],[west,west]]) {
+        $('source').value=source;
+        app.switchStationReceiver();
+        assert.equal(stationProfiles.active,key);
+        assert.equal($('station-search').value,'SSTV');
+        assert.equal($('station-area').value,'all');
+        assert.equal($('station-spectrum').disabled,true);
+        assert.equal($('station-spectrum').checked,false);
+        assert.equal(headers[2].parentElement['aria-sort'],'descending');
+        const saved = stationProfiles.value.devices[key];
+        assert.equal(saved.scrollTop,386);
+        assert.equal(saved.before.band,'ham-40');
+        assert.equal(saved.controls['station-time'],'14:33:21');
+        assert.deepEqual(saved.sort,view.sort);
+    }
     $('station-search').value='';
     app.searchStations();
     assert.equal($('station-area').value,'ham');
@@ -121,7 +128,10 @@ test('Empfaengerwechsel stellt die aktive Suche, ihre Sperren und die vorherige 
     assert.equal($('station-spectrum').disabled,false);
     $('source').value=north;
     app.switchStationReceiver();
-    assert.equal($('station-search').value,'SSTV');
+    assert.equal($('station-search').value,'');
+    assert.equal($('station-area').value,'ham');
+    assert.equal($('station-spectrum').checked,true);
+    assert.equal(stationProfiles.value.devices[north].controls['station-band'],'ham-40');
 });
 
 test('Teilsicherung aktualisiert Listenfilter und nur eine ADS-B-Sortierung',()=>{

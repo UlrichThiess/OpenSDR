@@ -605,9 +605,14 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     renderDigits();
     if (state.pan) scheduleStations();
     else setAxes();
+    // Bei einer automatischen Ersatzfrequenz die Markierung aktualisieren,
+    // ohne dass der spaetere Diagramm-Frame die Senderliste neu zentriert.
+    if (keepStationView) renderStations({ keepPosition:true });
     if (previous === state.hz && !scan) {
-        stationFocusHz = state.hz;
-        renderStations();
+        if (!keepStationView) {
+            stationFocusHz = state.hz;
+            renderStations();
+        }
         persistPreferences();
         return;
     }
@@ -1352,10 +1357,11 @@ function stationDirectory() {
     if (directoryCountry !== areaKey) {
         directoryCountry = areaKey;
         directoryData = null;
+        const switched = state.switchingUsb;
         if (europe.includes(input.country)) loadCountryData(areaKey).then(data => {
             if (directoryCountry !== areaKey) return;
             directoryData = data;
-            renderStations();
+            renderStations({ keepPosition:switched || state.switchingUsb });
         }).catch(error => {
             console.warn('[OpenSDR] Senderliste', input.country, error);
             if (directoryCountry === areaKey) directoryCountry = null;
@@ -1380,6 +1386,8 @@ function updateStationBands() {
     const plan = bandRegion() + '/' + bandCountry();
     const area = $('station-area');
     if (stationPlan !== plan) {
+        const pending = area.value !== stationSelection.area ? area.value : null;
+        const automatic = stationSelection.automatic;
         stationPlan = plan;
         const bands = favoriteBandPlan().concat(catalogBands).sort((a, b) => a.low - b.low || a.high - b.high);
         stationAreas.clear();
@@ -1407,6 +1415,11 @@ function updateStationBands() {
             area.add(new Option(t(name), id));
         }
         setStationBands(stationSelection.area, stationSelection.band);
+        if (automatic) stationSelection.automatic = true;
+        if (pending && stationAreas.has(pending)) {
+            area.value = pending;
+            displayStationBand();
+        }
     }
 }
 
@@ -1639,7 +1652,7 @@ function filteredStationRows(directory, services, { query, area, band, bounds, c
     return sortStations(rows, stationSort, date, showMode);
 }
 
-function renderStations({ saved } = {}) {
+function renderStations({ saved, keepPosition = state.switchingUsb } = {}) {
     if ($('panel-content-stations')?.hidden) return;
     const filters = stationFilters();
     const { query, area, id, band, spectrum, bounds, currentOnly, date } = filters;
@@ -1679,7 +1692,8 @@ function renderStations({ saved } = {}) {
     const nearest = byFrequency && !spectrum && !query &&
         (lastStationHz !== state.hz || (area === 'all' && (reset || changed)));
     // Erst auf die gespeicherte Zeile springen, wenn das Verzeichnis geladen ist.
-    const restoreTop = stationResults.length && (dx || state.stations?.length) ? stationScrollTop : undefined;
+    const restoreTop = stationResults.length && (dx || state.stations?.length)
+        ? stationScrollTop ?? (keepPosition ? $('station-scroll').scrollTop : undefined) : undefined;
     if (restoreTop!=null) stationScrollTop = undefined;
     stationList.show(stationResults, {
         saved, reset, restoreTop, focus: stationFocusHz != null || lastStationHz == null,
@@ -2457,7 +2471,7 @@ function persistPreferences() {
     if (!writeLocal(preferencesKey, currentPreferences())) showMessage(t('Die Einstellungen können in diesem Browser nicht lokal gespeichert werden.'), true);
 }
 
-function rememberStationView(controls) {
+function rememberStationView(controls, nextKey) {
     const scroll = $('station-scroll');
     const previous = stationProfiles.value.devices[stationProfiles.active];
     stationProfiles.remember({
@@ -2466,19 +2480,24 @@ function rememberStationView(controls) {
         automatic: stationSelection.automatic, before: beforeStationSearch,
         sort: stationSort, followNow: state.followNow,
         scrollTop: stationScrollTop ?? (scroll.clientHeight && stationResults.length ? scroll.scrollTop : previous?.scrollTop)
-    });
+    }, nextKey);
 }
 
 function switchStationReceiver(legacy) {
     const controls = currentReceiverControls();
     const key = stationReceiverKey(controls,receiverProfiles.value.selected);
-    if (stationProfiles.active===key) {
+    // Nur beim Programmstart ein gespeichertes Profil laden. Im laufenden
+    // Betrieb bleiben auch Suchkontext, Sortierung und offene Bandwahl intakt.
+    if (stationProfiles.active) {
+        if (stationProfiles.active!==key) {
+            rememberStationView(controls,key);
+            stationScrollTop = stationProfiles.value.devices[key].scrollTop;
+        }
         updateStationBands();
         radioDial?.refresh();
-        renderStations();
+        renderStations({ keepPosition:true });
         return;
     }
-    if (stationProfiles.active) rememberStationView(controls);
     const view = stationProfiles.select(key,legacy);
     for (const [id,value] of Object.entries(view.controls)) {
         if (typeof value==='boolean') $(id).checked = value;
@@ -2502,7 +2521,6 @@ function switchStationReceiver(legacy) {
     }
     // Bei aelteren Einstellungen ist nur die Auswahl vor der Suche gespeichert.
     if (!view.before && view.controls['station-search'].trim()) searchStations();
-    else if (!legacy) { radioDial?.refresh(); renderStations(); }
 }
 
 function restorePreferences() {

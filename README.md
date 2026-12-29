@@ -24,7 +24,7 @@ Mit RTL-SDR oder RSPduo lassen sich **1090 MHz (1090ES)** oder **978 MHz (UAT)**
 
 - Das Tabellen- und das Globussymbol öffnen das Verzeichnis mit 5.420 Betreiberkennungen und die Weltkarte. Flugzeugdetails können per ICAO-Adresse über ADSBDB ergänzt werden.
 - Separate Fenster kehren beim Start von OpenSDR oder beim passenden Empfang an ihren Platz zurück. Der [Fensterfokus für Chrome](OpenSDR/INSTALLATION.md#chrome-erweiterung-für-den-fensterfokus) bleibt optional. Version 1.3.0 ist weiterhin aktuell.
-- Die Senderliste merkt sich ihre Ansicht je Empfänger. Neue KiwiSDR übernehmen die letzte KiwiSDR-Ansicht.
+- Die Senderliste behält ihre Ansicht beim Empfängerwechsel ab dem Entwicklungsstand 2.8.0.2 bei.
 
 ### SSTV, CW, DCF77 und DGNSS
 
@@ -190,7 +190,7 @@ An RTL-SDR or RSPduo can receive **1090 MHz (1090ES)** or **978 MHz (UAT)**. Pre
 
 - The table and globe buttons open a directory of 5,420 operator codes and the map. OpenSDR can query ADSBDB by ICAO address for aircraft details.
 - Detached windows return to their saved positions at startup or when reception resumes. The [Chrome focus extension](OpenSDR/INSTALLATION.md#chrome-erweiterung-für-den-fensterfokus) remains optional. Version 1.3.0 is still current.
-- Each receiver keeps its own station list view. A new KiwiSDR starts with a copy of the last KiwiSDR view.
+- Starting with development build 2.8.0.2, the station list keeps its current view when switching receivers.
 
 ### SSTV, CW, DCF77 and DGNSS
 

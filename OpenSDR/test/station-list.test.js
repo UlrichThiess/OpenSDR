@@ -435,6 +435,17 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.renderStations();
     const total = result.length;
     assert.ok(total > 10000 && total < directory.length);
+    // Ein Quellenwechsel kann automatisch eine andere Frequenz und Betriebsart erfordern.
+    state.stations = directory;
+    $('station-scroll').scrollTop = 341;
+    Object.assign(state,{switchingUsb:true,mode:'AM',hz:7100000});
+    app.renderStations();
+    assert.equal(options.restoreTop,341);
+    Object.assign(state,{switchingUsb:false,mode:'WBFM',hz:97000000});
+    app.renderStations({keepPosition:true});
+    assert.equal(options.restoreTop,341);
+    app.renderStations();
+    assert.equal(options.restoreTop,undefined);
     choose('frequency','vlf');
     app.renderStations();
     assert.ok(result.some(row=>row.station==='SAQ Grimeton'));
@@ -521,8 +532,11 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     choose('personal','cb');
     app.renderStations();
     assert.ok(result.some(r=>r.khz===26565));
+    area.value='marine';
     country='FR';
     app.updateStationBands();
+    assert.equal(area.value,'marine');
+    assert.equal(selector.value,'');
     app.renderStations();
     assert.ok(result.every(r=>r.khz>=26965));
     choose('all');

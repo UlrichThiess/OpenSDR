@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.8.0.2 – Senderliste beim Empfängerwechsel · 29. Dezember 2026
+
+Beim Wechsel zwischen KiwiSDR, USB-Geräten und Testsignal bleiben Bandwahl, Suche, Filter, Sortierung und Scrollposition erhalten. Das gilt auch, wenn der neue Empfänger eine andere Betriebsart oder Frequenz benötigt.
+
 ## 2.8.0.1 – NAVTEX · 29. Dezember 2026
 
 Der [NAVTEX-Decoder](README.md#navtex) zeigt Seewetterberichte und Warnmeldungen in einem eigenen Fenster mit Empfangsqualität und Meldungskennung. Senderliste und Radioskala enthalten 269 internationale und nationale Dienste mit ihren Sendezeiten in UTC.
