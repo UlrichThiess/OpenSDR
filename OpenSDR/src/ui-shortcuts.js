@@ -8,7 +8,7 @@ export function shortcutBlocked(event, document) {
         || !!(event.target?.ownerDocument || document).querySelector('dialog[open]');
 }
 
-export const modeKeys = { WBFM: 'Shift+W', USB: 'U', LSB: 'L', AM: 'A', NBFM: 'N', CW: 'C', RTTY: 'R', SSTV: 'S', WFAX: 'F', NAVTEX: 'Shift+N', DCF77: 'T', DGNSS: 'G', 'ADS-B': 'B', AIS: 'I', 'FT4/FT8': '4 8', DAB: 'D', DVB: 'V' };
+export const modeKeys = { WBFM: 'Shift+W', USB: 'U', LSB: 'L', AM: 'A', NBFM: 'N', CW: 'C', RTTY: 'R', SSTV: 'S', WFAX: 'F', NAVTEX: 'Shift+N', DCF77: 'T', DGNSS: 'G', 'ADS-B': 'B', AIS: 'I', APRS: 'P', 'FT4/FT8': '4 8', DAB: 'D', DVB: 'V' };
 
 export function wireModeShortcuts(buttons, layout, document = globalThis.document) {
     const byKey = new Map();

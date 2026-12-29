@@ -1,3 +1,4 @@
+import { aprsInfo } from './aprs/view.js';
 import { detachAtPointer } from './desktop.js';
 import { workspaceFrame, workspaceOn } from './workspace.js';
 import { locatorCenter, locatorAt, greatCircleRoute } from './locator.js';
@@ -43,7 +44,7 @@ export function drawMufPaths(ctx, view, home, cursor, showLocators = false, show
     return [code, pathLabel('SP', short), pathLabel('LP', long)].filter(Boolean).join('\n');
 }
 
-export function initBandMuf({ desktop, dot, locator, aisButton, adsbButton, inspectAircraft, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
+export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsbButton, inspectAircraft, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
     const schedule = desktop ? workspaceFrame : callback=>win.requestAnimationFrame(callback);
     const pixelRatio = () => Math.min(dialog.ownerDocument?.defaultView?.devicePixelRatio || win.devicePixelRatio || 1, 2);
@@ -72,7 +73,9 @@ export function initBandMuf({ desktop, dot, locator, aisButton, adsbButton, insp
             <canvas class="muf-adsb" aria-hidden="true" hidden></canvas>
             <span class="muf-spot-info adsb-info" hidden></span>
             <canvas class="muf-adsb muf-ships" aria-hidden="true" hidden></canvas>
+            <canvas class="muf-adsb muf-aprs" aria-hidden="true" hidden></canvas>
             <span class="muf-spot-info ship-info" hidden></span>
+            <span class="muf-spot-info aprs-info" hidden></span>
             <span class="muf-spot-info ft-info" hidden></span>
             <canvas class="muf-route" aria-hidden="true"></canvas>
             <span class="muf-spot-info wspr-info" hidden></span>
@@ -94,6 +97,7 @@ export function initBandMuf({ desktop, dot, locator, aisButton, adsbButton, insp
             <label><span>WSPR</span><input id="muf-wspr" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span><span class="muf-ft4">FT4</span> / <span class="muf-ft8">FT8</span></span><input id="muf-ft" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>AIS</span><input id="muf-ais" class="settings-switch" type="checkbox" role="switch"></label>
+            <label><span>APRS</span><input id="muf-aprs" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>ADS-B</span><input id="muf-adsb" class="settings-switch" type="checkbox" role="switch"></label>
             <output class="muf-position"></output>
         </div>
@@ -117,13 +121,18 @@ export function initBandMuf({ desktop, dot, locator, aisButton, adsbButton, insp
         ship:true, info:shipInfo, label:row=>row.name || row.call || row.id, direction:row=>row.heading ?? row.track
     });
     const water = waterways(doc,draw);
+    const toggleAprs = $('#muf-aprs');
+    const radio = mapTraffic($('.muf-aprs'),$('.aprs-info'),{
+        aprs:true, info:aprsInfo, label:row=>row.name || row.source
+    });
+    let packets=[],selectedAprs,receivingAprs=false;
     const toggleShips = $('#muf-ais');
     let ships=[],selectedShip,receivingShips=false;
     const toggleAir = $('#muf-adsb'), togglePath = $('#muf-path');
     let planes=[],selectedPlane,receivingAir=false,pathBeforeTraffic;
     function setTrafficLayer(toggle,enabled) {
         toggle.checked = enabled;
-        if (toggleShips.checked || toggleAir.checked) {
+        if (toggleAprs.checked || toggleShips.checked || toggleAir.checked) {
             // Nur beim Einschalten ausblenden. Die manuelle Wahl bleibt
             // auch beim Wechsel zwischen einzelnen Flugzeugen erhalten.
             if (pathBeforeTraffic != null) return;
@@ -137,6 +146,7 @@ export function initBandMuf({ desktop, dot, locator, aisButton, adsbButton, insp
     function drawTraffic() {
         air.draw(view,pixelRatio(),planes,toggleAir.checked,selectedPlane);
         sea.draw(view,pixelRatio(),ships,toggleShips.checked,selectedShip);
+        radio.draw(view,pixelRatio(),packets,toggleAprs.checked,selectedAprs);
     }
     const model = $('.muf-model');
     model.textContent = mt('model');
@@ -267,9 +277,10 @@ export function initBandMuf({ desktop, dot, locator, aisButton, adsbButton, insp
         returnFocus = trigger;
         ftCall = trigger === ftButton ? ftSearch?.value.trim().toUpperCase() : undefined;
         centered = !target;
-        selectedPlane = target?.vessel ? undefined : target?.id;
+        selectedAprs = target?.aprs ? target.id : undefined;
+        selectedPlane = target?.vessel || target?.aprs ? undefined : target?.id;
         selectedShip = target?.vessel ? target.id : undefined;
-        initialView = target ? {lat:target.lat,lon:target.lon,zoom:target.vessel ? (selectedShip ? 1024 : 256) : selectedPlane ? 64 : 32} : null;
+        initialView = target ? {lat:target.lat,lon:target.lon,zoom:target.aprs ? (selectedAprs ? 256 : 32) : target.vessel ? (selectedShip ? 1024 : 256) : selectedPlane ? 64 : 32} : null;
         view = drag = cursor = null;
         position.textContent = '';
         if (dialog.open) dialog.ownerDocument.defaultView.focus();
@@ -291,7 +302,7 @@ export function initBandMuf({ desktop, dot, locator, aisButton, adsbButton, insp
     function zoom(factor, x, y) {
         if (!view) return;
         if (x != null) centered = false;
-        view = zoomAt(view,x ?? view.width/2,y ?? view.height/2,factor,{ais:toggleShips.checked});
+        view = zoomAt(view,x ?? view.width/2,y ?? view.height/2,factor,{ais:toggleShips.checked || toggleAprs.checked});
         if (centered && home) view = mapView(view.width,view.height,home,view.zoom);
         position.textContent = '';
         draw();
@@ -299,7 +310,8 @@ export function initBandMuf({ desktop, dot, locator, aisButton, adsbButton, insp
     function inspect(x,y) {
         cursor = x == null ? null : {x,y};
         if (!view) return;
-        const vesselHit = sea.inspect(cursor);
+        const packetHit = radio.inspect(cursor);
+        const vesselHit = sea.inspect(packetHit ? null : cursor) || packetHit;
         const aircraftHit = air.inspect(vesselHit ? null : cursor) || vesselHit;
         const hit = ft.inspect(aircraftHit ? null : cursor) || aircraftHit;
         canvas.toggleAttribute('data-ft-call', !!ft.hoveredCall);
@@ -385,6 +397,11 @@ export function initBandMuf({ desktop, dot, locator, aisButton, adsbButton, insp
         drawTraffic();
         inspect(cursor?.x,cursor?.y);
     }
+    toggleAprs.addEventListener('change',()=>{
+        setTrafficLayer(toggleAprs,toggleAprs.checked);
+        update();
+        refreshTraffic();
+    });
     toggleShips.addEventListener('change',()=>{
         setTrafficLayer(toggleShips,toggleShips.checked);
         update();
@@ -452,6 +469,8 @@ export function initBandMuf({ desktop, dot, locator, aisButton, adsbButton, insp
         spots.inspect(null);
         ft.inspect(null);
         air.inspect(null);
+        radio.inspect(null);
+        setTrafficLayer(toggleAprs,false);
         sea.inspect(null);
         setTrafficLayer(toggleShips,false);
         setTrafficLayer(toggleAir,false);
@@ -481,6 +500,20 @@ export function initBandMuf({ desktop, dot, locator, aisButton, adsbButton, insp
     if (desktop) win.addEventListener('pageshow',event=>{ if (event.persisted) restoreWindow(); });
     return {
         open, decorate, restoreWindow,
+        openAprs(row) {
+            setTrafficLayer(toggleAprs,true);
+            const first=row || packets[0];
+            const center=first && {lat:first.lat,lon:first.lon,id:row?.id,aprs:true};
+            open(aprsButton || dot,true,center);
+        },
+        updateAprs(rows,receiving) {
+            packets=rows;
+            if (receiving!==receivingAprs) {
+                receivingAprs=receiving;
+                setTrafficLayer(toggleAprs,receiving);
+                if (dialog.open) update();
+            } else if (toggleAprs.checked) refreshTraffic();
+        },
         openShips(row) {
             setTrafficLayer(toggleShips,true);
             const first=row || ships.find(item=>item.lat!=null);

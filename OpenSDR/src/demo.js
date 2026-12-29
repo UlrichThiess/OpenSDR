@@ -1,3 +1,4 @@
+import { AprsDemo } from './aprs/demo.js';
 import { NavtexDemo } from './navtex/demo.js';
 import { AisDemo } from './ais/demo.js';
 import { AdsbDemo } from './adsb/demo.js';
@@ -75,7 +76,7 @@ export class DemoSource {
 
     async setSampleRate(rate) { this.rate = rate; return rate; }
     async setCenterFrequency(frequency) {
-        if (frequency !== this.frequency) this.navtex = this.ais = this.wfax = this.sstv = this.dcf77 = this.dgnss = null;
+        if (frequency !== this.frequency) this.aprs = this.navtex = this.ais = this.wfax = this.sstv = this.dcf77 = this.dgnss = null;
         this.frequency = frequency;
         // An bekannten Einstiegen das zugehoerige Testsignal, sonst beide.
         const modes = ftWindows.filter(w => w.hz === frequency).map(w => w.mode);
@@ -83,7 +84,7 @@ export class DemoSource {
         return frequency;
     }
     async setParameter(name, value) { return value; }
-    async startReceiving() { this.navtex = this.ais = this.wfax = this.sstv = this.dcf77 = this.dgnss = null; this.closed = false; this.nextAt = performance.now(); }
+    async startReceiving() { this.aprs = this.navtex = this.ais = this.wfax = this.sstv = this.dcf77 = this.dgnss = null; this.closed = false; this.nextAt = performance.now(); }
     async close() { this.closed = true; this.dabDemo.close(); }
 
     async readSamples(length) {
@@ -124,6 +125,12 @@ export class DemoSource {
             return { I,Q,frequency:this.frequency };
         }
         this.adsb=null;
+        if (mode === 'APRS') {
+            this.aprs ??= new AprsDemo(this.frequency);
+            this.aprs.read(I,Q,this.rate);
+            return { I,Q,frequency:this.frequency };
+        }
+        this.aprs = null;
         if (mode === 'NAVTEX') {
             this.navtex ??= new NavtexDemo();
             this.navtex.read(I,Q,this.rate);

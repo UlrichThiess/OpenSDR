@@ -1,6 +1,6 @@
+import { channelSpan, inChannelSpan } from './channel-span.js';
 import { cancelWorkspaceFrame, workspaceFrame } from './workspace.js';
 import { wfaxSpan, inWfaxSpan } from './wfax/channels.js';
-import { sstvSpan, inSstvSpan } from './sstv/channels.js';
 import { isFtMode, ftWindowEnd } from './ft8/modes.js';
 import { ibpFrequencies, ibpSlot } from './amateur.js';
 import { dialEntries, dialPlan, stationIndex, stationWindow } from './radio-dial-data.js';
@@ -283,14 +283,15 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
 
     const order = entries.map(entry => {
         const distance = Math.abs(entry.hz - tuned);
-        const sstv = entry.target?.mode === 'SSTV' && sstvSpan(entry.target.hz,entry.target.width);
+        const channel = (entry.target?.mode === 'SSTV' || entry.target?.mode === 'APRS') &&
+            channelSpan(entry.target.mode,entry.target.hz,entry.target.width);
         const fax = entry.target?.mode === 'WFAX' && wfaxSpan(entry.target.hz);
-        const span = fax || sstv;
+        const span = fax || channel;
         const low = span ? span.low : entry.hz - entry.width / 2;
         const high = span ? span.high : entry.rank === 6 && isFtMode(entry.name) ? ftWindowEnd(low) : entry.hz + entry.width / 2;
         const { left, right } = dialSpan(low, high, bounds, width);
         return { ...entry, low, high, left, right, x: (left + right) / 2, distance,
-            active: fax ? inWfaxSpan(entry.target.hz,tuned) : sstv ? inSstvSpan(sstv,tuned) : tuned >= low && tuned < high, parts: captions(entry), text: '' };
+            active: fax ? inWfaxSpan(entry.target.hz,tuned) : channel ? inChannelSpan(channel,tuned) : tuned >= low && tuned < high, parts: captions(entry), text: '' };
     }).filter(e => e.right > e.left);
     const priority = (a, b) => b.active - a.active || b.rank - a.rank || a.distance - b.distance || a.hz - b.hz;
     order.sort((a, b) => a.low - b.low || priority(a, b));
@@ -325,15 +326,22 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
     // Nur wirklich benoetigte Rahmenzeilen reservieren. Den Rest fuer Namen verwenden.
     if (!used) return [];
     let lineHeight = textStep;
-    if (used === 1 && result.filter(item => item.target?.mode === 'CW').length >= 3) {
+    const cw = result.filter(item => item.target?.mode === 'CW');
+    // Ein einzelner ueberlappender Kanal (z.B. SSTV neben APRS) benoetigt
+    // keine zusaetzlichen Textzeilen. Den Platz der Bakenreihe ueberlassen.
+    const dense = cw.length >= 3 && result.filter(item => item.lane !== cw[0].lane).length === used-1
+        ? cw[0].lane : null;
+    if (dense != null) {
         // Die Schrift ist 11 px hoch. Der vollstaendige Klickbereich benoetigt mindestens 14 px.
-        const space = available - rowHeight;
-        const steps = Math.min(result.length - 1, Math.floor(space / 14));
+        const space = available - used * rowHeight;
+        const steps = Math.min(result.length - used, Math.floor(space / 14));
         if (steps > 0) lineHeight = Math.min(textStep, Math.floor(space / steps));
     }
     const extra = Math.max(0, Math.floor((available - used * rowHeight) / lineHeight));
-    const rows = Array.from({ length: used }, (_, lane) =>
-        Array.from({ length: 1 + Math.floor(extra / used) + Number(lane < extra % used) }, () => []));
+    const rows = Array.from({ length: used }, (_, lane) => {
+        const additional = dense == null ? Math.floor(extra / used) + Number(lane < extra % used) : lane === dense ? extra : 0;
+        return Array.from({ length: 1 + additional }, () => []);
+    });
     // Beschriftungen koennen innerhalb einer Rahmenzeile ebenfalls zweizeilig sein.
     // Die gespeicherte Zeile gilt nur solange der Traeger im Ausschnitt bleibt.
     const pinned = new Set();

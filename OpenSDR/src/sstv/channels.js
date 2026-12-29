@@ -29,17 +29,4 @@ export function sstvScheme(hz) {
     return channel?.scheme ?? (hz < 10e6 ? 'LSB' : hz < 50e6 ? 'USB' : 'NBFM');
 }
 
-// Auf der Skala liegt der Traeger am Rand des Seitenbands. Beim
-// Abstimmen auf die Grenzfrequenz gilt der Kanal mit diesem Traeger.
-export function sstvSpan(hz, width) {
-    const scheme = sstvScheme(hz);
-    const low = scheme === 'USB' ? hz : scheme === 'LSB' ? hz-width : hz-width/2;
-    return { low, high:low+width, lsb:scheme==='LSB' };
-}
-
-// Einzelne Frequenz oder sichtbarer Ausschnitt, jeweils mit inklusiven Grenzen.
-export function inSstvSpan({low,high,lsb}, min, max=min) {
-    return lsb ? max > low && min <= high : max >= low && min < high;
-}
-
 export const sstvWidth = hz => sstvScheme(hz)==='NBFM' ? 15000 : 3000;

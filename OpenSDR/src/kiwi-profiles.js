@@ -1,6 +1,7 @@
+import { aprsScheme } from './aprs/channels.js';
 import { sstvScheme } from './sstv/channels.js';
 
-export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'WFAX', 'NAVTEX', 'DCF77', 'DGNSS', 'FT4/FT8', 'FT4', 'FT8', 'NBFM'];
+export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'WFAX', 'NAVTEX', 'APRS', 'DCF77', 'DGNSS', 'FT4/FT8', 'FT4', 'FT8', 'NBFM'];
 
 export const kiwiDefaults = Object.freeze({
     agc: true, gain: 50, threshold: -100, slope: 6, decay: 1000, hang: false,
@@ -9,13 +10,13 @@ export const kiwiDefaults = Object.freeze({
 });
 
 export function kiwiFm({ mode, hz }) {
-    return mode === 'NBFM' || (mode === 'SSTV' && sstvScheme(hz) === 'NBFM');
+    return mode === 'NBFM' || (mode === 'APRS' && aprsScheme(hz)==='NBFM') || (mode === 'SSTV' && sstvScheme(hz) === 'NBFM');
 }
 
 export function kiwiProfile(input, mode) {
     const settings = { ...kiwiDefaults };
     const limits = { gain: [0, 120], threshold: [-130, 0], slope: [0, 10], decay: [20, 5000, 10],
-        squelch: [0, mode === 'NBFM' || mode === 'SSTV' ? 99 : 40] };
+        squelch: [0, mode === 'NBFM' || mode === 'SSTV' || mode === 'APRS' ? 99 : 40] };
     for (const [key, fallback] of Object.entries(kiwiDefaults)) {
         const value = input?.[key];
         if (typeof fallback === 'boolean') {

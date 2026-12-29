@@ -1,5 +1,7 @@
+import { channelSpan, inChannelSpan } from './channel-span.js';
+import { sstvChannels } from './sstv/channels.js';
+import { aprsChannels } from './aprs/channels.js';
 import { inWfaxSpan } from './wfax/channels.js';
-import { sstvChannels, sstvSpan, inSstvSpan } from './sstv/channels.js';
 import { ftWindows, ftWindowEnd, isFtMode } from './ft8/modes.js';
 import { ibpSlot, ftCatalogBands } from './amateur.js';
 import { stationHelp, stationBandName } from './station-view.js';
@@ -302,9 +304,9 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         // Auch einen schmalen Ausschnitt innerhalb eines breiten TV-Kanals anzeigen.
         if (mode === 'WFAX') {
             if (!inWfaxSpan(tuneHz,min,max)) return;
-        } else if (mode === 'SSTV') {
-            const span = sstvSpan(tuneHz,width);
-            if (!inSstvSpan(span,min,max)) return;
+        } else if (mode === 'SSTV' || mode === 'APRS') {
+            const span = channelSpan(mode,tuneHz,width);
+            if (!inChannelSpan(span,min,max)) return;
         } else if (mode === null || mode === 'DVB' ? hz + width / 2 <= min || hz - width / 2 >= max : hz < min || hz > max) return;
         if (matches && !Number.isFinite(station?.start) && !matches({ ...station, station: name, alias: detail, mode, country: station?.country || origin,
             local: station?.local ?? !station, khz: tuneHz / 1000 })) return;
@@ -358,7 +360,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         const hz = row.khz*1000;
         add(hz,row.width,row.station,5,row.station,row.mode,hz,undefined,row);
     }
-    for (const row of sstvChannels) {
+    for (const row of [...aprsChannels,...sstvChannels]) {
         const hz = row.khz*1000;
         add(hz,row.width,row.alias,6,row.alias,row.mode,hz,undefined,row);
     }
@@ -368,7 +370,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     // Auch den Rand eines SSTV-Satellitenkanals (FM bis +/-7,5 kHz) erfassen.
     for (let i = lowerBound(index, min / 1000 - 7.5); i < index.length && index[i].khz <= max / 1000 + 7.5; i++) {
         let row = index[i];
-        if (row.mode!=='SSTV' && row.mode!=='WFAX' && (row.khz < min/1000 || row.khz > max/1000)) continue;
+        if (row.mode!=='SSTV' && row.mode!=='APRS' && row.mode!=='WFAX' && (row.khz < min/1000 || row.khz > max/1000)) continue;
         if (!matches && row.khz !== index[i-1]?.khz) nearest = crowdedChannel(index,i,center,country);
         if (nearest && limitedLabel(row) && !nearest.has(row)) continue;
         const hz = Math.round(row.khz * 1000);

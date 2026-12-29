@@ -99,10 +99,12 @@ export function worldRows(data) {
     }
     for (const [hz, high, name, id, type, description, baud, names, country] of data.sat) {
         const sstv = /\bSSTV\b/i.test(type+' '+description) && !baud;
-        const mode = sstv ? 'SSTV' : ['USB','CW','LSB','AM'].includes(type) ? type : /^(FM|FMN|AFSK|SSTV)$/.test(type) ? 'NBFM' : 'USB';
+        const aprs = type==='AFSK' && baud===1200 && /\bAPRS\b/i.test(description);
+        const mode = aprs ? 'APRS' : sstv ? 'SSTV' : ['USB','CW','LSB','AM'].includes(type) ? type : /^(FM|FMN|AFSK|SSTV)$/.test(type) ? 'NBFM' : 'USB';
         const info = line(id && 'NORAD '+id, baud && baud+' Bd', high && radioFrequency(hz)+' – '+radioFrequency(high));
         rows.push({ local:true, world:true, band:'sat', khz:hz/1000, station:line(name,description,sstv && !/SSTV/i.test(description) && 'SSTV'), country, mode,
-            width:sstv ? sstvWidth(hz) : mode === 'NBFM' ? 12500 : mode === 'CW' ? 100 : 3000, format:type, language:type,
+            width:sstv ? sstvWidth(hz) : aprs || mode === 'NBFM' ? 12500 : mode === 'CW' ? 100 : 3000,
+            format:aprs ? 'APRS · FM · 1200 Bd · AX.25' : type, language:aprs ? 'APRS' : type,
             aliases:line('Satellit Satellite', names,info), info });
     }
     for (const fields of data.swiss) {

@@ -493,6 +493,15 @@ export const modeHelp = [
         }
     },
     {
+        mode: 'APRS', selector: '.mode[data-mode="APRS"]',
+        text: {
+            de: 'APRS-Paketfunk mit Positionen und Nachrichten. In Europa 144,800 MHz FM mit 1200 Baud, auf Kurzwelle auch 300 Baud in SSB. Empfangsfilter {bandwidth}.',
+            en: 'APRS packet radio positions and messages. In Europe 144.800 MHz FM at 1200 baud, also 300 baud on HF SSB. Filter {bandwidth}.',
+            fr: 'Positions et messages APRS. En Europe 144,800 MHz FM à 1200 bauds, aussi 300 bauds en BLU sur ondes courtes. Filtre {bandwidth}.',
+            it: 'Posizioni e messaggi APRS. In Europa 144,800 MHz FM a 1200 baud, anche 300 baud in SSB su onde corte. Filtro {bandwidth}.'
+        }
+    },
+    {
         mode: 'NAVTEX', selector: '.mode[data-mode="NAVTEX"]',
         text: {
             de: 'Seewetterberichte und nautische Warnungen in SITOR-B (100 Baud, 170 Hz). Direkt auf die Kanalmitte abstimmen, etwa 490 oder 518 kHz. Empfangsfilter {bandwidth}.',

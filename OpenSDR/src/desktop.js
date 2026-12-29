@@ -34,7 +34,7 @@ export function detachAtPointer(event, win = window) {
 // Mit der Zielbreite messen, bevor der Browser das Fenster oeffnet. Die CSS-Regeln
 // blenden auch eingeklappte Inhalte nur fuer diese synchrone Messung ein.
 function contentHeight(node, width, minimum) {
-    const list = node.querySelector('.station-list, #ft8-text, #rtty-text, #navtex-text, #cw-text');
+    const list = node.querySelector('.station-list, #ft8-text, #rtty-text, #navtex-text, #aprs-list, #cw-text');
     const scrollTop = list?.scrollTop;
     node.style.setProperty('--desktop-width', width+'px');
     node.classList.add('desktop-sizing');

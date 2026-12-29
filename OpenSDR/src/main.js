@@ -1,3 +1,5 @@
+import { initAprs } from './aprs/view.js';
+import { aprsScheme, aprsChannels } from './aprs/channels.js';
 import { initNavtex } from './navtex/view.js';
 import { withNavtex } from './navtex/stations.js';
 import { byId, cancelWorkspaceFrame, workspaceFrame, workspaceOn, workspaceVisible } from './workspace.js';
@@ -329,6 +331,7 @@ audioPlayer.onFiltered = (samples,rate,gaps) => {
     if (state.mode === 'RTTY') rtty.receive(samples,rate,gaps);
     if (state.mode === 'DCF77') dcf77.receive(samples,rate,gaps);
     if (state.mode === 'NAVTEX') navtex.receive(samples,rate,gaps);
+    if (state.mode === 'APRS') aprs.receive(samples,rate,gaps);
     if (state.mode === 'DGNSS') dgnss.receive(samples,rate,gaps);
     if (state.mode === 'SSTV') sstv.receive(samples,rate,gaps);
     if (state.mode === 'WFAX') wfax.receive(samples,rate,gaps);
@@ -423,6 +426,7 @@ function status(label, kind = '') {
     if (state.mode === 'ADS-B') adsb.sync(state,kind === 'connected');
     if (state.mode === 'DGNSS') dgnss.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'NAVTEX') navtex.sync(state,receiverSource(),kind === 'connected');
+    if (state.mode === 'APRS') aprs.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'SSTV') sstv.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'WFAX') wfax.sync(state,receiverSource(),kind === 'connected');
     if (isFtMode(state.mode)) ft8.sync(state,receiverSource(),kind === 'connected');
@@ -548,11 +552,12 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
         hz = 162000000;
         autoFilterHz = 100000;
     }
+    const aprsChange = state.mode === 'APRS' && (!mode || mode === 'APRS') && aprsScheme(hz) !== aprsScheme(state.hz);
     const sstvChange = state.mode === 'SSTV' && (!mode || mode === 'SSTV') && sstvScheme(hz) !== sstvScheme(state.hz);
     const filter = $('bandwidth');
     const fixedWidth = rttySettings?.bandwidthHz ?? station?.rtty?.bandwidthHz ?? rxBandwidth;
-    if (sstvChange || (mode && (mode !== state.mode || mode === 'RTTY'))) {
-        changeMode(mode || 'SSTV', autoFilterHz ? null : fixedWidth ?? null, hz,
+    if (aprsChange || sstvChange || (mode && (mode !== state.mode || mode === 'RTTY'))) {
+        changeMode(mode || state.mode, autoFilterHz ? null : fixedWidth ?? null, hz,
             mode === 'RTTY' ? { select:true, saved:rttySettings } : undefined, autoFilterHz);
         if (mode && state.mode !== mode) return;
     } else if (mode && (autoFilterHz || fixedWidth)) {
@@ -571,6 +576,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     if (state.mode === 'DCF77') dcf77.sync(state,receiverSource());
     if (state.mode === 'DGNSS') dgnss.sync(state,receiverSource());
     if (state.mode === 'NAVTEX') navtex.sync(state,receiverSource());
+    if (state.mode === 'APRS') aprs.sync(state,receiverSource());
     if (state.mode === 'AIS') ais.sync(state);
     if (state.mode === 'ADS-B') adsb.sync(state);
     if (isFtMode(state.mode)) ft8.sync(state,receiverSource());
@@ -596,7 +602,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     state.pan = byDial && Math.abs(state.hz - from) < plotSpan() / 2
         ? new DialPan(from, state.hz, performance.now()) : null;
     if (!byDial) updateReceiverControls();
-    else if (state.mode === 'SSTV' && isKiwi()) state.kiwiControls?.refresh();
+    else if ((state.mode === 'SSTV' || state.mode === 'APRS') && isKiwi()) state.kiwiControls?.refresh();
     else if (receiverSource() === 'sdrplay') updateRspLna();
     renderPresets.refreshActive();
     dabView?.setFrequency(state.hz);
@@ -629,7 +635,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     if (isKiwi()) kiwi?.configure(); else await tuner.set(state.hz);
 }
 
-const autoPassband = mode => isFtMode(mode) || mode === 'SSTV' || mode === 'WFAX' || mode === 'DCF77' || mode === 'DGNSS' || mode === 'NAVTEX';
+const autoPassband = mode => isFtMode(mode) || mode === 'APRS' || mode === 'SSTV' || mode === 'WFAX' || mode === 'DCF77' || mode === 'DGNSS' || mode === 'NAVTEX';
 
 function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFilterHz) {
     if (isKiwi() && !KIWI_MODES.includes(mode)) { showMessage(kt('mode'), true); return; }
@@ -691,7 +697,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     $('direct-sampling').disabled = digital || receiverSource() === 'sdrplay';
     // Schmalbanddecoder verwenden den CW-Demodulator mit festem Hoerton.
     const useCw = mode === 'RTTY' || mode === 'DCF77' || mode === 'DGNSS' || mode === 'NAVTEX';
-    const scheme = mode === 'SSTV' ? sstvScheme(hz) : mode === 'WFAX' || isFtMode(mode) ? 'USB' : mode;
+    const scheme = mode === 'APRS' ? aprsScheme(hz) : mode === 'SSTV' ? sstvScheme(hz) : mode === 'WFAX' || isFtMode(mode) ? 'USB' : mode;
     const params = modeParameters(getMode(digital ? 'WBFM' : useCw ? 'CW' : scheme));
     if (mode === 'WFAX') params.mode.wfax = true;
     if (mode === 'NAVTEX') params.mode.navtex = true;
@@ -725,6 +731,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     if (mode === 'AIS' || previousMode === 'AIS') ais.sync({...state,hz});
     if (mode === 'ADS-B' || previousMode === 'ADS-B') adsb.sync({...state,hz});
     if (mode === 'NAVTEX' || previousMode === 'NAVTEX') navtex.sync({...state,hz},receiverSource());
+    if (mode === 'APRS' || previousMode === 'APRS') aprs.sync({...state,hz},receiverSource());
     if (mode === 'DGNSS' || previousMode === 'DGNSS') dgnss.sync({...state,hz},receiverSource());
     if (mode === 'SSTV' || previousMode === 'SSTV') sstv.sync({...state,hz},receiverSource());
     if (mode === 'WFAX' || previousMode === 'WFAX') wfax.sync({...state,hz},receiverSource());
@@ -884,7 +891,7 @@ async function applyUsbDevice(device) {
     $('usb-receiver').value = usbProvider.useDevice(device);
     const saved = receiverProfiles.select(device, usbProvider.kind, previous, state.mode);
     // Vor Empfangsstart eingestellte Breiten und Favoriten haben Vorrang vor dem USB-Profil.
-    if (state.bandwidthSelected || state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'WFAX' || state.mode === 'DCF77' || state.mode === 'DGNSS' || state.mode === 'NAVTEX') saved.bandwidth = previous.bandwidth;
+    if (state.bandwidthSelected || state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'WFAX' || state.mode === 'DCF77' || state.mode === 'DGNSS' || state.mode === 'NAVTEX' || state.mode === 'APRS') saved.bandwidth = previous.bandwidth;
     if (state.selectedRate != null) {
         const requested = String(state.selectedRate);
         const rates = usbProvider.kind === 'sdrplay' ? RSP_RATES : RTL_RATES;
@@ -1107,6 +1114,7 @@ async function switchSource(value, { start = false } = {}) {
             $('sample-rate').value = state.mode === 'DVB' && receiverSource() !== 'usb' ? String(DVB_RATE) : value === 'demo' ? '1024000' : ['ADS-B','AIS'].includes(state.mode) ? '2400000' : state.mode === 'DAB' ? '2048000' : $(receiverSource() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate').value;
             await radio.setSampleRate(Number($('sample-rate').value));
             if (value === 'demo' && state.mode === 'DVB') { changeMode('DVB'); await tune(dvbChannels[0].hz, {keepStationView:true}); }
+            else if (value === 'demo' && state.mode === 'APRS') { changeMode('APRS'); await tune(144800000,{keepStationView:true}); }
             else if (value === 'demo' && state.mode === 'AIS') { changeMode('AIS'); await tune(162e6,{keepStationView:true}); }
             else if (value === 'demo' && state.mode === 'ADS-B') { changeMode('ADS-B'); await tune(state.hz===978e6 ? 978e6 : 1090e6, {keepStationView:true}); }
             else if (value === 'demo') { changeMode('WBFM'); await tune(99500000, {keepStationView:true}); }
@@ -1477,7 +1485,7 @@ function chooseStationBand(area, band, hz) {
 function stationBandAt(hz, mode, kind) {
     if (mode === 'WFAX' && (!kind || kind === 'local')) kind = 'fax';
     // SSTV-Aktivitaetsfrequenzen liegen teils auch im LPD-/SRD-Bereich.
-    if (mode === 'SSTV' && (!kind || kind === 'local')) kind = 'ham';
+    if ((mode === 'SSTV' || mode === 'APRS') && (!kind || kind === 'local')) kind = 'ham';
     // Die gemeinsame Listenauswahl bleibt auch beim Durchstimmen der Zeitzeichenluecke stehen.
     const tropical = stationBands.get('sw-60'), gap = tropical?.timeSignals;
     if (!isCatalog(kind) && gap && hz > gap.low && hz < gap.high) return tropical;
@@ -2196,6 +2204,12 @@ function wireControls() {
     wireFrequencyEditor();
     modeButtons.forEach(button => button.addEventListener('click', () => {
         if (isFtMode(button.dataset.mode) && isFtMode(state.mode)) return;
+        if (button.dataset.mode === 'APRS') {
+            const channel = aprsChannels.find(r => Math.abs(r.khz*1000-state.hz) <= r.width/2);
+            const hz = channel ? channel.khz*1000 : isKiwi() ? 10147600 : 144800000;
+            tune(hz,{mode:'APRS',autoFilterHz:defaultFilterWidth('APRS',hz)});
+            return;
+        }
         if (button.dataset.mode === 'NAVTEX' && receiverSource() === 'demo') {
             tune(518000,{mode:'NAVTEX'});
             return;
@@ -2337,7 +2351,7 @@ function wireControls() {
         renderStations();
     });
     bandMuf = initBandMuf({ desktop:layout.desktop, dot:$('station-muf'), locator:$('band-locator'),
-        aisButton:$('ais-map'), adsbButton:$('adsb-map'), inspectAircraft:adsb.requestDetails,
+        aprsButton:$('aprs-map'), aisButton:$('ais-map'), adsbButton:$('adsb-map'), inspectAircraft:adsb.requestDetails,
         ftButton:$('ft8-map'), ftSearch:$('ft8-search'), selectFtCall:ft8.selectCall });
     displayStationBand();
     wireStationBands();
@@ -2651,6 +2665,8 @@ const onDecoderCopy = (point,ok) => showCopyFeedback(t(ok ? 'in die Zwischenabla
 const cw = initCw({ $, stations:()=>state.stations, onCopy:onDecoderCopy,
     onFirstText: () => { updateReceptionPanels(); layout.showPanel('cw',true); }
 });
+const aprs = initAprs({ $, reveal: () => layout.showPanel('aprs',true),
+    updateMap: (rows,receiving) => bandMuf?.updateAprs(rows,receiving), openMap: row => bandMuf?.openAprs(row) });
 const ais = initAis({ $, sort:preferences.adsbSort, persist:persistPreferences,
     makeWorker: () => new AisWorker(), reveal: () => layout.showPanel('ais',true),
     home: () => locatorCenter($('band-locator').value),

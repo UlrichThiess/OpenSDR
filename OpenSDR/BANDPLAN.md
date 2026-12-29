@@ -152,6 +152,32 @@ Die Tests für Startsignal, Zeilentakt und Bildende in `test/wfax.test.js` arbei
 
 Auf stark belegten Flugfunk-, Funkfeuer- und NOAA-Kanälen berücksichtigt die Skala ohne Textsuche höchstens zwölf Namen je Träger. Bei bekanntem Locator haben die nächstgelegenen Standorte Vorrang. Die Senderliste und die Textsuche erfassen alle passenden Einträge.
 
+## APRS
+
+Die 17 Einträge sind Aktivitätsfrequenzen. Auf Kurzwelle ist die **Abstimmfrequenz** angegeben. Die beiden Töne liegen bei USB 1600 und 1800 Hz darüber und bei LSB entsprechend darunter.
+
+| Band / Gebiet | MHz | Empfang |
+|---|---:|---|
+| 40 m | 7,0326 | USB · 300 Bd |
+| 30 m | 10,1476 | USB · 300 Bd |
+| 20 m | 14,103 | LSB · 300 Bd |
+| 17 m | 18,102 | LSB · 300 Bd |
+| 15 m | 21,117 | LSB · 300 Bd |
+| 10 m | 29,250 | FM · 1200 Bd |
+| 2 m · Nordamerika, Teile Südamerikas und Südostasiens | 144,390 | FM · 1200 Bd |
+| 2 m · Neuseeland | 144,575 | FM · 1200 Bd |
+| 2 m · Südkorea | 144,620 | FM · 1200 Bd |
+| 2 m · China, Taiwan, Hongkong | 144,640 | FM · 1200 Bd |
+| 2 m · Japan | 144,660 | FM · 1200 Bd |
+| 2 m · Europa, Südafrika | 144,800 | FM · 1200 Bd |
+| 2 m · Argentinien, Uruguay, Paraguay, Panama | 144,930 | FM · 1200 Bd |
+| 2 m · Australien | 145,175 | FM · 1200 Bd |
+| 2 m · Brasilien | 145,570 | FM · 1200 Bd |
+| 2 m · ISS und weitere Satelliten | 145,825 | FM · 1200 Bd |
+| 70 cm · Deutschland | 432,500 | FM · 1200 Bd |
+
+Satelliteneinträge mit APRS und 1200-Baud-AFSK im [SatNOGS-Verzeichnis](THIRD_PARTY_NOTICES.md) wählen den Decoder ebenfalls. Ein Eintrag beschreibt die vorgesehene Nutzung. Der tatsächliche Empfang hängt von Aktivität, Standort und bei Satelliten auch vom Überflug ab.
+
 ## NAVTEX
 
 Stand 29. Dezember 2026. **See- und Binnenfunk → NAVTEX** umfasst 269 Kombinationen aus Standort, Kanal und Stationskennung B1 in 62 Ländern und Gebieten. Die Bandwahl öffnet 518 kHz. Die fünf Kanäle sind getrennte Frequenzfenster.

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.8.0.3 – APRS · 29. Dezember 2026
+
+- APRS mit automatischer Wahl von FM oder SSB, eigenem Empfangsfenster, Qualitätsanzeige und Testsignal. Tastenkürzel **P**.
+- 17 Aktivitätsfrequenzen in Senderliste und Radioskala. Passende Satellitenkanäle wählen APRS automatisch.
+- Die Weltkarte zeigt empfangene Stationen, Objekte und Positionsverläufe. Ein Klick auf eine Positionsmeldung öffnet den Kartenausschnitt.
+
 ## 2.8.0.2 – Senderliste beim Empfängerwechsel · 29. Dezember 2026
 
 Beim Wechsel zwischen KiwiSDR, USB-Geräten und Testsignal bleiben Bandwahl, Suche, Filter, Sortierung und Scrollposition erhalten. Das gilt auch, wenn der neue Empfänger eine andere Betriebsart oder Frequenz benötigt.

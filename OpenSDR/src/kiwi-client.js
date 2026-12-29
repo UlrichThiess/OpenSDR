@@ -1,3 +1,4 @@
+import { aprsScheme } from './aprs/channels.js';
 import { navtexWidth, navtexTone } from './navtex/decoder.js';
 import { validFilterWidth } from './receiver-profiles.js';
 import { filterOffsets } from './rf-passband.js';
@@ -16,6 +17,7 @@ export { KIWI_MODES };
 
 export function kiwiTuning(hz, mode, bandwidth, cw = 600, rate) {
     if (!Number.isFinite(hz) || hz < 0 || !KIWI_MODES.includes(mode)) throw new Error('mode');
+    if (mode === 'APRS') mode = aprsScheme(hz);
     if (mode === 'SSTV') mode = sstvScheme(hz);
     if (isFtMode(mode)) mode = 'USB';
     if (mode === 'NAVTEX') { mode = 'CW'; cw = navtexTone; if (!validFilterWidth('NAVTEX',bandwidth)) bandwidth = navtexWidth; }

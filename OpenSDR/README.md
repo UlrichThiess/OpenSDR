@@ -150,6 +150,16 @@ Nach der ersten Minutenmarke und einem vollständigen, gültigen Telegramm ersch
 
 Zum Testen unter **Einstellungen → Quelle** das **Testsignal** wählen, **DCF77** anklicken und den Empfang starten. Nach rund 63 Sekunden zeigt das Testtelegramm den **24.12.2026 um 12:35 MEZ** bzw. **11:35 UTC** an.
 
+## APRS
+
+In der Senderliste nach **APRS** suchen oder **P** drücken. In Europa ist **144,800 MHz** auf 2 m der erste Versuch. Die Taste wählt außerhalb eines bekannten APRS-Kanals 144,800 MHz, beim KiwiSDR 10,1476 MHz USB. Die [Kanalliste](BANDPLAN.md#aprs) enthält weitere Regionen und Kurzwelleneinstellungen. Für einen Versuch ohne Antenne unter **Quelle → Testsignal** die Betriebsart **APRS** wählen und den Empfang starten.
+
+Das Empfangsfenster zeigt die letzten 500 Pakete mit UTC-Zeit und Rufzeichen. Nachrichten und Statusmeldungen erscheinen auch ohne Standort. Beim Überfahren sind zusätzlich Ziel, Digipeater-Pfad und Paketinhalt zu sehen. Der Qualitätsbalken zeigt die Trennung der beiden Audiotöne im letzten Paket mit gültiger Prüfsumme. Nach zehn Sekunden ohne gültiges Paket verschwindet der Wert.
+
+Ein Klick auf eine Positionsmeldung öffnet die **Weltkarte** an der letzten gemeldeten Position. Das Globussymbol öffnet die Übersicht. Der Schalter **APRS** blendet Stationen und Objekte ein oder aus. Punkte kennzeichnen Positionen ohne Kursangabe, Pfeile den gemeldeten Kurs. Linien verbinden empfangene Positionen der letzten Stunde. Absichtlich ungenaue Meldungen erscheinen in der Mitte des gemeldeten Gebiets und tragen im Hinweis ein ≈. Es gibt keine Abfrage bei APRS-IS und keinen Upload der Pakete.
+
+Der Decoder verarbeitet AX.25 über FM mit 1200 Baud (1200/2200 Hz) und SSB mit 300 Baud (1600/1800 Hz). Die Auswahl folgt der Frequenz. Unterstützt werden unter anderem unkomprimierte und komprimierte Positionen, Mic-E, NMEA, Objekte, Items, Nachrichten und Status. LoRa-APRS, Robust Packet und 9600-Baud-Paketfunk erfordern andere Demodulatoren.
+
 ## NAVTEX
 
 Unter **See- und Binnenfunk → NAVTEX** einen Sender in der Liste oder Radioskala auswählen. OpenSDR stimmt auf die angezeigte Mittenfrequenz ab und öffnet beim Empfang das NAVTEX-Fenster. **Umschalt+N** aktiviert den Decoder auf der eingestellten Frequenz. Unter **Einstellungen → Quelle → Testsignal** lässt sich eine Testmeldung empfangen.

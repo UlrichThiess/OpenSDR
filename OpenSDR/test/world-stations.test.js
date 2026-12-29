@@ -75,7 +75,10 @@ test('NOAA Weather Radio auf sieben Kanaelen, mit Rufzeichen und Standort', () =
 test('Satellitendownlinks auf Skala und im eigenen Bereich, mit NORAD-Suche', () => {
     const iss = matchingStations(rows,{band:'sat',query:'NORAD 25544'}).find(r=>r.khz===145825);
     assert.ok(iss.station.includes('ISS'));
-    assert.equal(dial(145825000,'ISS')[0].target.mode,'NBFM');
+    assert.equal(iss.mode,'APRS');
+    assert.equal(dial(145825000,'ISS')[0].target.mode,'APRS');
+    assert.equal(dial(145825000,'NORAD 25544')[0].target.mode,'APRS');
+    assert.equal(dial(145825000,'UOSAT 2')[0].target.mode,'NBFM');
     assert.match(stationHelp(iss),/NORAD 25544/);
     for (const r of rows.filter(r=>['sat','fax','drm'].includes(r.band))) {
         assert.equal(bandForStation(catalogBands,r.khz*1000,r.mode,r.band)?.group,r.band);

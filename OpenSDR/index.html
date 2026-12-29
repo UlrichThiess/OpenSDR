@@ -34,7 +34,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.8.0.2', error, stack: error?.stack,
+            const details = { version: '2.8.0.3', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -92,7 +92,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.8.0.2" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.8.0.3" />
 
 </head>
 <body>
@@ -125,7 +125,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.8.0.2</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.8.0.3</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -180,7 +180,7 @@
           <div class="frequency-digits" id="frequency-digits" role="group" aria-label="Frequenzziffern" data-help="F: Abstimmung fokussieren · Leertaste, Rechtsklick oder F2: Frequenz direkt eingeben" aria-keyshortcuts="F Space F2"></div>
           <label id="frequency-editor" class="frequency-field frequency-editor" hidden><input id="frequency" type="text" inputmode="decimal" value="99,500" aria-label="Frequenz in MHz" autocomplete="off" spellcheck="false" data-help="MHz eingeben · Enter: übernehmen · Escape: abbrechen" /><span>MHz</span></label>
         </div>
-        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="RTTY" aria-pressed="false">RTTY</button><button class="mode" type="button" data-mode="FT4/FT8" aria-pressed="false">FT4 / FT8</button><button class="mode" type="button" data-mode="SSTV" aria-pressed="false">SSTV</button><button class="mode" type="button" data-mode="WFAX" aria-pressed="false">WFAX</button><button class="mode" type="button" data-mode="NAVTEX" aria-pressed="false">NAVTEX</button><button class="mode" type="button" data-mode="DCF77" aria-pressed="false">DCF77</button><button class="mode" type="button" data-mode="DGNSS" aria-pressed="false">DGNSS</button><button class="mode" type="button" data-mode="ADS-B" aria-pressed="false">ADS-B</button><button class="mode" type="button" data-mode="AIS" aria-pressed="false">AIS</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" data-help="DAB und DAB+">DAB</button><button class="mode" type="button" data-mode="DVB" aria-pressed="false">DVB</button></div>
+        <div class="mode-block"><span class="section-label">BETRIEBSART</span><div class="mode-list" role="group" aria-label="Betriebsart"><button class="mode active" type="button" data-mode="WBFM" aria-pressed="true">WFM</button><button class="mode" type="button" data-mode="NBFM" aria-pressed="false">NFM</button><button class="mode" type="button" data-mode="AM" aria-pressed="false">AM</button><button class="mode" type="button" data-mode="USB" aria-pressed="false">USB</button><button class="mode" type="button" data-mode="LSB" aria-pressed="false">LSB</button><button class="mode" type="button" data-mode="CW" aria-pressed="false">CW</button><button class="mode" type="button" data-mode="RTTY" aria-pressed="false">RTTY</button><button class="mode" type="button" data-mode="FT4/FT8" aria-pressed="false">FT4 / FT8</button><button class="mode" type="button" data-mode="SSTV" aria-pressed="false">SSTV</button><button class="mode" type="button" data-mode="WFAX" aria-pressed="false">WFAX</button><button class="mode" type="button" data-mode="NAVTEX" aria-pressed="false">NAVTEX</button><button class="mode" type="button" data-mode="DCF77" aria-pressed="false">DCF77</button><button class="mode" type="button" data-mode="DGNSS" aria-pressed="false">DGNSS</button><button class="mode" type="button" data-mode="ADS-B" aria-pressed="false">ADS-B</button><button class="mode" type="button" data-mode="AIS" aria-pressed="false">AIS</button><button class="mode" type="button" data-mode="APRS" aria-pressed="false">APRS</button><button class="mode" type="button" data-mode="DAB" aria-pressed="false" data-help="DAB und DAB+">DAB</button><button class="mode" type="button" data-mode="DVB" aria-pressed="false">DVB</button></div>
         </div>
       </section>
 
@@ -429,6 +429,22 @@
           <div id="adsb-list"></div>
         </div>
       </section>
+      <section class="aprs-card" aria-label="APRS">
+        <span class="panel-caption" id="aprs-quality" role="meter" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">—</span>
+        <span class="panel-count" id="aprs-count"></span>
+        <div class="adsb-bar">
+          <span id="aprs-channel"></span>
+          <span id="aprs-status" role="status"></span>
+          <button type="button" id="aprs-map" aria-haspopup="dialog" aria-controls="muf-dialog">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <ellipse cx="12" cy="12" rx="4.3" ry="10"/>
+              <path d="M2 12h20M4 6q8 3 16 0M4 18q8-3 16 0"/>
+            </svg>
+          </button>
+        </div>
+        <div id="aprs-list" role="log" aria-live="off"></div>
+      </section>
       <section class="ais-card" aria-label="AIS">
         <span class="panel-caption" id="ais-quality" role="meter" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">—</span>
         <span class="panel-count" id="ais-count"></span>
@@ -637,7 +653,7 @@
     <header><h2 id="focus-title">OpenSDR Fensterfokus</h2><button class="icon-button" type="button" aria-label="Schließen" autofocus>×</button></header>
     <p></p>
     <ol></ol>
-    <a href="./assets/OpenSDR-Fensterfokus.zip?v=2.8.0.2" download="OpenSDR-Fensterfokus.zip">OpenSDR-Fensterfokus.zip</a>
+    <a href="./assets/OpenSDR-Fensterfokus.zip?v=2.8.0.3" download="OpenSDR-Fensterfokus.zip">OpenSDR-Fensterfokus.zip</a>
   </dialog>
   <dialog id="usb-start-dialog" class="favorite-dialog" aria-labelledby="usb-start-title">
     <form method="dialog">
@@ -666,7 +682,7 @@
       <h2 id="favorite-dialog-title">Favorit speichern</h2>
       <label for="favorite-name">Name</label><input id="favorite-name" name="name" type="text" maxlength="32" required autofocus autocomplete="off" />
       <label for="favorite-frequency">Frequenz (MHz)</label><input id="favorite-frequency" name="frequency" type="text" inputmode="decimal" required autocomplete="off" spellcheck="false" />
-      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="RTTY">RTTY</option><option value="FT4/FT8">FT4 / FT8</option><option value="FT4">FT4</option><option value="FT8">FT8</option><option value="SSTV">SSTV</option><option value="WFAX">WFAX</option><option value="NAVTEX">NAVTEX</option><option value="DCF77">DCF77</option><option value="DGNSS">DGNSS</option><option value="ADS-B">ADS-B</option><option value="AIS">AIS</option><option value="DAB">DAB/DAB+</option><option value="DVB">DVB-T / T2</option></select>
+      <label for="favorite-mode">Betriebsart</label><select id="favorite-mode" name="mode"><option value="WBFM">WFM</option><option value="NBFM">NFM</option><option value="AM">AM</option><option value="USB">USB</option><option value="LSB">LSB</option><option value="CW">CW</option><option value="RTTY">RTTY</option><option value="FT4/FT8">FT4 / FT8</option><option value="FT4">FT4</option><option value="FT8">FT8</option><option value="SSTV">SSTV</option><option value="WFAX">WFAX</option><option value="NAVTEX">NAVTEX</option><option value="DCF77">DCF77</option><option value="DGNSS">DGNSS</option><option value="ADS-B">ADS-B</option><option value="AIS">AIS</option><option value="APRS">APRS</option><option value="DAB">DAB/DAB+</option><option value="DVB">DVB-T / T2</option></select>
       <label for="favorite-hardware-bandwidth">Hardware-Bandbreite</label><select id="favorite-hardware-bandwidth" name="hardware-bandwidth"></select>
       <label for="favorite-bandwidth">Filterbreite</label><select id="favorite-bandwidth" name="bandwidth"></select>
       <div class="favorite-actions"><button class="button button-primary" type="submit" value="save">Speichern</button><button class="button button-quiet" type="submit" value="cancel" formnovalidate>Abbrechen</button></div>
@@ -763,9 +779,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.8.0.2"></script>
+  <script defer src="./assets/stations.js?v=2.8.0.3"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.8.0.2"></script>
+  <script defer src="./assets/app.js?v=2.8.0.3"></script>
 </body>
 </html>

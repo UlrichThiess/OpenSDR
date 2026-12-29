@@ -1,24 +1,9 @@
+import { hdlcPayload } from '../hdlc.js';
 import { shipMessage } from './messages.js';
 
-// Die FCS wird inklusive der empfangenen beiden Pruefbytes geprueft.
-function frame(bits, length) {
-    const bytes = new Uint8Array(55);
-    let count = 0, ones = 0, crc = 0xffff;
-    for (let k = 0; k < length; k++) {
-        const bit = bits[k];
-        if (ones === 5) {
-            if (bit) return;
-            ones = 0;
-            continue;
-        }
-        ones = bit ? ones+1 : 0;
-        if (count >= bytes.length*8) return;
-        bytes[count >> 3] |= bit << (count & 7);
-        count++;
-        crc = (crc >>> 1) ^ ((bit ^ crc) & 1 ? 0x8408 : 0);
-    }
-    if ((count & 7) || count < 112 || crc !== 0xf0b8) return;
-    return shipMessage(bytes.subarray(0,count/8-2));
+function frame(bits,length) {
+    const payload=hdlcPayload(bits,length,55,14);
+    if (payload) return shipMessage(payload);
 }
 
 // Je Kanal fuenf Abtastphasen. Die alternierende Trainingsfolge hat

@@ -172,10 +172,13 @@ test('40-m-Baken bilden links und rechts der Abstimmung dieselbe kreuzungsfreie 
             .sort((a, b) => a.hz - b.hz);
         const sstv = labels.filter(a => a.target.mode === 'SSTV');
         assert.equal(sstv.length, Number(min < 7036000));
-        assert.equal(labels.length, 9 + sstv.length);
+        const aprs = labels.filter(a => a.target.mode === 'APRS');
+        assert.equal(aprs.length, Number(min < 7035600));
+        assert.equal(labels.length, 9 + sstv.length + aprs.length);
         for (const a of labels) {
             assert.ok(a.text && a.x1 >= 2 && a.x2 <= width - 2);
             for (const b of labels) {
+                if (a.lane!==b.lane) continue;
                 if (b.level > a.level) assert.ok(b.x < a.start || b.x > a.stop);
                 if (b.level === a.level && b !== a) assert.ok(b.stop <= a.start || a.stop <= b.start);
             }
@@ -190,7 +193,9 @@ test('40-m-Baken bilden links und rechts der Abstimmung dieselbe kreuzungsfreie 
     const mirrored = layout(480, 635, 7039700, 218);
     assert.ok(mirrored.every(a => a.dir === -1));
     assert.deepEqual(mirrored.map(a => a.level), [0,1,2,3,4,5,6,7,8]);
-    const low = layout(600, 1400, 7039700, 115);
+    // Fuer dieselben fuenf Beschriftungsebenen zusaetzlich die zweite
+    // Rahmenzeile der ueberlappenden SSTV- und APRS-Kanaele reservieren.
+    const low = layout(600, 1400, 7039700, 115 + 41);
     assert.deepEqual(low.map(a => a.dir), [-1,-1,-1,-1,1,1,1,1,1]);
 });
 
@@ -212,7 +217,8 @@ test('OK0EU im realen Zeichenbereich mit Bandzeilen, Zoom, wenig Hoehe und beide
         createLinearGradient: () => ({ addColorStop() {} }), measureText: text => ({ width: text.length * 6 }),
         clearRect() {}, fillRect() {}, fillText() {}, beginPath() {}, roundRect() {}, fill() {}, stroke() {}, moveTo() {}, lineTo() {}
     };
-    for (const [first,width,height,scale] of [[160,526,220,.134],[203,635,220,.134],[480,635,220,.134],
+    for (const [first,width,height,scale] of [[160,526,220,.134],[203,635,220,.134],[480,635,220,.134],[480,635,261,.134],
+        [510,1280,261,.045],
         [12,375,220,.39],[268,635,155,.067],[78,375,130,.08],[260,631,180,.135],[510,1280,220,.045]]) {
         const min = 7038500 - first / scale, max = min + width / scale;
         const entries = dialEntries({ min, max, country:'DE', plan, index, currentOnly:false });
@@ -222,16 +228,20 @@ test('OK0EU im realen Zeichenbereich mit Bandzeilen, Zoom, wenig Hoehe und beide
             const frames = hits.filter(h => h.target && h.bottom - h.top === 18);
             // Der USB-Kanal ab 7033 kHz reicht bis 7036 kHz in den Ausschnitt.
             const ft4 = Number(max >= 7049000), sstv = Number(min < 7036000);
-            const expected = 9+ft4+sstv;
+            const aprs = Number(min < 7035600);
+            assert.equal(frames.filter(h => h.target.mode === 'APRS').length,aprs);
+            const expected = 9+ft4+sstv+aprs;
             assert.equal(frames.length, expected);
             assert.equal(frames.filter(h => h.target.mode === 'FT4').length,ft4);
             assert.equal(frames.filter(h => h.target.mode === 'SSTV').length,sstv);
             const labels = cache.labels.filter(item => item.text);
-            if (height === 220) assert.equal(labels.length, expected);
+            // Bei zwei belegten Rahmenzeilen stehen 41 px weniger fuer Namen zur Verfuegung.
+            if (height >= 220 + 41*aprs) assert.equal(labels.length, expected);
             assert.ok(cache.labels.every(l => !l.active || l.text));
             for (const a of labels) {
                 assert.ok(a.lineY >= 7 && a.x1 >= 2 && a.x2 <= width - 2);
                 for (const b of labels) {
+                    if (a.lane!==b.lane) continue;
                     if (b.level > a.level) assert.ok(b.x < a.start || b.x > a.stop);
                     if (a !== b && a.level === b.level) assert.ok(b.stop <= a.start || a.stop <= b.start);
                 }

@@ -1,3 +1,4 @@
+import { aprsScheme, aprsWidth } from './aprs/channels.js';
 import { navtexWidth, navtexTone } from './navtex/decoder.js';
 import { faxSignalWidth } from './wfax/channels.js';
 import { locale } from './i18n.js';
@@ -29,6 +30,7 @@ export function bandwidthLabel(hz) {
 }
 
 export function defaultFilterWidth(mode, hz) {
+    if (mode === 'APRS') return aprsWidth(hz);
     if (mode === 'SSTV') return sstvWidth(hz);
     if (mode === 'RTTY') return rttyProfile(rttyCenter(hz)).bandwidthHz;
     return isFtMode(mode) ? 3000 : defaults[mode];
@@ -51,7 +53,7 @@ export function kiwiFilterSpan(mode, rate = 12000, cw = 600) {
 export function selectBandwidth(field, mode, hz, requested, kiwi = false, capacity = Infinity, preferred) {
     const widths = receiverBandwidths[mode];
     const menu = field.id === 'bandwidth';
-    const scheme = mode === 'SSTV' ? sstvScheme(hz) : mode;
+    const scheme = mode === 'APRS' ? aprsScheme(hz) : mode === 'SSTV' ? sstvScheme(hz) : mode;
     if (kiwi && !Number.isFinite(capacity)) capacity = kiwiFilterSpan(mode);
     const min = 1;
     const max = filterMaximum(scheme, capacity);

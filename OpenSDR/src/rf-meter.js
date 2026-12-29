@@ -1,3 +1,4 @@
+import { aprsScheme } from './aprs/channels.js';
 import { sstvScheme } from './sstv/channels.js';
 import { filterOffsets } from './rf-passband.js';
 import { t, locale } from './i18n.js';
@@ -30,7 +31,7 @@ export class RfLevel {
     }
     read(spectrum, { receiving, frequency, rate, bandwidth, mode }, now = performance.now()) {
         const active = receiving && this.frequency === frequency && this.count >= spectrum.length && now - this.updatedAt < 500;
-        const scheme = mode === 'SSTV' ? sstvScheme(frequency) : mode;
+        const scheme = mode === 'APRS' ? aprsScheme(frequency) : mode === 'SSTV' ? sstvScheme(frequency) : mode;
         const rmsDb = active ? channelLevel(spectrum, rate, bandwidth, scheme) : -Infinity;
         const streamId = `${this.generation}/${frequency}/${rate}/${mode}`;
         return { active, rmsDb, peakDb: rmsDb, clipped: active && rmsDb >= 0,

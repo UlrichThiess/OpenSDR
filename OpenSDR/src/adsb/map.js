@@ -44,7 +44,7 @@ export function mapAircraft(canvas,tip,onInspect) {
 }
 
 // Gemeinsame Projektion, Messspuren, Beschriftung und Trefferpruefung.
-export function mapTraffic(canvas,tip,{info,label:labelFor,direction,onInspect,ship=false}) {
+export function mapTraffic(canvas,tip,{info,label:labelFor,direction,onInspect,ship=false,aprs=false}) {
     let markers=[],width,height,hovered,timer;
     function inspect(cursor) {
         const hit=cursor && markers.find(p=>Math.hypot(p.x-cursor.x,p.y-cursor.y)<10 ||
@@ -109,10 +109,17 @@ export function mapTraffic(canvas,tip,{info,label:labelFor,direction,onInspect,s
             ctx.strokeStyle='#06192f';
             ctx.lineWidth=2.5;
             ctx.lineJoin='round';
-            ctx.fillStyle=selected ? '#fff' : ship ? '#87f5bc' : '#48efff';
+            ctx.fillStyle=selected ? '#fff' : aprs ? '#ffbf63' : ship ? '#87f5bc' : '#48efff';
             ctx.beginPath();
             if (angle==null) ctx.arc(0,0,4.5,0,2*Math.PI);
-            else if (ship) {
+            else if (aprs) {
+                ctx.rotate(angle);
+                ctx.moveTo(0,-9);
+                ctx.lineTo(6,6);
+                ctx.lineTo(0,3);
+                ctx.lineTo(-6,6);
+                ctx.closePath();
+            } else if (ship) {
                 ctx.rotate(angle);
                 ctx.moveTo(0,-10);
                 ctx.lineTo(5,-2);

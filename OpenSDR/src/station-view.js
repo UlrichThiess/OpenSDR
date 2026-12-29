@@ -23,7 +23,7 @@ export function dialMode(mode) {
 export function stationLanguage(row, date = new Date(), showMode = false) {
     if (row.emission) return row.emission;
     if (showMode) return dialMode(stationMode(row));
-    if (row.mode === 'SSTV' || row.mode === 'WFAX' || row.mode === 'DCF77' || row.mode === 'NAVTEX') return row.mode;
+    if (row.mode === 'SSTV' || row.mode === 'WFAX' || row.mode === 'DCF77' || row.mode === 'NAVTEX' || row.mode === 'APRS') return row.mode;
     if (row.band === 'beacons' && row.source === 'EiBi') return stationMode(row);
     if (!Number.isFinite(row.start) || row.band === 'time') return row.language || '';
     const live = (row.sources || [row]).filter(source => !source.languageCode?.startsWith('-') && isOnAir(source, date));
