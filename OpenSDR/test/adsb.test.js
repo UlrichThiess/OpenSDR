@@ -640,7 +640,7 @@ test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
     assert.equal(button.dataset.help.split('\n')[2],'—');
     assert.match(button.dataset.help,/≈360 kn · ≈667 km\/h\n≈0°/);
     assert.doesNotMatch(button.dataset.help,/HFDL|Shannon|bit\/s/);
-    assert.match(button.dataset.help,/zwei Positionsmeldungen/);
+    assert.equal(button.dataset.help.split('\n').at(-1),'50.00000°, 7.00000°');
     assert.match($('hfdl-log').children.at(-1).textContent,/≈360 kn · ≈0°/);
     workers[1].onmessage({data:[{...data[0],gs:3,ac:5,kind:'ADS-C',lat:51,utcSeconds:1800,altitude:36000,speed:470,track:354}]});
     t.mock.timers.tick(500);

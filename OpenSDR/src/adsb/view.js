@@ -24,7 +24,6 @@ const labels={
     ],
     messages:['Meldungen','Messages','Messages','Messaggi','Mensajes','Berichten','Komunikaty','Mensagens'],
     waiting:['Warte auf Flugzeuge…','Waiting for aircraft…','En attente d’avions…','In attesa di aerei…','Esperando aeronaves…','Wachten op vliegtuigen…','Oczekiwanie na samoloty…','A aguardar aeronaves…'],
-    estimate:['≈ Aus zwei Positionsmeldungen berechnet.','≈ Calculated from two position reports.','≈ Calculé à partir de deux positions.','≈ Calcolo basato su due posizioni.','≈ Cálculo basado en dos posiciones.','≈ Berekend uit twee positiemeldingen.','≈ Obliczono na podstawie dwóch pozycji.','≈ Cálculo com base em duas posições.'],
     altitude:['Höhe','Altitude','Altitude','Quota','Altitud','Hoogte','Wysokość','Altitude'],
     flight:['Flug','Flight','Vol','Volo','Vuelo','Vlucht','Lot','Voo'],
     track:['Kurs','Track','Route','Rotta','Rumbo','Koers','Kurs','Rota'],
@@ -55,7 +54,6 @@ export function aircraftInfo(row) {
         track(row)+' · '+distance,
         position
     ];
-    if (row.estimatedSpeed || row.estimatedTrack) lines.push(text('estimate'));
     if (row.message) lines.push(row.message);
     if (row.details) {
         const {manufacturer,type,code}=row.details;
