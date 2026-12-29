@@ -6,7 +6,7 @@ const lang = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels = {
     start:['Start','Start','Démarrer','Avvia','Iniciar','Start','Start','Iniciar'],
     stop:['Stop','Stop','Arrêter','Ferma','Parar','Stop','Stop','Parar'],
-    startHelp:['Laufendes Bild mit 120 Zeilen pro Minute aufzeichnen. Ein Klick ins Bild setzt den linken Rand.','Join at 120 lines per minute. Click the image to set the left edge.','Démarrage à 120 lignes par minute. Un clic sur l’image définit le bord gauche.','Avvio a 120 righe al minuto. Un clic sull’immagine definisce il margine sinistro.','Inicio a 120 líneas por minuto. Un clic en la imagen fija el borde izquierdo.','Start met 120 lijnen per minuut. Klik in de afbeelding voor de linkerrand.','Start przy 120 liniach na minutę. Kliknięcie obrazu ustawia lewą krawędź.','Início a 120 linhas por minuto. Um clique na imagem define a margem esquerda.'],
+    startHelp:['Laufendes Bild mit 120 Zeilen pro Minute aufzeichnen. Der linke Bildrand wird bei eindeutigem Rahmen automatisch gesetzt. Ein Klick ins Bild hat Vorrang.','Join at 120 lines per minute. A clear left border is detected automatically. Click to override.','Démarrage à 120 lignes par minute. Le bord gauche est détecté automatiquement si le cadre est net. Un clic est prioritaire.','Avvio a 120 righe al minuto. Il bordo sinistro viene rilevato se è ben visibile. Un clic ha la precedenza.','Inicio a 120 líneas por minuto. El borde izquierdo se detecta si el marco es claro. Un clic tiene prioridad.','Start met 120 lijnen per minuut. Bij een duidelijk kader wordt de linkerrand automatisch bepaald. Een klik heeft voorrang.','Start przy 120 liniach na minutę. Lewa krawędź jest wykrywana przy wyraźnej ramce. Kliknięcie ma pierwszeństwo.','Início a 120 linhas por minuto. A margem esquerda é detetada se a moldura for nítida. Um clique tem prioridade.'],
     stopHelp:['Manuelle Bildaufzeichnung beenden.','Stop manual recording.','Arrêter l’enregistrement manuel.','Interrompi la registrazione manuale.','Detener la grabación manual.','Handmatige opname stoppen.','Zakończ nagrywanie ręczne.','Parar a gravação manual.'],
     sync:['Startvorbereitung ...','Synchronising','Synchronisation','Sincronizzazione','Sincronización','Synchronisatie','Synchronizacja','Sincronização'],
     quality:['Anteil der Messwerte im Bildtonbereich der letzten Zeile.','Samples within the image tone range on the last line.','Part des mesures dans la plage des tonalités de la dernière ligne.','Campioni nella banda dei toni dell’ultima riga.','Muestras dentro de la banda de tonos de la última línea.','Metingen in het toonbereik van de laatste lijn.','Próbki w zakresie tonów obrazu w ostatniej linii.','Amostras na faixa de tons da última linha.'],
@@ -100,18 +100,21 @@ export function initWfax({$,makeWorker,reveal}) {
     picture.addEventListener('click',event=>{
         if (!image?.rows.length) return;
         const rect = picture.getBoundingClientRect();
+        image.edgeClicked = true;
         image.shift = (image.shift+Math.round((event.clientX-rect.left)*image.width/rect.width))%image.width;
         image.rows.forEach(draw);
     });
 
     // Immer aus den unveraenderten Zeilen neu zeichnen. Der per Klick
     // gesetzte Rand und der Versatz pro Zeile bleiben voneinander unabhaengig.
-    function correctSlope(slope) {
-        if (slope==null || slope===image.slope) return;
+    function align({slope=image.slope,shift}) {
         const before = image.slope;
+        const move = image.manual && !image.edgeClicked && shift!=null && shift!==image.shift;
+        if (!move && slope===before) return;
+        if (move) image.shift = shift;
         image.slope = slope;
         image.rows.forEach((pixels,y)=>{
-            if (Math.round(y*slope)!==Math.round(y*before)) draw(pixels,y);
+            if (move || Math.round(y*slope)!==Math.round(y*before)) draw(pixels,y);
         });
     }
     function parameters({speed,ioc}) {
@@ -139,7 +142,7 @@ export function initWfax({$,makeWorker,reveal}) {
             info.textContent = parameters(data);
         } else if (data.type==='row' && drawing) {
             const follow = screen.scrollHeight-screen.scrollTop-screen.clientHeight<5;
-            correctSlope(data.slope);
+            align(data);
             image.rows.push(data.pixels);
             draw(data.pixels,data.row);
             picture.style.aspectRatio = image.width+' / '+image.rows.length;
@@ -148,7 +151,7 @@ export function initWfax({$,makeWorker,reveal}) {
             status.textContent = image.width+'×'+image.rows.length;
             save.disabled = false;
         } else if (data.type==='end') {
-            if (drawing) correctSlope(data.slope);
+            if (drawing) align(data);
             if (drawing && data.rows && ['stop','restart'].includes(data.reason)) {
                 if (auto.checked) download();
                 ended = image.program?.slot;

@@ -166,7 +166,9 @@ Das Fenster unter **SSTV** zeigt die Karte zeilenweise. **Startvorbereitung ...*
 
 Die automatische Aufzeichnung beginnt nach dem APT-Startsignal (300 oder 675 Hz) und mindestens vier passenden Phasenimpulsen. Der Sendeplan allein löst keine Aufzeichnung aus. Während der Synchronisation und der automatischen Aufzeichnung bleibt der Startknopf ausgeblendet.
 
-Mit **Start** ist der Einstieg in eine laufende Karte mit 120 Zeilen pro Minute und IOC 576 möglich. Ein Klick in die Karte setzt die angeklickte Stelle an den linken Rand, auch für den Export. Nur bei manuellem Start erscheint **Stop**. Nach einem Klick auf **Stop** bleibt das Teilbild für **PNG** verfügbar. Das Endsignal und jeder Frequenzwechsel beenden beide Aufnahmearten.
+Mit **Start** ist der Einstieg in eine laufende Karte mit 120 Zeilen pro Minute und IOC 576 möglich. Nur bei manuellem Start erscheint **Stop**. Nach einem Klick auf **Stop** bleibt das Teilbild für **PNG** verfügbar. Das Endsignal und jeder Frequenzwechsel beenden beide Aufnahmearten.
+
+Bei manuellem Start sucht OpenSDR nach einer senkrechten Rahmenlinie mit hellem Außenrand und Karteninhalt rechts davon. Die erste Prüfung erfolgt nach 64 Zeilen, also nach etwa 32 Sekunden. Bei eindeutiger Erkennung verschiebt OpenSDR die ganze Karte einmalig, einschließlich der bereits empfangenen Zeilen. Bei unsicherem Befund bleibt die Position erhalten. Ein Klick in die Karte setzt die angeklickte Stelle an den linken Rand und hat für dieses Bild Vorrang. Das PNG übernimmt die angezeigte Ausrichtung.
 
 Die Schräglaufkorrektur sucht nach einem durchgehenden, geraden Kartenrand. Bei eindeutiger Messung richtet sie bereits empfangene und neue Zeilen aus. Vor dem automatischen Speichern wird die ganze Karte noch einmal geprüft. Lange Karten lassen sich im Fenster scrollen. Unter **Testsignal → WFAX** steht eine kurze Graustufenkarte mit Start- und Stoppsignal zur Verfügung.
 

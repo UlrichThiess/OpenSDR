@@ -34,7 +34,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.7.0.10', error, stack: error?.stack,
+            const details = { version: '2.7.0.11', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -92,7 +92,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.7.0.10" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.7.0.11" />
 
 </head>
 <body>
@@ -125,7 +125,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.7.0.10</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.7.0.11</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -630,7 +630,7 @@
     <header><h2 id="focus-title">OpenSDR Fensterfokus</h2><button class="icon-button" type="button" aria-label="Schließen" autofocus>×</button></header>
     <p></p>
     <ol></ol>
-    <a href="./assets/OpenSDR-Fensterfokus.zip?v=2.7.0.10" download="OpenSDR-Fensterfokus.zip">OpenSDR-Fensterfokus.zip</a>
+    <a href="./assets/OpenSDR-Fensterfokus.zip?v=2.7.0.11" download="OpenSDR-Fensterfokus.zip">OpenSDR-Fensterfokus.zip</a>
   </dialog>
   <dialog id="usb-start-dialog" class="favorite-dialog" aria-labelledby="usb-start-title">
     <form method="dialog">
@@ -752,9 +752,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.7.0.10"></script>
+  <script defer src="./assets/stations.js?v=2.7.0.11"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.7.0.10"></script>
+  <script defer src="./assets/app.js?v=2.7.0.11"></script>
 </body>
 </html>

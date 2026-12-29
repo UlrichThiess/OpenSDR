@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.7.0.11 – Automatischer WFAX-Bildrand · 29. Dezember 2026
+
+Nach einem manuellen **Start** richtet OpenSDR die Wetterkarte am erkannten linken Rahmen aus. Bereits empfangene Zeilen und die PNG-Datei übernehmen die Ausrichtung. Ein per Klick gesetzter Bildrand hat Vorrang.
+
 ## 2.7.0.10 – Manueller WFAX-Einstieg · 29. Dezember 2026
 
 **Start** zeichnet eine bereits laufende Wetterkarte ab dem Klick auf. Nur dann erscheint **Stop**. Bei manuellem und automatischem Start endet die Aufzeichnung mit dem Endsignal oder bei jedem Frequenzwechsel.

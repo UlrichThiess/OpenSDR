@@ -7,6 +7,7 @@ import { wfaxPassband } from '../src/audio-filter-presets.js';
 import { faxPlan } from '../src/wfax/plans.js';
 import { faxReception, faxPngName } from '../src/wfax/help.js';
 import { WfaxDemo } from '../src/wfax/demo.js';
+import { trackFrame } from '../src/wfax/slant.js';
 import { inWfaxSpan, wfaxSpan } from '../src/wfax/channels.js';
 import { dialLabels } from '../src/radio-dial.js';
 import { stationCovers, inStationRange } from '../src/stations.js';
@@ -265,6 +266,8 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     assert.equal(toggle.textContent,'Stop');
     assert.ok(!toggle.hidden && !toggle.disabled);
     emit({type:'row',row:0,pixels:[1,2,3,4],quality:95});
+    emit({type:'row',row:1,pixels:[5,6,7,8],quality:95,shift:1});
+    emit({type:'row',row:2,pixels:[9,10,11,12],quality:95});
     t.mock.timers.tick(13*60000);
     view.clock(new Date());
     assert.match(label.textContent,/05:12 UTC · Bodendruckvorhersage/);
@@ -272,12 +275,21 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     assert.match(label.textContent,/05:25 UTC · Bodenanalyse/);
     assert.equal(toggle.textContent,'Start');
     assert.match(downloads[3],/-Bodendruckvorhersage-\+36-h\.png$/);
+    assert.deepEqual(bitmaps[3].lines,[[2,3,4,1],[6,7,8,5],[10,11,12,9]]);
+    // Auch vor dem ersten automatischen Befund hat ein Klick Vorrang.
+    for (const clicked of [true,false]) {
+        emit({...start,manual:true});
+        emit({type:'row',row:0,pixels:[1,2,3,4],quality:95});
+        if (clicked) $('wfax-image').click({clientX:2});
+        emit({...end,rows:1,shift:1});
+        assert.deepEqual(bitmaps.at(-1).lines[0],clicked ? [3,4,1,2] : [2,3,4,1]);
+    }
     view.sync({...state,mode:'USB'},'kiwi');
     assert.ok(worker.closed);
     assert.equal(label.hidden,true);
     assert.equal($('wfax-caption').textContent,'');
     emit(end);
-    assert.equal(downloads.length,4);
+    assert.equal(downloads.length,6);
 });
 
 test('Start und Stop steuern nur manuelle WFAX-Bilder, schon 1 Hz Wechsel beendet beide Aufnahmearten',async()=>{
@@ -520,8 +532,7 @@ test('Kein Bild bei gefiltertem Rauschen, periodischem Zweitonwechsel oder isoli
     }
 });
 
-test('WFAX-Rahmen korrigiert beide Schräglaufrichtungen, ignoriert Isobaren und kurze Linien',async()=>{
-    const {trackFrame} = await import('../src/wfax/slant.js');
+test('WFAX-Rahmen korrigiert beide Schräglaufrichtungen, ignoriert Isobaren und kurze Linien',()=>{
     const width=1810, height=1295;
     for (const slope of [.0985,-.08,0,null]) {
         let detected, first;
@@ -553,5 +564,55 @@ test('WFAX-Rahmen korrigiert beide Schräglaufrichtungen, ignoriert Isobaren und
             assert.ok(first<=640);
             assert.ok(Math.abs(detected-slope)*height<1);
         }
+    }
+});
+
+test('Manuelle WFAX-Karte findet den linken Rahmen auch am Zeilenumbruch und bei Schräglauf',()=>{
+    const width=1810;
+    for (const [base,slope,count] of [[820,.1,288],[2,-.08,160],[1809,0,64],[425,0,53]]) {
+        const corrections = [];
+        const send = trackFrame(m=>{ if (m.shift!=null) corrections.push(m); });
+        send({type:'start',width,manual:true});
+        for (let row=0; row<count; row++) {
+            const pixels = new Uint8ClampedArray(width).fill(247);
+            const left = (base+Math.round(row*slope)+width)%width;
+            if (row%11) {
+                for (const x of [-146,-145,-144,-68,0,1,2,26,27,28,29,30]) pixels[(left+x+width)%width]=25;
+            }
+            send({type:'row',row,pixels});
+        }
+        send({type:'end'});
+        assert.equal(corrections.length,1);
+        const [result] = corrections;
+        assert.equal(result.type,count<64 ? 'end' : 'row');
+        const margin = (base-result.shift+width)%width;
+        assert.ok(margin>=32 && margin<=40);
+        assert.ok(Math.abs(result.slope-slope)<.01);
+    }
+});
+
+test('Automatischer Start, kurze, leere und mehrdeutige WFAX-Bilder behalten den Bildrand',()=>{
+    const width=1810, shifts=[];
+    const send = trackFrame(m=>{ if (m.shift!=null) shifts.push(m.shift); });
+    for (const kind of ['auto','kurz','leer','einzeln','doppelt','rechts','rauschen']) {
+        send({type:'start',width,manual:kind!=='auto'});
+        let seed=341;
+        for (let row=0; row<160; row++) {
+            const pixels=new Uint8ClampedArray(width).fill(254);
+            if (kind==='rauschen') {
+                for (let i=0; i<width; i++) pixels[i]=(seed=Math.imul(seed,16807)>>>0)>>>24;
+            } else if (kind!=='leer' && (kind!=='kurz' || row<20)) {
+                pixels.fill(15,600,604);
+                if (kind==='rechts') pixels.fill(20,565,579);
+                else if (kind!=='einzeln') pixels.fill(20,630,644);
+                if (kind==='doppelt') {
+                    pixels.fill(15,1200,1204);
+                    pixels.fill(20,1230,1244);
+                }
+            }
+            send({type:'row',row,pixels});
+        }
+        send({type:'end'});
+        assert.deepEqual(shifts,[],kind);
     }
 });
