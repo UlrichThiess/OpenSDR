@@ -156,6 +156,12 @@ Das Erklärungsfenster in Senderliste und Radioskala nennt die laut Plan laufend
 
 Für **DDH3 Pinneberg** liegt die Bildmitte bei 3.855 kHz. Die USB-Abstimmung beträgt 3.853,1 kHz. Der USB-Filter reicht standardmäßig bis 3.000 Hz, beim KiwiSDR von 100 bis 3.000 Hz. Die **Filterbreite** lässt sich im Kontextmenü von Spektrum oder Wasserfall ändern. Für den KiwiSDR gibt es keine getrennte Hardware-Bandbreiteneinstellung. Der Decoder verarbeitet das Signal nach dem Audiofilter **Wetterfax**. Die Radioskala markiert dessen nominalen Bereich von 1.200 bis 2.600 Hz einschließlich der Seitenbänder um die beiden Bildtöne bei 1.475 und 2.325 Hz.
 
+Über dem Bild im **WFAX**-Fenster steht die laut Plan laufende Karte. In Sendepausen und nach dem Stoppsignal erscheint der nächste Bildstart in UTC. Hier gilt die aktuelle Zeit unabhängig von der Zeitauswahl in der Senderliste. Die Kartenbezeichnung vom Bildstart bleibt für **PNG** und **Automatisch speichern** erhalten, auch wenn inzwischen die nächste Karte läuft. Ohne eindeutige Zuordnung bleibt der Dateiname ohne Kartenbezeichnung.
+
+Beispiel für Pinneberg bei 3.853,1 kHz und 120 Zeilen pro Minute
+
+`OpenSDR-WFAX-3853100Hz-20261228T220029Z-120LPM-Bodenanalyse-Nordatlantik-und-Europa.png`
+
 Das Fenster unter **SSTV** zeigt die Karte zeilenweise. **Startvorbereitung ...** erscheint während der Synchronisation. Der Decoder ermittelt den Zeilentakt aus den Phasenimpulsen. **Bildende erkannt** bestätigt das Stoppsignal. Kurze Tonausfälle werden toleriert. Der Decoder gewichtet die Frequenzmessungen nach der Signalstärke und vergleicht drei Zeilen, um vereinzelte Störpixel zu entfernen. Die Anzeige folgt um eine Zeile verzögert. Die letzte Zeile bleibt beim Bildende erhalten. Die Kopfzeile zeigt den Anteil plausibler Bildtöne in der letzten Zeile. **PNG** speichert den aktuellen Stand. Der Schalter **Automatisch speichern** sichert die Karte beim erkannten Ende oder bei einem neuen Startsignal. Seine Einstellung bleibt unabhängig von SSTV erhalten.
 
 Bei Einstieg mitten ins Bild startet **▶** mit 120 Zeilen pro Minute und üblicherweise IOC 576. Ein Klick in die Karte setzt die angeklickte Stelle an den linken Rand, auch für den Export. Auch beim manuellen Einstieg erkennt der Decoder das Bildende automatisch. Lange Karten lassen sich im Fenster scrollen. Unter **Testsignal → WFAX** steht eine kurze Graustufenkarte mit Start- und Stoppsignal zur Verfügung.

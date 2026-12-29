@@ -564,7 +564,6 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     state.hz = Math.round(hz);
     if (state.mode === 'RTTY') rtty.sync(state,receiverSource());
     if (state.mode === 'SSTV') sstv.sync(state,receiverSource());
-    if (state.mode === 'WFAX') wfax.sync(state,receiverSource());
     if (state.mode === 'DCF77') dcf77.sync(state,receiverSource());
     if (state.mode === 'DGNSS') dgnss.sync(state,receiverSource());
     if (state.mode === 'AIS') ais.sync(state);
@@ -576,6 +575,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
         station = choice;
     }
     state.tunedStation = station;
+    if (state.mode === 'WFAX') wfax.sync(state,receiverSource());
     if (!station && !mode && previous !== state.hz && filter.filterRange?.preferred) {
         const old = filterWidth(filter);
         const width = selectBandwidth(filter,state.mode,state.hz,filter.filterRange.automatic ? null : old,
@@ -2790,7 +2790,10 @@ const axisObserver = new ResizeObserver(setAxes);
 for (const id of ['spectrum', 'waterfall']) axisObserver.observe($(id));
 renderPresets();
 updateStationBands();
-const stationsLoaded = loadStations().then(() => radioDial.refresh());
+const stationsLoaded = loadStations().then(() => {
+    wfax.setStations(state.stations);
+    radioDial.refresh();
+});
 workspaceFrame(loop);
 let waitingForAudio = null;
 const updateDx = createDxFeed((rows, error, last) => {
@@ -2810,6 +2813,7 @@ workspaceOn(document,'visibilitychange', refreshDx);
 const updateClock = () => {
     refreshDx();
     const now = new Date();
+    wfax.clock(now);
     const scheduleChanged = syncStationClock(now) && $('station-now').checked;
     if (state.rtlRate) {
         const time = performance.now(), elapsed = time - state.rtlRate.since;

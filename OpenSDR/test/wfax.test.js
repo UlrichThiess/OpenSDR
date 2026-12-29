@@ -4,6 +4,8 @@ import { WfaxDecoder, speeds } from '../src/wfax/decoder.js';
 import { cleanLine, filteredRows } from '../src/wfax/denoise.js';
 import { AudioFilterProcessor } from '../src/audio-filter.js';
 import { wfaxPassband } from '../src/audio-filter-presets.js';
+import { faxPlan } from '../src/wfax/plans.js';
+import { faxReception, faxPngName } from '../src/wfax/help.js';
 import { WfaxDemo } from '../src/wfax/demo.js';
 import { inWfaxSpan, wfaxSpan } from '../src/wfax/channels.js';
 import { dialLabels } from '../src/radio-dial.js';
@@ -127,6 +129,7 @@ test('Stille, Rauschen, Einzelton und kurzer APT-Impuls starten kein Bild',()=>{
 
 test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den gesetzten Bildrand',async t=>{
     const {initWfax} = await import('../src/wfax/view.js');
+    t.mock.timers.enable({apis:['Date'],now:Date.parse('2026-12-28T21:59:58Z')});
     const downloads = [], elements = new Map(), bitmaps = [];
     const doc = {
         body:{append(){}},
@@ -161,6 +164,13 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     const view = initWfax({$,reveal(){},makeWorker:()=>worker={postMessage(){},terminate(){this.closed=true;}}});
     const state = {mode:'WFAX',playing:true,hz:13880600};
     view.sync(state,'kiwi');
+    const label = $('wfax-program');
+    const channel = {mode:'WFAX',station:'DDK6',khz:13880.6,faxPlan:faxPlan('DDK6',13882.5)};
+    view.setStations([channel,channel]);
+    assert.match(label.textContent,/Nächste Aussendung · 22:00 UTC/);
+    t.mock.timers.tick(2000);
+    view.clock(new Date());
+    assert.match(label.textContent,/22:00 UTC · Bodenanalyse · Nordatlantik und Europa/);
     view.receive(new Float32Array(512),12000,0);
     const emit = data=>worker.onmessage({data});
     const start = {type:'start',speed:120,ioc:576,width:4};
@@ -175,23 +185,37 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     assert.equal($('wfax-quality').textContent,'84 %');
     $('wfax-save').click();
     assert.equal(downloads.length,1);
+    assert.equal(downloads[0],'OpenSDR-WFAX-13880600Hz-20261228T220000Z-120LPM-Bodenanalyse-Nordatlantik-und-Europa.png');
     assert.deepEqual(bitmaps[0].lines[128],[0,1,2,128]);
     $('wfax-image').click({clientX:2});
     $('wfax-autosave').checked=true;
     emit(end);
     assert.equal($('wfax-status').textContent,'Bildende erkannt');
+    assert.match(label.textContent,/Nächste Aussendung · Di.*04:30 UTC/);
     assert.equal($('wfax-start').hidden,false);
     emit(end);
     assert.equal(downloads.length,2);
-    assert.match(downloads[1],/^OpenSDR-WFAX-13880600Hz-\d{8}T\d{6}Z-120LPM\.png$/);
+    assert.equal(downloads[1],downloads[0]);
     assert.equal(bitmaps[1].height,129);
     assert.deepEqual(bitmaps[1].lines[128],[2,128,0,1]);
+    t.mock.timers.tick(7*3600000+12*60000);
+    view.clock(new Date());
+    assert.match(label.textContent,/05:12 UTC · Bodendruckvorhersage/);
+    $('wfax-save').click();
+    assert.equal(downloads[2],downloads[0]);
     emit(start);
     emit({type:'row',row:0,pixels:[1,2,3,4],quality:95});
+    t.mock.timers.tick(13*60000);
+    view.clock(new Date());
+    assert.match(label.textContent,/05:12 UTC · Bodendruckvorhersage/);
+    emit(end);
+    assert.match(label.textContent,/05:25 UTC · Bodenanalyse/);
+    assert.match(downloads[3],/-Bodendruckvorhersage-\+36-h\.png$/);
     view.sync({...state,mode:'USB'},'kiwi');
     assert.ok(worker.closed);
+    assert.equal(label.hidden,true);
     emit(end);
-    assert.equal(downloads.length,2);
+    assert.equal(downloads.length,4);
 });
 
 test('Testsignal durch I/Q, USB-Demodulator und Wetterfax-Audiofilter',async t=>{
@@ -273,4 +297,24 @@ test('APT-Start und -Stop tolerieren einen kurzen Tonausfall ohne zusätzliche B
     assert.equal(messages[0]?.type,'sync');
     decoder.push(samples.subarray(12000*.65));
     assert.deepEqual(messages.at(-1),{type:'end',reason:'stop',rows:32});
+});
+
+test('WFAX übernimmt die gewählte Gleichwellenstation und ignoriert den Wetterplan beim Testsender',()=>{
+    const station = (call,khz)=>({station:call,khz:khz-1.9,faxPlan:faxPlan(call,khz)});
+    const channels = [station('CBV',17146.4),station('NMG',17146.4),station('DDH3',3855)];
+    const now = new Date('2026-12-28T16:30Z');
+    assert.equal(faxReception(channels,17144500,'CBV',now).title,'Bodendruckvorhersage · +24 h');
+    assert.notEqual(faxReception(channels,17144500,'NMG',now).title,'Bodendruckvorhersage · +24 h');
+    assert.equal(faxReception(channels,3853100,null,now,true).title,'Testbild');
+    assert.match(faxReception(channels,3853170,null,now).next,/16:36 UTC/);
+    const unknown = faxReception(channels,1234567,null,now);
+    assert.equal(unknown.title,undefined);
+    assert.equal(faxPngName({hz:1234567,stamp:'stamp',speed:120,program:unknown}),'OpenSDR-WFAX-1234567Hz-stamp-120LPM.png');
+});
+
+test('WFAX-Dateinamen enthalten die Kartenbezeichnung ohne Pfadtrenner',()=>{
+    const row = {station:'DDK3',khz:7878.1,faxPlan:faxPlan('DDK3',7880)};
+    const program = faxReception([row],7878100,null,new Date('2026-12-29T07:05Z'));
+    const name = faxPngName({hz:7878100,stamp:'20261229T070500Z',speed:120,program});
+    assert.match(name,/-Höhenwetterkarte-850-700-hPa-\+12-24-h\.png$/);
 });

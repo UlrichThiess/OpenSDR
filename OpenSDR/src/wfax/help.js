@@ -52,22 +52,55 @@ const regions = {
 };
 const text = key=>labels[key].split('|')[lang];
 const dayName = new Intl.DateTimeFormat(locale,{weekday:'short',timeZone:'UTC'});
-function chart(slot,day,date) {
-    const {start,type,detail} = slot;
-    const time = String(Math.floor(start/60)).padStart(2,'0')+':'+String(start%60).padStart(2,'0');
-    const weekday = day ? dayName.format(date.getTime()+day*86400000)+' ' : '';
+function chartName({type,detail}) {
     const area = detail.replace(/\w+/g,key=>{
         const local = regions[key]?.split('|');
         return local?.[lang] || local?.[1] || key;
     }).replace('*',' ('+text('conditional')+')').trim();
-    return [weekday+time+' UTC',text(type),area].filter(Boolean).join(' · ');
+    return [text(type),area].filter(Boolean).join(' · ');
+}
+
+function chart(slot,day,date) {
+    const {start} = slot;
+    const time = String(Math.floor(start/60)).padStart(2,'0')+':'+String(start%60).padStart(2,'0');
+    const weekday = day ? dayName.format(date.getTime()+day*86400000)+' ' : '';
+    return weekday+time+' UTC · '+chartName(slot);
+}
+
+function broadcast(row,date) {
+    if (!row?.faxPlan) return {current:text('unknown')};
+    const {current,next,day} = faxProgram(row.faxPlan,date);
+    return {
+        slot:current,
+        nextMinute:next ? day*1440+next.start : Infinity,
+        title:current && chartName(current),
+        current:current && text('current')+' · '+chart(current,0,date),
+        next:next && text('next')+' · '+chart(next,day,date)
+    };
 }
 
 export function faxHelp(row,date) {
-    if (!row.faxPlan) return [text('unknown')];
-    const {current,next,day} = faxProgram(row.faxPlan,date);
-    return [
-        current ? text('current')+' · '+chart(current,0,date) : text('idle'),
-        next && text('next')+' · '+chart(next,day,date)
-    ];
+    const {current,next} = broadcast(row,date);
+    return [current || text('idle'),next];
+}
+
+// Die Liste kann pro Sender mehrere EiBi-Zeitfenster enthalten. Bei
+// Gleichwellen zuerst die Auswahl aus Senderliste oder Radioskala nutzen.
+export function faxReception(channels,hz,selected,date,demo=false) {
+    if (demo) return {current:text('test'),title:text('test')};
+    const matches = channels.filter(row=>Math.abs(Math.round(row.khz*1000)-hz)<=180);
+    const chosen = matches.find(row=>row.station===selected);
+    if (chosen || matches.length<=1) return broadcast(chosen || matches[0],date);
+    const plans = matches.map(row=>broadcast(row,date));
+    const active = plans.filter(item=>item.slot);
+    if (active.length===1) return active[0];
+    if (!active.length) return plans.sort((a,b)=>a.nextMinute-b.nextMinute)[0];
+    return {current:text('unknown')};
+}
+
+export function faxPngName({hz,stamp,speed,program}) {
+    // Zeit und Frequenz bleiben sortierbar. Bereiche wie 850/700 hPa
+    // duerfen keine Verzeichnistrenner in den Dateinamen uebernehmen.
+    const suffix = program?.title?.replace(/[^\p{L}\p{N}+.]+/gu,'-').replace(/^-+|-+$/g,'');
+    return 'OpenSDR-WFAX-'+hz+'Hz-'+stamp+'-'+speed+'LPM'+(suffix ? '-'+suffix : '')+'.png';
 }

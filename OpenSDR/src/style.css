@@ -658,6 +658,7 @@ button.adsb-row:is(:hover,:focus-visible) { background: #2a4258; }
 #dcf-bits [data-bit="1"] { background: #55e5c4; height: 13px; }
 .sstv-card, .wfax-card { display: flex; flex: none; flex-direction: column; min-height: 0; gap: 8px; padding: 8px; }
 .sstv-screen { flex: none; min-height: 0; background: #09121d; border: 1px solid #293d51; border-radius: 5px; overflow: hidden; }
+#wfax-program { color: #b7d8ed; text-align: center; font-size: 12px; line-height: 1.35; text-wrap: balance; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .wfax-screen { aspect-ratio: 4 / 3; overflow-y: auto; overflow-anchor: none; }
 #wfax-image { overflow: hidden; cursor: crosshair; }
 #wfax-image canvas { display: block; width: 100%; }

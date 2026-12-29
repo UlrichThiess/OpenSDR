@@ -1,3 +1,4 @@
+import { faxPngName, faxReception } from './help.js';
 import { language } from '../i18n.js';
 import { imageText, savePng } from '../image-panel.js';
 
@@ -15,9 +16,26 @@ const tileHeight = 128;
 
 export function initWfax({$,makeWorker,reveal}) {
     const picture = $('wfax-image'), screen = picture.parentElement;
+    const program = $('wfax-program');
     const caption = $('wfax-caption'), status = $('wfax-status'), info = $('wfax-info');
     const toggle = $('wfax-start'), save = $('wfax-save'), auto = $('wfax-autosave'), meter = $('wfax-quality');
     let running = false, drawing = false, worker, rate, source, hz, image, gaps, lastBlock;
+    let channels = [], selected, minute, ended;
+    function schedule(date) {
+        return faxReception(channels,hz,selected,date,source==='demo');
+    }
+    function showProgram(value) {
+        program.textContent = value || '';
+        program.hidden = !value;
+    }
+    function refresh(date=new Date()) {
+        minute = Math.floor(date.getTime()/60000);
+        const plan = drawing ? image.program : schedule(date);
+        if (ended!==plan.slot) ended = null;
+        // Nach einem echten Stoppsignal ist das nominale Zeitfenster
+        // ggf. noch offen. Das gespeicherte Bild behaelt seinen Titel.
+        showProgram(ended || !plan.current ? plan.next : plan.current);
+    }
     function help(el,key) {
         el.dataset.help = text(key);
         el.setAttribute('aria-label',text(key));
@@ -47,7 +65,7 @@ export function initWfax({$,makeWorker,reveal}) {
         canvas.height = image.rows.length;
         const ctx = canvas.getContext('2d');
         image.tiles.forEach((c,i)=>ctx.drawImage(c.canvas,0,i*tileHeight));
-        savePng(canvas,'OpenSDR-WFAX-'+image.hz+'Hz-'+image.stamp+'-'+image.speed+'LPM.png',status);
+        savePng(canvas,faxPngName(image),status);
     }
     // Die Endhoehe einer Funkfaxkarte ist nicht vorgegeben. Nur neue
     // Streifen anlegen, statt das ganze Bild je Zeile umzukopieren.
@@ -78,15 +96,21 @@ export function initWfax({$,makeWorker,reveal}) {
 
     function display(data) {
         if (data.type==='sync') {
+            ended = null;
+            refresh();
             toggle.hidden = toggle.disabled = true;
             status.textContent = text('sync');
             caption.textContent = 'IOC '+data.ioc;
             info.textContent = data.speed ? data.speed+' LPM' : '';
         } else if (data.type==='start') {
-            image = {...data,hz,rows:[],tiles:[],shift:0,stamp:new Date().toISOString().slice(0,19).replace(/[-:]/g,'')+'Z'};
+            const started = new Date();
+            image = {...data,hz,rows:[],tiles:[],shift:0,started,program:schedule(started),
+                stamp:started.toISOString().slice(0,19).replace(/[-:]/g,'')+'Z'};
             picture.replaceChildren();
             picture.style.aspectRatio = '';
+            ended = null;
             controls(true);
+            refresh(started);
             save.disabled = true;
             status.textContent = data.width+'×0';
             info.textContent = data.speed+' LPM';
@@ -101,8 +125,12 @@ export function initWfax({$,makeWorker,reveal}) {
             status.textContent = image.width+'×'+image.rows.length;
             save.disabled = false;
         } else if (data.type==='end') {
-            if (drawing && data.rows && auto.checked && ['stop','restart'].includes(data.reason)) download();
+            if (drawing && data.rows && ['stop','restart'].includes(data.reason)) {
+                if (auto.checked) download();
+                ended = image.program?.slot;
+            }
             controls(false);
+            refresh();
             quality();
             status.textContent = text(data.reason==='stop' ? 'end' : 'waiting');
             info.textContent = image?.rows.length ? image.width+'×'+image.rows.length : '';
@@ -112,6 +140,8 @@ export function initWfax({$,makeWorker,reveal}) {
     function stop() {
         worker?.terminate();
         worker = rate = gaps = lastBlock = null;
+        ended = null;
+        showProgram();
         quality();
         controls(false);
         status.textContent = text('stopped');
@@ -124,9 +154,30 @@ export function initWfax({$,makeWorker,reveal}) {
     }
     stop();
     return {
+        setStations(rows) {
+            const unique = new Map();
+            for (const row of rows) {
+                if (row.mode==='WFAX') unique.set(row.khz+'|'+row.station,row);
+            }
+            channels = [...unique.values()];
+            if (running) {
+                if (drawing && !image.program?.title) image.program = schedule(image.started);
+                refresh();
+            }
+        },
+        clock(date) {
+            if (running && !drawing && minute!==Math.floor(date.getTime()/60000)) refresh(date);
+        },
         sync(state,receiver,receiving=state.playing) {
             const active = state.mode==='WFAX' && receiving;
-            if (active===running && (!active || (source===receiver && hz===state.hz))) return;
+            const name = state.tunedStation?.station || state.tunedStation?.dialName;
+            if (active===running && (!active || (source===receiver && hz===state.hz))) {
+                if (active && name!==selected) {
+                    selected = name;
+                    if (!drawing) refresh();
+                }
+                return;
+            }
             if (active && running && source===receiver && drawing && Math.abs(state.hz-image.hz)<=180) {
                 worker.postMessage({shift:hz-state.hz});
                 hz = state.hz;
@@ -144,6 +195,8 @@ export function initWfax({$,makeWorker,reveal}) {
                 }
                 source = receiver;
                 hz = state.hz;
+                selected = name;
+                refresh();
                 status.textContent = text('waiting');
                 caption.textContent = '';
                 reveal();
@@ -152,7 +205,7 @@ export function initWfax({$,makeWorker,reveal}) {
         receive(samples,sampleRate,gapCount) {
             if (!running || !samples?.length) return;
             try {
-                if (worker && rate!==sampleRate) stop();
+                if (worker && rate!==sampleRate) { stop(); refresh(); }
                 if (!worker) {
                     const current = worker = makeWorker();
                     rate = sampleRate;

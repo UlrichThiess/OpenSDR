@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.7.0.6 – Wetterkarten im WFAX-Fenster · 29. Dezember 2026
+
+**WFAX** zeigt über dem Bild die laut Sendeplan laufende Wetterkarte und in Sendepausen den nächsten Beginn in UTC. Beim manuellen und automatischen Speichern enthält der PNG-Dateiname die Kartenbezeichnung vom Bildstart.
+
 ## 2.7.0.5 – WFAX-Sendepläne und Kartenempfang · 28. Dezember 2026
 
 **Senderliste und Radioskala** zeigen im Erklärungsfenster die geplante Karte und den nächsten Bildstart in UTC. Die Radioskala markiert den vollständigen Wetterfax-Audiodurchlass. Der Decoder toleriert kurze Aussetzer bei der Synchronisation und reduziert Bildrauschen. Das WFAX-Fenster meldet die Startvorbereitung und das erkannte Bildende. **Automatisch speichern** steht mittig unter der Karte.
