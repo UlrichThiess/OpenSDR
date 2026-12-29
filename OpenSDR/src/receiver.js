@@ -1,3 +1,4 @@
+import { navtexTone } from './navtex/decoder.js';
 import { Demodulator } from '@jtarrio/signals/demod/demodulator.js';
 import { registerDemod } from '@jtarrio/signals/demod/modes.js';
 import { ConfigWBFM } from '@jtarrio/signals/demod/demod-wbfm.js';
@@ -39,7 +40,7 @@ export class ReceiverAudio extends Demodulator {
     }
     getScheme(mode, previous) {
         const before = previous?.getMode();
-        const same = before?.scheme === mode.scheme && before.wfax === mode.wfax;
+        const same = before?.scheme === mode.scheme && before.wfax === mode.wfax && before.navtex === mode.navtex;
         if (previous instanceof ChannelChange) {
             if (same && previous.fade.remaining) return previous;
             previous = previous.current;
@@ -54,7 +55,8 @@ export class ReceiverAudio extends Demodulator {
                 previous.mode.stereo === mode.stereo) return previous;
         }
         const Receiver = wide ? WideReceiver : mode.scheme === 'WBFM' ? WfmReceiver : NarrowReceiver;
-        const next = new Receiver(this.inRate, this.player.sampleRate, mode, this.modeOptions[mode.scheme]);
+        const options = mode.navtex ? {toneFrequency:navtexTone} : this.modeOptions[mode.scheme];
+        const next = new Receiver(this.inRate, this.player.sampleRate, mode, options);
         return same ? new ChannelChange(previous, next, this.inRate, this.player.sampleRate) : next;
     }
     setSampleRate(rate) { this.inputRate = rate; super.setSampleRate(rate); }

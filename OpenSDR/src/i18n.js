@@ -514,7 +514,7 @@ export const english = {
     'VOR / ILS · Navigation': 'VOR / ILS · Navigation', 'Kein Navigationsdecoder': 'No navigation decoder', 'VHF-Sprechfunk': 'VHF voice', 'UHF-Flugfunk': 'UHF airband',
     'Frequenzen, keine 8,33-kHz-Kanalnummern': 'Frequencies, not 8.33 kHz channel numbers', 'Militärisch · gemeinsam genutzter Bereich': 'Military · Shared range', 'Digital · kein ADS-B-Decoder': 'Digital · no ADS-B decoder',
     'UKW-See- und Binnenfunk': 'VHF marine and inland waterways', 'Sprechfunk und Datenkanäle': 'Voice and data channels', '161,975 / 162,025 MHz · GMSK · 9600 bit/s': '161.975 / 162.025 MHz · GMSK · 9600 bit/s',
-    'Digital · kein NAVTEX-Decoder': 'Digital · no NAVTEX decoder', 'DE: Kanalmitten 1–80 · auch AM/SSB': 'DE: channel centres 1–80 · also AM/SSB', 'Deutschland': 'Germany',
+    'DE: Kanalmitten 1–80 · auch AM/SSB': 'DE: channel centres 1–80 · also AM/SSB', 'Deutschland': 'Germany',
     'Analoge und digitale Kanäle': 'Analogue and digital channels', 'Gemeinsam mit SRD/Amateurfunk': 'Shared with SRD/amateur radio',
     'Wettersatelliten · VHF': 'Weather satellites · VHF', 'Kein Bilddecoder': 'No image decoder', 'Wettersonden': 'Weather sondes', 'Digital · kein Sondendecoder': 'Digital · no sonde decoder',
     'Sensoren / Fernbedienungen · kein Datendecoder': 'Sensors / Remote controls · no data decoder', 'Teilbereiche für verschiedene Anwendungen': 'Subranges for different applications',

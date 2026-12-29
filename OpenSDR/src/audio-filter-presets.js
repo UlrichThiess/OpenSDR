@@ -52,6 +52,7 @@ const passband = (name, lower, upper, slope = 96) => ({ name: `${name} (${lower}
         highpass: { frequency: lower, slope, attenuation: 96 },
         lowpass: { frequency: upper, slope, attenuation: 96 }, bands: [] }) });
 
+export const navtexPassband = () => passband('NAVTEX / SITOR-B', 1400, 2000);
 export const dgnssPassband = () => passband('DGNSS', 350, 850);
 export const dcfPassband = () => passband('DCF77', 500, 700);
 export const wfaxPassband = () => passband(t('Wetterfax'), faxPassband.low, faxPassband.high);
@@ -86,7 +87,7 @@ export function fixedAudioFilterFavorites(rtty = null) {
         // Durchgehende Datenbandpaesse: Nutztoene, Synchronisation und Seitenbaender erhalten.
         // WEFAX: 1900 Hz Mitte, 800/850 Hz Tonabstand; NAVTEX hier auf 1700 Hz Audiomitte abstimmen.
         wfaxPassband(),
-        passband('NAVTEX / SITOR-B', 1400, 2000),
+        navtexPassband(),
         sstvPassband(),
         // PSK auf 1000 Hz abstimmen; die schmalen Grenzen benoetigen steilere Flanken.
         passband('PSK31', 950, 1050, verticalSlope),

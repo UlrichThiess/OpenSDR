@@ -1,3 +1,5 @@
+import { navtexOnAir } from './navtex/stations.js';
+import { navtexWidth } from './navtex/decoder.js';
 import { faxProgram } from './wfax/plans.js';
 import { t } from './i18n.js';
 import { frequencyBands, inBroadcastBand } from './bands.js';
@@ -373,7 +375,7 @@ export function scheduledDay(days, utcDay) {
 }
 
 export function stationMode(row) {
-    if (row.local || row.world || row.rtty || row.mode === 'DCF77') return row.mode;
+    if (row.local || row.world || row.rtty || row.mode === 'DCF77' || row.mode === 'NAVTEX') return row.mode;
     if (row.fm) return 'WBFM';
     // Empfang der getasteten Zeitzeichen und der Prager Pendelbake.
     if (row.languageCode === '-TS' && (row.station === 'OK0EPB Pendulum' || row.station === 'RWM Taldom')) return 'CW';
@@ -383,7 +385,7 @@ export function stationMode(row) {
 
 // Bandbreiten der Signalrahmen in Hz. Kanalplaene liefern die Breite
 // direkt. Fuer Sendeplaene und Beobachtungen gelten die Werte der Skala.
-export const channelWidths = Object.freeze({ CW: 50, RTTY: 500, SSTV: 3000, WFAX: faxSignalWidth, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
+export const channelWidths = Object.freeze({ CW: 50, RTTY: 500, SSTV: 3000, WFAX: faxSignalWidth, NAVTEX: navtexWidth, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
 export function stationWidth(row) {
     if (row.width > 0) return row.width;
     if (row.mode==='SSTV') return sstvWidth(row.hz ?? Math.round(row.khz*1000));
@@ -407,6 +409,7 @@ export function stationCovers(row, hz) {
 }
 
 export function isOnAir(row, date) {
+    if (row.navtex) return navtexOnAir(row.navtex,date);
     if (row.observation) return false;
     if (row.faxPlan) return !!faxProgram(row.faxPlan,date,true).current;
     if (row.sources && Number.isFinite(row.start)) return row.sources.some(slot => isOnAir(slot, date));

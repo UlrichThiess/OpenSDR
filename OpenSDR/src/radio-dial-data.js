@@ -389,7 +389,8 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             const rank = row.band === 'air' && row.station.endsWith(' TWR') ? 5 :
                 row.lfUtility || row.band === 'lw' ? 4 : 3;
             add(hz, stationWidth(row), label, rank,
-                [label, row.sites?.[0]?.place, row.channel].filter(Boolean).join(' · '), row.mode, hz, undefined, row);
+                row.navtex ? [label, row.navtex.schedule].join(' · ') :
+                    [label, row.sites?.[0]?.place, row.channel].filter(Boolean).join(' · '), row.mode, hz, undefined, row);
             origin = country;
         } else if (row.repeater) {
             add(hz, row.width, row.station, 4, row.station, row.mode, hz, undefined, row);

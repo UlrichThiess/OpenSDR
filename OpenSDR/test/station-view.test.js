@@ -231,6 +231,15 @@ test('Die Frequenzbaender nennen beide Grenzen in Frequenz und Wellenlaenge', ()
 test('Nur die Zusammenfassung rundet die regionalen Bandgrenzen auf ganze kHz', () => {
     for (const [region, country] of [['1','DE'],['1','CH'],['2','US'],['3','AU']]) {
         for (const band of matchingBands('all', '', region, country)) {
+            if (band.id === 'marine-navtex') {
+                const help=stationBandHelp(band).split('\n');
+                assert.equal(help.length,15);
+                for (const [i,hz] of [424000,486000,490000,518000,4209500].entries()) {
+                    assert.equal(help[3*i+1],stationFrequency({khz:(hz-170)/1000})+' - '+stationFrequency({khz:(hz+170)/1000}));
+                }
+                assert.match(stationCount(5,band),/490.*518.*4,2095.*NAVTEX/);
+                continue;
+            }
             if (band.id === 'adsb') {
                 const help=stationBandHelp(band).split('\n');
                 assert.equal(help[1],'977,000 MHz - 979,000 MHz');

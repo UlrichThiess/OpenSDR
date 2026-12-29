@@ -1,3 +1,4 @@
+import { navtexWidth, navtexTone } from './navtex/decoder.js';
 import { faxSignalWidth } from './wfax/channels.js';
 import { locale } from './i18n.js';
 import { filterMaximum, receiverBandwidths, validFilterWidth } from './receiver-profiles.js';
@@ -11,7 +12,7 @@ import { sstvWidth, sstvScheme } from './sstv/channels.js';
 // Die Auswahl aendert nur die Filterbreite, nicht den Demodulator.
 const labels = new Map();
 for (const [name,widths] of [
-    ['DCF77',[dcfWidth]], ['RTTY / DGNSS',[dgnssWidth]], ['CW',[600]],
+    ['DCF77',[dcfWidth]], ['NAVTEX',[navtexWidth]], ['RTTY / DGNSS',[dgnssWidth]], ['CW',[600]],
     ['SSB',receiverBandwidths.USB], ['AM',receiverBandwidths.AM], ['FT4/FT8 / SSTV / WFAX',[3000]],
     ['NFM',[12500]], ['AIS',[100000]], ['WFM',[150000]], ['DAB',[1536000]], ['ADS-B',[2400000]], ['DVB',[8000000]]
 ]) {
@@ -19,7 +20,7 @@ for (const [name,widths] of [
 }
 const presets = [...labels].sort(([a],[b])=>a-b);
 const defaults = { WBFM:150000, NBFM:12500, AM:6000, USB:receiverBandwidths.USB.at(-1), LSB:receiverBandwidths.LSB.at(-1), CW:600,
-    WFAX:faxSignalWidth, DCF77:dcfWidth, DGNSS:dgnssWidth, AIS:100000, 'ADS-B':2400000, DAB:1536000, DVB:8000000 };
+    WFAX:faxSignalWidth, NAVTEX:navtexWidth, DCF77:dcfWidth, DGNSS:dgnssWidth, AIS:100000, 'ADS-B':2400000, DAB:1536000, DVB:8000000 };
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits:6 });
 
 export function bandwidthLabel(hz) {
@@ -43,7 +44,7 @@ export function filterWidth(field) {
 // Bei CW liegt die Kanalmitte um den Hoerton verschoben.
 export function kiwiFilterSpan(mode, rate = 12000, cw = 600) {
     const shift = mode === 'CW' ? cw : mode === 'RTTY' ? rttyTone :
-        mode === 'DCF77' ? dcfTone : mode === 'DGNSS' ? dgnssTone : 0;
+        mode === 'NAVTEX' ? navtexTone : mode === 'DCF77' ? dcfTone : mode === 'DGNSS' ? dgnssTone : 0;
     return 2 * (Math.floor(rate/2) - 1 - Math.abs(shift));
 }
 

@@ -1,3 +1,4 @@
+import { navtexWidth, navtexTone } from './navtex/decoder.js';
 import { validFilterWidth } from './receiver-profiles.js';
 import { filterOffsets } from './rf-passband.js';
 import { dgnssTone, dgnssWidth } from './dgnss/decoder.js';
@@ -17,6 +18,7 @@ export function kiwiTuning(hz, mode, bandwidth, cw = 600, rate) {
     if (!Number.isFinite(hz) || hz < 0 || !KIWI_MODES.includes(mode)) throw new Error('mode');
     if (mode === 'SSTV') mode = sstvScheme(hz);
     if (isFtMode(mode)) mode = 'USB';
+    if (mode === 'NAVTEX') { mode = 'CW'; cw = navtexTone; if (!validFilterWidth('NAVTEX',bandwidth)) bandwidth = navtexWidth; }
     if (mode === 'DGNSS') { mode = 'CW'; cw = dgnssTone; if (!validFilterWidth('DGNSS',bandwidth)) bandwidth = dgnssWidth; }
     if (mode === 'DCF77') { mode = 'CW'; cw = dcfTone; if (!validFilterWidth('DCF77',bandwidth)) bandwidth = dcfWidth; }
     if (mode === 'RTTY') { mode = 'CW'; cw = rttyTone; }

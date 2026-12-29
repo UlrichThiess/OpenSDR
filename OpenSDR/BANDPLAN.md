@@ -152,6 +152,24 @@ Die Tests für Startsignal, Zeilentakt und Bildende in `test/wfax.test.js` arbei
 
 Auf stark belegten Flugfunk-, Funkfeuer- und NOAA-Kanälen berücksichtigt die Skala ohne Textsuche höchstens zwölf Namen je Träger. Bei bekanntem Locator haben die nächstgelegenen Standorte Vorrang. Die Senderliste und die Textsuche erfassen alle passenden Einträge.
 
+## NAVTEX
+
+Stand 29. Dezember 2026. **See- und Binnenfunk → NAVTEX** umfasst 269 Kombinationen aus Standort, Kanal und Stationskennung B1 in 62 Ländern und Gebieten. Die Bandwahl öffnet 518 kHz. Die fünf Kanäle sind getrennte Frequenzfenster.
+
+| Frequenz | Einträge |
+| --- | ---: |
+| 424 kHz | 5 |
+| 486 kHz | 7 |
+| 490 kHz | 82 |
+| 518 kHz | 162 |
+| 4.209,5 kHz | 13 |
+
+In `src/navtex/stations.json` stehen je Zeile Frequenz in kHz, B1, Rufzeichen, Standort, Ländercode, NAVAREA, Breite, Länge, Sprachen und UTC-Startzeiten (HHMM). Die optionale letzte Spalte kennzeichnet Testbetrieb (`test`, 21 Einträge), unbestätigten Betrieb bzw. Plan (`?`, 17 Einträge) oder die Saison (MMTT–MMTT, einschließlich Endtag). Die [Quellen](THIRD_PARTY_NOTICES.md#weltweite-senderlisten-und-wspr) umfassen die ITU-Liste IV, internationale Empfangsverzeichnisse und nationale Veröffentlichungen. Betreiberangaben haben bei Abweichungen Vorrang. Kurzfristige Ausfälle und Planänderungen werden nicht live abgefragt.
+
+**Zeitplan** berücksichtigt die hinterlegten Starts und die Saison. Das angezeigte Zeitfenster beträgt zehn Minuten, auf 424 kHz siebzehn Minuten. Die tatsächliche Sendedauer kann kürzer sein. Der Zeitfilter beeinflusst ausschließlich die Auswahl der Sender. Die Meldungskennung allein erlaubt keine eindeutige weltweite Ortszuordnung. Die in EiBi als NAVTEX bezeichneten HF-SITOR-Aussendungen laufen mit demselben Decoder und ihren eigenen Zeiten außerhalb der fünf Kanäle.
+
+`node --test test/navtex.test.js` prüft unter anderem die Zeichenfolge, Fehlerkorrektur, Synchronisation, I/Q-Verarbeitung und den Zeitfilter. Zum unabhängigen Gegencheck dienten zwei [518-kHz-Aufnahmen](https://fractaldoctor.github.io/PhosphorTEX/tests.html) mit fünf und neun Meldungen. Die Tonmitten wurden vor der Auswertung um 750 bzw. 695 Hz auf rund 1700 Hz verschoben und die Signale auf 12 kHz abgetastet. Alle 14 Meldungsanfänge und -enden wurden erkannt. Die Aufnahmen werden nicht mitgeliefert.
+
 ## WSPR-Empfangswege
 
 In **Einstellungen → Weltkarte…** ist WSPR zunächst ausgeschaltet. Orange Linien verbinden gemeldete Sende- und Empfangsorte als Großkreise. Helle Punkte markieren die Empfänger. Beim Überfahren erscheinen Rufzeichen, Locator, UTC, Frequenz, Signal-Rausch-Abstand und Entfernung. Die Linien veranschaulichen Empfangsmeldungen und bilden keinen gemessenen Strahlverlauf ab.

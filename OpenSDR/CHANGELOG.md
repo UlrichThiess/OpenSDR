@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.8.0.1 – NAVTEX · 29. Dezember 2026
+
+Der [NAVTEX-Decoder](README.md#navtex) zeigt Seewetterberichte und Warnmeldungen in einem eigenen Fenster mit Empfangsqualität und Meldungskennung. Senderliste und Radioskala enthalten 269 internationale und nationale Dienste mit ihren Sendezeiten in UTC.
+
 ## 2.8.0 – Schiffe mit AIS und Wetterkarten mit WFAX · 29. Dezember 2026
 
 **AIS** empfängt mit einem RTL-SDR oder RSPduo beide Schifffahrtskanäle gleichzeitig. Ein Klick in die sortierbare [Schiffsliste](../screenshots/panel-ais.jpg) öffnet die [Weltkarte](../screenshots/map-ais.jpg) am Schiff. Die Spur verbindet die empfangenen Positionen. Beim Hineinzoomen erscheinen Wasserstraßen und Häfen.

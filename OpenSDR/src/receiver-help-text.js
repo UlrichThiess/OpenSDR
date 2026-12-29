@@ -493,6 +493,15 @@ export const modeHelp = [
         }
     },
     {
+        mode: 'NAVTEX', selector: '.mode[data-mode="NAVTEX"]',
+        text: {
+            de: 'Seewetterberichte und nautische Warnungen in SITOR-B (100 Baud, 170 Hz). Direkt auf die Kanalmitte abstimmen, etwa 490 oder 518 kHz. Empfangsfilter {bandwidth}.',
+            en: 'Marine forecasts and navigation warnings in SITOR-B (100 baud, 170 Hz). Tune to the channel centre, e.g. 490 or 518 kHz. Filter {bandwidth}.',
+            fr: 'Prévisions maritimes et avis aux navigateurs en SITOR-B (100 bauds, 170 Hz). Régler sur le centre du canal, par exemple 490 ou 518 kHz. Filtre {bandwidth}.',
+            it: 'Bollettini meteo marini e avvisi ai naviganti in SITOR-B (100 baud, 170 Hz). Sintonizzare il centro del canale, per esempio 490 o 518 kHz. Filtro {bandwidth}.'
+        }
+    },
+    {
         mode: 'DGNSS', selector: '.mode[data-mode="DGNSS"]',
         text: {
             de: 'Öffentliche RTCM-2-Korrekturdaten auf Langwelle. Die Bitrate wird automatisch erkannt (MSK, 100 oder 200 bit/s). Empfangsfilter {bandwidth}.',

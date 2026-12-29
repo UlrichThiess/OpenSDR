@@ -1,3 +1,4 @@
+import { navtexWidth } from './navtex/decoder.js';
 import { MIN_HZ, MAX_HZ, radioFrequency } from './frequency.js';
 import { bandsForPlan } from './band-plans.js';
 import { t, tr, locale } from './i18n.js';
@@ -99,8 +100,13 @@ rows.push({ id:'adsb', group:'air', name:'ADS-B', mode:'ADS-B', tuneHz:1090e6,
 add('marine', [
     ['marine-vhf', 'UKW-See- und Binnenfunk', 156, 162.05, 'NBFM', 'Sprechfunk und Datenkanäle'],
     ['marine-ais', 'AIS 1 / AIS 2', 161.9625, 162.0375, 'AIS', '161,975 / 162,025 MHz · GMSK · 9600 bit/s'],
-    ['marine-navtex', 'NAVTEX · 518 kHz', .517, .519, 'USB', 'Digital · kein NAVTEX-Decoder']
 ]);
+const navtexRanges = [424000,486000,490000,518000,4209500].map(tuneHz=>Object.freeze({
+    low:tuneHz-navtexWidth/2, high:tuneHz+navtexWidth/2, tuneHz
+}));
+rows.push({ id:'marine-navtex', group:'marine', name:'NAVTEX', mode:'NAVTEX', tuneHz:518000,
+    low:navtexRanges[0].low, high:navtexRanges.at(-1).high, ranges:Object.freeze(navtexRanges),
+    note:'SITOR-B · 100 Bd · 170 Hz' });
 add('personal', [
     ['cb', 'CB · 11 m', 26.565, 27.405, 'NBFM', 'DE: Kanalmitten 1–80 · auch AM/SSB'],
     ['freenet', 'Freenet', 149.01875, 149.11875, 'NBFM', 'Deutschland'],

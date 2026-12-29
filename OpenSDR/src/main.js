@@ -1,3 +1,5 @@
+import { initNavtex } from './navtex/view.js';
+import { withNavtex } from './navtex/stations.js';
 import { byId, cancelWorkspaceFrame, workspaceFrame, workspaceOn, workspaceVisible } from './workspace.js';
 import { isFtMode } from './ft8/modes.js';
 import { applyHfcc } from './hfcc.js';
@@ -326,6 +328,7 @@ audioPlayer.onFiltered = (samples,rate,gaps) => {
     if (state.mode === 'CW' || state.mode === 'AM') cw.receive(samples,rate,gaps);
     if (state.mode === 'RTTY') rtty.receive(samples,rate,gaps);
     if (state.mode === 'DCF77') dcf77.receive(samples,rate,gaps);
+    if (state.mode === 'NAVTEX') navtex.receive(samples,rate,gaps);
     if (state.mode === 'DGNSS') dgnss.receive(samples,rate,gaps);
     if (state.mode === 'SSTV') sstv.receive(samples,rate,gaps);
     if (state.mode === 'WFAX') wfax.receive(samples,rate,gaps);
@@ -419,6 +422,7 @@ function status(label, kind = '') {
     if (state.mode === 'AIS') ais.sync(state,kind === 'connected');
     if (state.mode === 'ADS-B') adsb.sync(state,kind === 'connected');
     if (state.mode === 'DGNSS') dgnss.sync(state,receiverSource(),kind === 'connected');
+    if (state.mode === 'NAVTEX') navtex.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'SSTV') sstv.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'WFAX') wfax.sync(state,receiverSource(),kind === 'connected');
     if (isFtMode(state.mode)) ft8.sync(state,receiverSource(),kind === 'connected');
@@ -566,6 +570,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     if (state.mode === 'SSTV') sstv.sync(state,receiverSource());
     if (state.mode === 'DCF77') dcf77.sync(state,receiverSource());
     if (state.mode === 'DGNSS') dgnss.sync(state,receiverSource());
+    if (state.mode === 'NAVTEX') navtex.sync(state,receiverSource());
     if (state.mode === 'AIS') ais.sync(state);
     if (state.mode === 'ADS-B') adsb.sync(state);
     if (isFtMode(state.mode)) ft8.sync(state,receiverSource());
@@ -619,7 +624,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     if (isKiwi()) kiwi?.configure(); else await tuner.set(state.hz);
 }
 
-const autoPassband = mode => isFtMode(mode) || mode === 'SSTV' || mode === 'WFAX' || mode === 'DCF77' || mode === 'DGNSS';
+const autoPassband = mode => isFtMode(mode) || mode === 'SSTV' || mode === 'WFAX' || mode === 'DCF77' || mode === 'DGNSS' || mode === 'NAVTEX';
 
 function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFilterHz) {
     if (isKiwi() && !KIWI_MODES.includes(mode)) { showMessage(kt('mode'), true); return; }
@@ -680,10 +685,11 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     $('sample-rate').disabled = digital || isKiwi();
     $('direct-sampling').disabled = digital || receiverSource() === 'sdrplay';
     // Schmalbanddecoder verwenden den CW-Demodulator mit festem Hoerton.
-    const useCw = mode === 'RTTY' || mode === 'DCF77' || mode === 'DGNSS';
+    const useCw = mode === 'RTTY' || mode === 'DCF77' || mode === 'DGNSS' || mode === 'NAVTEX';
     const scheme = mode === 'SSTV' ? sstvScheme(hz) : mode === 'WFAX' || isFtMode(mode) ? 'USB' : mode;
     const params = modeParameters(getMode(digital ? 'WBFM' : useCw ? 'CW' : scheme));
     if (mode === 'WFAX') params.mode.wfax = true;
+    if (mode === 'NAVTEX') params.mode.navtex = true;
     if (mode === 'DGNSS') params.mode.dgnss = true;
     if (mode === 'DCF77') params.mode.dcf77 = true;
     if (mode === 'RTTY') params.mode.rtty = true;
@@ -713,6 +719,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     if (mode === 'DCF77' || previousMode === 'DCF77') dcf77.sync({...state,hz},receiverSource());
     if (mode === 'AIS' || previousMode === 'AIS') ais.sync({...state,hz});
     if (mode === 'ADS-B' || previousMode === 'ADS-B') adsb.sync({...state,hz});
+    if (mode === 'NAVTEX' || previousMode === 'NAVTEX') navtex.sync({...state,hz},receiverSource());
     if (mode === 'DGNSS' || previousMode === 'DGNSS') dgnss.sync({...state,hz},receiverSource());
     if (mode === 'SSTV' || previousMode === 'SSTV') sstv.sync({...state,hz},receiverSource());
     if (mode === 'WFAX' || previousMode === 'WFAX') wfax.sync({...state,hz},receiverSource());
@@ -872,7 +879,7 @@ async function applyUsbDevice(device) {
     $('usb-receiver').value = usbProvider.useDevice(device);
     const saved = receiverProfiles.select(device, usbProvider.kind, previous, state.mode);
     // Vor Empfangsstart eingestellte Breiten und Favoriten haben Vorrang vor dem USB-Profil.
-    if (state.bandwidthSelected || state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'WFAX' || state.mode === 'DCF77' || state.mode === 'DGNSS') saved.bandwidth = previous.bandwidth;
+    if (state.bandwidthSelected || state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'WFAX' || state.mode === 'DCF77' || state.mode === 'DGNSS' || state.mode === 'NAVTEX') saved.bandwidth = previous.bandwidth;
     if (state.selectedRate != null) {
         const requested = String(state.selectedRate);
         const rates = usbProvider.kind === 'sdrplay' ? RSP_RATES : RTL_RATES;
@@ -1613,6 +1620,7 @@ function filteredStationRows(directory, services, { query, area, band, bounds, c
     })).filter(range => range.min <= range.max) : bounds ? [bounds] : null;
     let visible = ranges ? ranges.flatMap(range => stationWindow(directory, range)) : directory;
     // In der Rundfunkluecke nur die tatsaechlich verzeichneten Zeitzeichensender zeigen.
+    if (band?.id === 'marine-navtex') visible = visible.filter(row=>row.navtex);
     if (area === 'air') visible = visible.filter(row => row.nav || row.band === 'air' || row.khz >= 108000);
     else if (area === 'broadcast') visible = visible.filter(row => !row.nav && !row.lfUtility);
     else if (band?.id === 'lf') visible = visible.filter(row => row.khz > 30);
@@ -1690,7 +1698,7 @@ async function loadStations() {
         if (data) {
             state.repeaters = data.repeaters;
             state.worldAir = Boolean(data.world?.air?.length);
-            state.stations = withWfaxSchedules([...withLongwave(applyHfcc(parseEibi(data.eibi), data.hfcc)), ...pirateObservations(), ...beaconRows(data.beacons), ...parseFm(data.fm), ...worldRows(data.world)]);
+            state.stations = withNavtex(withWfaxSchedules([...withLongwave(applyHfcc(parseEibi(data.eibi), data.hfcc)), ...pirateObservations(), ...beaconRows(data.beacons), ...parseFm(data.fm), ...worldRows(data.world)]));
             renderStations();
             return;
         }
@@ -1717,7 +1725,7 @@ async function loadStations() {
             state.stations = state.stations.concat(worldRows(world));
             state.worldAir = Boolean(world.air.length);
         } catch (error) { console.warn('[OpenSDR] Weltweite Senderlisten', error); }
-        state.stations = withWfaxSchedules(state.stations);
+        state.stations = withNavtex(withWfaxSchedules(state.stations));
         try {
             const repeaters = await fetch(base + 'repeaters.json');
             if (repeaters.ok) state.repeaters = await repeaters.json();
@@ -2174,6 +2182,10 @@ function wireControls() {
     wireFrequencyEditor();
     modeButtons.forEach(button => button.addEventListener('click', () => {
         if (isFtMode(button.dataset.mode) && isFtMode(state.mode)) return;
+        if (button.dataset.mode === 'NAVTEX' && receiverSource() === 'demo') {
+            tune(518000,{mode:'NAVTEX'});
+            return;
+        }
         if (button.dataset.mode === 'DGNSS' && receiverSource() === 'demo') {
             tune(state.hz === 284000 ? 284000 : 293500,{mode:'DGNSS'});
             return;
@@ -2628,6 +2640,7 @@ const ais = initAis({ $, sort:preferences.adsbSort, persist:persistPreferences,
 const adsb = initAdsb({ $, sort:preferences.adsbSort, persist:persistPreferences, isDemo: () => receiverSource() === 'demo', makeWorker: () => new AdsbWorker(), reveal: () => layout.showPanel('adsb',true),
     home: () => locatorCenter($('band-locator').value),
     updateMap: (rows,receiving) => bandMuf?.updateAircraft(rows,receiving), openMap: row => bandMuf?.openAircraft(row) });
+const navtex = initNavtex({ $, onCopy:onDecoderCopy, reveal: () => layout.showPanel('navtex',true) });
 const dgnss = initDgnss({ $, reveal: () => layout.showPanel('dgnss',true) });
 const dcf77 = initDcf77({ $, reveal: () => layout.showPanel('dcf77',true) });
 const sstv = initSstv({ $, makeWorker: () => new SstvWorker(), reveal: () => layout.showPanel('sstv',true) });

@@ -6,7 +6,7 @@ Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/ope
 
 OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RSP.md) sowie den Fernempfang mit [KiwiSDR](../docs/kiwisdr.md).
 
-Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW/RTTY/SSTV/WFAX/DCF77/DGNSS/ADS-B/AIS/FT4/FT8, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
+Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW/RTTY/SSTV/WFAX/NAVTEX/DCF77/DGNSS/ADS-B/AIS/FT4/FT8, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
 
 ## Fenster und Empfang in 2.8.0
 
@@ -149,6 +149,16 @@ Der grüne Balken in der Kopfzeile zeigt die Signalqualität in Prozent. Er reag
 Nach der ersten Minutenmarke und einem vollständigen, gültigen Telegramm erscheinen Datum, Uhrzeit in MEZ oder MESZ und UTC. Das dauert bei gutem Empfang etwa eine bis zwei Minuten. Die Zeit stammt aus dem Funksignal. Empfänger und Audiopuffer verzögern die Anzeige. Die Systemuhr bleibt unverändert.
 
 Zum Testen unter **Einstellungen → Quelle** das **Testsignal** wählen, **DCF77** anklicken und den Empfang starten. Nach rund 63 Sekunden zeigt das Testtelegramm den **24.12.2026 um 12:35 MEZ** bzw. **11:35 UTC** an.
+
+## NAVTEX
+
+Unter **See- und Binnenfunk → NAVTEX** einen Sender in der Liste oder Radioskala auswählen. OpenSDR stimmt auf die angezeigte Mittenfrequenz ab und öffnet beim Empfang das NAVTEX-Fenster. **Umschalt+N** aktiviert den Decoder auf der eingestellten Frequenz. Unter **Einstellungen → Quelle → Testsignal** lässt sich eine Testmeldung empfangen.
+
+Die Suche **NAVTEX Pinneberg** findet DDH49 auf 490 kHz (Deutsch) und DDH51 auf 518 kHz (Englisch). Das Erklärungsfenster nennt die Startzeiten in UTC. **Zeitplan** grenzt die Auswahl auf planmäßige Sendefenster ein. Außerplanmäßige Warnungen sind auch außerhalb dieser Zeiten möglich. Zum Empfang aller Meldungen auf der Frequenz bleiben.
+
+Der Decoder liest SITOR-B mit 100 Baud und 170 Hz Tonabstand nach dem Audiofilter. Die Standardfilterbreite beträgt 340 Hz. Die Polarität wird automatisch erkannt. Die Kopfzeile zeigt die empfangene Meldungskennung und einen Qualitätsbalken. Dieser bewertet die Trennbarkeit der Töne und die Übereinstimmung der beiden Aussendungen jedes Zeichens. Ein lesbares Exemplar kann einen ungültigen Code ersetzen. Unklare Zeichen erscheinen als **�**. Das Kontextmenü im Text bietet **Kopieren** und **Leeren**.
+
+Der Decoder unterstützt das internationale lateinische Zeichenalphabet. Nationale Sondercodierungen wie japanische oder chinesische Schrift werden nicht umgesetzt. Die [Senderdaten und Sendezeiten](BANDPLAN.md#navtex) sind eine Empfangshilfe. OpenSDR ist kein zugelassener Seenot- oder Sicherheitsfunkempfänger.
 
 ## WFAX
 
@@ -310,7 +320,7 @@ LINK zeigt die Verbindung an. Bei einer mit „Stumm“ belegten Taste leuchtet 
 
 Mit **+** eine Verbindung benennen und speichern. Damit startet der Empfang. In den Einstellungen stehen die gespeicherten KiwiSDR alphabetisch nach Anzeigename. Ein Klick auf den gespeicherten Namen verbindet erneut, ein Rechtsklick erlaubt das Umbenennen. Die Statusabfrage wartet höchstens zwei Sekunden. Bei **Nicht erreichbar** zeigt das Erklärungsfenster die technische Fehlermeldung, sobald der Mauszeiger über der Meldung steht. **−** entfernt den Eintrag. Gespeicherte Quellen sind in der Einstellungssicherung enthalten.
 
-KiwiSDR unterstützt AM, USB, LSB, CW, RTTY, SSTV, WFAX, DCF77, DGNSS, FT4, FT8 und NFM. Unter **Audio → Filterfavoriten** steht unter anderem **SSB Weit (200–3000 Hz)** zur Verfügung. OpenSDR bevorzugt einen Kanal mit Wasserfall und fordert nach fünf Sekunden ohne Spektrumsdaten den Datenstrom erneut an. Reine Audiokanäle bleiben nutzbar.
+KiwiSDR unterstützt AM, USB, LSB, CW, RTTY, SSTV, WFAX, NAVTEX, DCF77, DGNSS, FT4, FT8 und NFM. Unter **Audio → Filterfavoriten** steht unter anderem **SSB Weit (200–3000 Hz)** zur Verfügung. OpenSDR bevorzugt einen Kanal mit Wasserfall und fordert nach fünf Sekunden ohne Spektrumsdaten den Datenstrom erneut an. Reine Audiokanäle bleiben nutzbar.
 
 Im Fenster **Empfänger** speichert OpenSDR die KiwiSDR-Regler für jede Kombination aus gespeicherter Adresse und Betriebsart. Ein Wechsel zwischen zwei KiwiSDR oder zwischen USB und FT4/FT8 stellt die jeweiligen Werte wieder her. Eine Umbenennung erhält die Einstellungen. Die lokale Sicherung enthält die Profile.
 
@@ -328,7 +338,7 @@ Grün steht für stabilen Empfang. Gelb weist unter anderem auf schwankende Date
 
 Die Statusabfrage und die WebSockets für Audio und Wasserfall laufen direkt zwischen Browser und KiwiSDR. Bei HTTP öffnet **HTTP-Zugriff prüfen** (gelb) oder **Zugriff blockiert** (rot) eine Anleitung. Alternativ **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und in Chrome öffnen. HTTP bleibt unverschlüsselt. [Direktverbindung und Datenschutz](../docs/kiwisdr.md).
 
-**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für NAVTEX/SITOR-B und PSK sowie DMR für digitalen Sprechfunk. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
+**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für PSK sowie DMR für digitalen Sprechfunk. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
 
 
 ## Starten
@@ -438,7 +448,7 @@ Der eigene **Stumm**-Button neben **Einstellungen** schaltet nur den Ton ab. Emp
 - Ein Klick in Spektrum oder Wasserfall rastet auf der aktiven Frequenzziffer ein. Bei einer Schrittweite ab der Breite des sichtbaren Ausschnitts zählt die genaue Klickposition. Ziehen mit der linken Maustaste verschiebt das Band in der gewählten Schrittweite. Mausrad und Trackpad zoomen bei jeder festen oder automatischen Abtastrate stufenlos bis auf 1 kHz Anzeigebreite. Bei 8 MS/s entspricht das 8.000×. Das Rechtsklickmenü bietet Zweierpotenzen und die höchste Zoomstufe an. Auch Zwischenwerte werden angezeigt. Alternativ +/− im fokussierten Diagramm, Pos1/Home setzt auf 1×. Der Zoom gilt gemeinsam für Frequenzspektrum und Frequenzwasserfall.
 - **W** öffnet die Weltkarte in der zuletzt verwendeten Fensterart. **Einstellungen → Weltkarte** öffnet die geschlossene Karte wieder im Tab.
 - Über **Bandwahl / Senderliste** gehen Texteingaben direkt in die Suche, auch im separaten Fenster. **Esc** leert die Suche. Außerhalb der Senderliste gelten wieder die normalen Tastenkürzel.
-- **Betriebsart per Tastatur** mit **Umschalt+W** für WFM, **U** für USB, **L** für LSB, **A** für AM, **N** für NFM, **C** für CW, **R** für RTTY, **S** für SSTV, **F** für WFAX, **T** für DCF77, **G** für DGNSS, **B** für ADS-B, **I** für AIS, **4** oder **8** für FT4 / FT8, **D** für DAB und **V** für DVB. Ein Wechsel per Tastenkürzel klappt das Fenster **Betriebsart** auf. Eingabe- und Auswahlfelder sowie modale Dialoge behalten ihre Tastaturbedienung. Gesperrte Betriebsarten bleiben gesperrt.
+- **Betriebsart per Tastatur** mit **Umschalt+W** für WFM, **U** für USB, **L** für LSB, **A** für AM, **N** für NFM, **C** für CW, **R** für RTTY, **S** für SSTV, **F** für WFAX, **Umschalt+N** für NAVTEX, **T** für DCF77, **G** für DGNSS, **B** für ADS-B, **I** für AIS, **4** oder **8** für FT4 / FT8, **D** für DAB und **V** für DVB. Ein Wechsel per Tastenkürzel klappt das Fenster **Betriebsart** auf. Eingabe- und Auswahlfelder sowie modale Dialoge behalten ihre Tastaturbedienung. Gesperrte Betriebsarten bleiben gesperrt.
 - **Abstimmung per Tastatur:** **F** setzt aus jedem OpenSDR-Fenster den Fokus auf die zuletzt markierte Frequenzziffer; eine eingeklappte Abstimmung wird dabei geöffnet. **↑/↓** stimmen ab, **←/→** wählen die Stelle. Texteingaben, modale Dialoge und Strg-/Cmd-/Alt-Kombinationen bleiben unverändert.
 - **Direkte MHz-Eingabe:** **Leertaste** an einer Frequenzziffer, Rechtsklick oder **F2** öffnet die freie Eingabe und markiert die bisherige Frequenz. **Enter** oder Verlassen des Felds übernimmt eine gültige Frequenz; **Escape** verwirft die Eingabe. Danach erscheinen wieder die Ziffern. Komma und Punkt werden als Dezimalzeichen angenommen; Pfeiltasten ↑ / ↓ an der Ziffer stimmen ab, ← / → wählen die Stelle. Diagramme lassen sich auch mit ← / → abstimmen.
 - EiBi und HFCC B26 mit UTC-Datum, Uhrzeit und Wochentagen. Zusätzliche HFCC-Anmeldungen können auch Reservefrequenzen enthalten. UKW-Beobachtungen aus OnAir-channels. UKW-Daten sind regional lückenhaft und haben keinen Zeitplan.
@@ -461,7 +471,7 @@ Zusätzlich zu den CW- und RTTY-Vorgaben stehen neun Daten- und Sprachfilter ber
 | Vorgabe | Durchlassbereich | Verwendung / Abstimmung |
 | --- | --- | --- |
 | Wetterfax | 1200–2600 Hz | USB, Bildmitte bei 1900 Hz; Platz für 800/850 Hz Shift und Seitenbänder |
-| NAVTEX / SITOR-B | 1400–2000 Hz | Beide Töne samt Seitenbändern; auf 1700 Hz Audiomitte abstimmen (1615/1785 Hz) |
+| NAVTEX / SITOR-B | 1400–2000 Hz | Automatische Audiomitte bei 1700 Hz mit Tönen auf 1615 und 1785 Hz |
 | DGNSS | 350–850 Hz | MSK mit 100 oder 200 bit/s um 600 Hz |
 | DCF77 | 500–700 Hz | Absenkungen des Trägers bei einem Hörton von 600 Hz |
 | SSTV | 500–2600 Hz | CW- und FSK-Kennung nach dem Bild, VIS-Kennung bei 1100 und 1300 Hz, Synchronisation bei 1200 Hz und Bildtöne von 1500 bis 2300 Hz |
@@ -472,7 +482,7 @@ Zusätzlich zu den CW- und RTTY-Vorgaben stehen neun Daten- und Sprachfilter ber
 | SSB Normal | 300–2700 Hz | Sprache mit 2400 Hz Durchlassbreite |
 | SSB Schmal | 300–1800 Hz | Sprache mit 1500 Hz Durchlassbreite bei benachbarten Störungen |
 
-Diese Vorgaben verwenden T/H als durchgehenden Bandpass mit 0 dB Grundpegel und 96 dB Dämpfung außerhalb. PSK nutzt die senkrechte Endstellung, SSB 48 dB/Oktave, die übrigen Datenfilter 96 dB/Oktave. Die Grenzen liegen jeweils ungefähr bei −3 dB. Die gewählten Bereiche lassen sich verschieben und als eigene Favoriten sichern; insbesondere die Audiomitte von NAVTEX und PSK ist eine Abstimmvorgabe für diese Filter.
+Diese Vorgaben verwenden T/H als durchgehenden Bandpass mit 0 dB Grundpegel und 96 dB Dämpfung außerhalb. PSK nutzt die senkrechte Endstellung, SSB 48 dB/Oktave, die übrigen Datenfilter 96 dB/Oktave. Die Grenzen liegen jeweils ungefähr bei −3 dB. Die gewählten Bereiche lassen sich verschieben und als eigene Favoriten sichern. In NAVTEX stellt OpenSDR die Audiomitte selbst ein.
 
 Grundlagen: [fldigi Wetterfax](https://w1hkj.org/FldigiHelp/wefax_page.html), [NAVTEX/SITOR-B](https://www.w1hkj.org/FldigiHelp/navtex_and_sitorb_page.html), [PSK-Bandbreiten](https://www.w1hkj.org/FldigiHelp/mode_table_page.html), [SSTV-Töne](https://www.wavecom.ch/content/ext/DecoderOnlineHelp/worddocuments/sstv.htm) und [WSJT-X-Empfangseinstellungen](https://wsjt.sourceforge.io/wsjtx-main_en.html).
 
@@ -563,7 +573,7 @@ Betriebsart mit lokaler MP2-/AAC-Dekodierung und DAB-Programmliste im DAB-Fenste
 
 - Über einem Fenstertitel klappt die **Leertaste** den Bereich auf oder zu. Beim linken Drücken erscheint sofort die greifende Hand; Fenstertitel und die Zeile **Filterfavoriten** erhalten keinen grünen Fokusrahmen. **M** schaltet den Ton stumm bzw. wieder ein, auch wenn der Lautstärkeregler fokussiert ist; Texteingaben, Auswahlfelder und modale Dialoge bleiben ausgenommen.
 - Wenn der Mauszeiger kurz auf einer Empfängereinstellung, Betriebsart, TMC-Region, Bandwahl-Einstellung oder einem Eintrag im **Einstellungsmenü** ruht, erscheint die Erklärung ohne Überschrift direkt daneben. Die gesamte Empfängerzeile reagiert, auch neben dem eigentlichen Eingabefeld. Auch **Stumm**, **Einstellungen**, **Laufband** und bisherige Hinweise an Filtern, Favoriten, Sendern, Achsen und in der KiwiSDR-Auswahl verwenden diese Hilfe. Unter **Einstellungen → Erklärungsfenster** lassen sich alle automatischen Erklärungen gemeinsam abschalten. Die Anleitung zur Zugriffssperre bleibt per Klick erreichbar. Das geöffnete Fenster folgt der Maus innerhalb des zugehörigen Feldes und schließt beim Verlassen, Klicken, Scrollen oder Escape; Tastaturfokus zeigt es ebenfalls. Betriebsarten nennen die verfügbaren Empfangsfilterbandbreiten. Der Schalter **Erklärungsfenster** direkt über **Laufband** schaltet die Hilfe insgesamt ein oder aus; die Wahl wird gespeichert und gesichert.
-- **Alle Fenster** steht in den Einstellungen direkt unter **Radioskala**. Bei **Nein** (Standard) erscheint das Empfängerfenster während des Empfangs. Je nach Betriebsart kommen RDS und TMC bei WFM, DAB mit DLS und TPEG bei DAB, DVB mit Video bei DVB sowie die Decoderfenster bei RTTY, CW, SSTV, WFAX, DCF77, DGNSS, ADS-B, AIS und FT4 / FT8 hinzu. Bei Empfangsstopp sind diese Fenster ausgeblendet. **Ja** zeigt alle Fenster auch bei gestopptem Empfang. Gespeicherte Positionen und Größen bleiben erhalten.
+- **Alle Fenster** steht in den Einstellungen direkt unter **Radioskala**. Bei **Nein** (Standard) erscheint das Empfängerfenster während des Empfangs. Je nach Betriebsart kommen RDS und TMC bei WFM, DAB mit DLS und TPEG bei DAB, DVB mit Video bei DVB sowie die Decoderfenster bei RTTY, CW, SSTV, WFAX, NAVTEX, DCF77, DGNSS, ADS-B, AIS und FT4 / FT8 hinzu. Bei Empfangsstopp sind diese Fenster ausgeblendet. **Ja** zeigt alle Fenster auch bei gestopptem Empfang. Gespeicherte Positionen und Größen bleiben erhalten.
 - **Laufband** steht bei WFM, DAB und RTTY zur Verfügung. RTTY-Text läuft mit etwa 2,5 Sekunden Vorlauf vom rechten Rand ein. Das Tempo richtet sich nach der Baudrate und der Schriftbreite. Während der Aussendung bleibt es auch bei unregelmäßig eintreffenden Zeichen gleich. Zwischen den Textzeilen stehen acht Leerzeichen, auch bei mehreren Leerzeilen. Zwei oder mehr Leerzeichen innerhalb einer Zeile erscheinen als vier. Bei reduzierter Bewegung erscheinen weiterhin ganze Zeilen. **Werbung Stumm** steht bei WFM und DAB unmittelbar unter **Laufband**. Die Schalter behalten ihre Einstellung beim Wechsel der Betriebsart. Bei eingeschaltetem Laufband bleibt der grüne Rahmen auch ohne Nachricht sichtbar.
 - Spektren und Wasserfälle verwenden einen Kreuzcursor. Das Messfenster zeigt Frequenz, dBFS und im Wasserfall zuletzt die Uhrzeit. Die 3D-Pegelskala reicht wie in 2D über die volle Diagrammhöhe.
 
