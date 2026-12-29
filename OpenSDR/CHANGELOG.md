@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.7.0.14 – WFAX-Schräglaufkorrektur · 29. Dezember 2026
+
+OpenSDR erkennt auch breite, stellenweise unterbrochene Kartenrahmen. Zwei parallele Außenkanten haben Vorrang vor Linien im Gradnetz. Beim manuellen Einstieg legt OpenSDR den Bildschnitt zwischen die erkannten Außenkanten. Die abschließende Prüfung richtet die Karte vor dem PNG-Export aus.
+
 ## 2.7.0.13 – SSTV in der Senderliste · 29. Dezember 2026
 
 Die Senderliste zeigt **SSTV**. Im Erklärungsfenster steht neben der Frequenz je nach Empfangsart **SSTV · USB**, **SSTV · LSB** oder **SSTV · FM**.

@@ -571,6 +571,40 @@ test('WFAX-Rahmen korrigiert beide Schräglaufrichtungen, ignoriert Isobaren und
     }
 });
 
+test('WFAX richtet breite Rahmen trotz schmaler Meridiane, Rauschen und langem Fußtext aus',()=>{
+    const width=1810, height=2351, span=1316, gap=width-span;
+    for (const [slope,left,manual] of [[.0585,256,false],[-.0585,36,true],[0,1805,true]]) {
+        const corrections=[], shifts=[];
+        const send=trackFrame(m=>{
+            if (m.slope!=null) corrections.push(m);
+            if (m.shift!=null) shifts.push(m.shift);
+        });
+        send({type:'start',width,manual});
+        for (let row=0; row<height; row++) {
+            const pixels=new Uint8ClampedArray(width).fill(246);
+            if (row>=185 && row<1750 && row%19) {
+                const origin=left+Math.round(row*slope);
+                const bar=(offset,size)=>{
+                    for (let i=0; i<size; i++) pixels[(origin+offset+i+width)%width]=20;
+                };
+                bar(0,12+row%3);
+                bar(span-13,13);
+                // Innere Linien haben andere Steigungen als der Rahmen.
+                for (let x=160; x<span; x+=170) bar(x-Math.round(slope*row*.5),7);
+                if (row%137<12) bar(-90,48);
+                if (row%99<4) bar(0,span);
+                bar(-164,2);
+            } else if (row>1800 && row%13) pixels.fill(40,700,706);
+            send({type:'row',row,pixels});
+        }
+        send({type:'end'});
+        assert.ok(corrections.some(m=>m.row<640 && Math.abs(m.slope-slope)*height<1));
+        assert.ok(Math.abs(corrections.at(-1).slope-slope)*height<1);
+        assert.equal(shifts.length,manual ? 1 : 0);
+        if (manual) assert.ok(Math.abs((left-shifts[0]+width)%width-gap/2)<2);
+    }
+});
+
 test('Manuelle WFAX-Karte findet den linken Rahmen auch am Zeilenumbruch und bei Schräglauf',()=>{
     const width=1810;
     for (const [base,slope,count] of [[820,.1,288],[2,-.08,160],[1809,0,64],[425,0,53]]) {
@@ -598,13 +632,18 @@ test('Manuelle WFAX-Karte findet den linken Rahmen auch am Zeilenumbruch und bei
 test('Automatischer Start, kurze, leere und mehrdeutige WFAX-Bilder behalten den Bildrand',()=>{
     const width=1810, shifts=[];
     const send = trackFrame(m=>{ if (m.shift!=null) shifts.push(m.shift); });
-    for (const kind of ['auto','kurz','leer','einzeln','doppelt','rechts','rauschen']) {
+    for (const kind of ['auto','kurz','leer','einzeln','doppelt','rechts','raster','flaeche','rauschen']) {
         send({type:'start',width,manual:kind!=='auto'});
         let seed=341;
         for (let row=0; row<160; row++) {
             const pixels=new Uint8ClampedArray(width).fill(254);
             if (kind==='rauschen') {
                 for (let i=0; i<width; i++) pixels[i]=(seed=Math.imul(seed,16807)>>>0)>>>24;
+            } else if (kind==='raster') {
+                pixels.fill(12,100,114);
+                pixels.fill(12,100+width/2,114+width/2);
+            } else if (kind==='flaeche') {
+                pixels.fill(12,100,1100);
             } else if (kind!=='leer' && (kind!=='kurz' || row<20)) {
                 pixels.fill(15,600,604);
                 if (kind==='rechts') pixels.fill(20,565,579);
