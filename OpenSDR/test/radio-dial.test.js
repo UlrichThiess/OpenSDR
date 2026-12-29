@@ -1,3 +1,4 @@
+import { hfdlFrequencies } from '../src/hfdl/stations.js';
 import { regionalStations } from '../src/repeaters.js';
 import { kiwiCountry } from '../src/kiwi-countries.js';
 import test from 'node:test';
@@ -475,6 +476,7 @@ test('Jedes Band aller Laender und Regionen belegt auf der Skala exakt dieselben
         assert.equal(bands.filter(b => b.id === 'sw-60').length,1);
         assert.deepEqual(limits(profile.bands), limits(bands.flatMap(b => b.id === 'sw-60'
             ? [{ ...b, high:4995000 }, { id:'time-5', low:4995000, high:5005000 }, { ...b, low:5005000 }]
+            : b.id === 'air-hfdl' ? hfdlFrequencies.map(hz=>({...b,low:hz,high:hz+2999}))
             : b.id === 'marine-navtex' ? [424000,486000,490000,518000,4209500].map(hz=>({...b,low:hz-170,high:hz+170}))
             : b.id === 'adsb' ? [{ ...b, low:977e6, high:979e6 }, { ...b, low:1089e6, high:1091e6 }] : [b])));
         for (const band of profile.bands) {

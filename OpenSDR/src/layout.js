@@ -9,7 +9,7 @@ export const layoutKey = 'websdr-layout-v3';
 const key = layoutKey;
 const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1'), main: t('Mitte · Spalten 2–4'), side: t('Rechts · Spalte 5'), bottom: t('Unten · volle Breite') };
 const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver'], main: ['spectrum'], side: ['audio', 'stations', 'ft8', 'rtty', 'cw', 'sstv', 'wfax', 'navtex', 'dcf77', 'dgnss', 'adsb', 'ais', 'aprs', 'video'], bottom: [], width: null, collapsed: { rtty: true, cw: true, sstv: true, wfax: true, navtex: true, dcf77: true, dgnss: true, adsb: true, ais: true, aprs: true, ft8: true, receiver: true, stations: true, rds: true, tmc: true, dab: true, dvb: true, video: true } };
-const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], spectrum: ['.spectrum-card', t('Signal')], rtty: ['.rtty-card', 'RTTY'], cw: ['.cw-card', 'CW'], sstv: ['.sstv-card', 'SSTV'], wfax: ['.wfax-card', 'WFAX'], navtex: ['.navtex-card', 'NAVTEX'], dgnss: ['.dgnss-card', 'DGNSS'], adsb: ['.adsb-card', 'ADS-B'], ais: ['.ais-card', 'AIS'], aprs: ['.aprs-card', 'APRS'], dcf77: ['.dcf77-card', 'DCF77'], ft8: ['.ft8-card', 'FT4 / FT8'], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], dvb: ['.dvb-card', 'DVB-T / T2'], video: ['.video-card', 'DVB · Video'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Bandwahl') + ' / ' + t('Senderliste')] };
+const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], spectrum: ['.spectrum-card', t('Signal')], rtty: ['.rtty-card', 'RTTY'], cw: ['.cw-card', 'CW'], sstv: ['.sstv-card', 'SSTV'], wfax: ['.wfax-card', 'WFAX'], navtex: ['.navtex-card', 'NAVTEX'], dgnss: ['.dgnss-card', 'DGNSS'], adsb: ['.adsb-card', 'ADS-B / HFDL'], ais: ['.ais-card', 'AIS'], aprs: ['.aprs-card', 'APRS'], dcf77: ['.dcf77-card', 'DCF77'], ft8: ['.ft8-card', 'FT4 / FT8'], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], dvb: ['.dvb-card', 'DVB-T / T2'], video: ['.video-card', 'DVB · Video'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Bandwahl') + ' / ' + t('Senderliste')] };
 const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'dvb', 'video', 'sstv', 'wfax', 'rds', 'dcf77', 'dgnss']);
 export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, spectrum: 477, rtty: 315, cw: 160, sstv: 190, wfax: 190, navtex: 160, adsb: 175, ais: 175, aprs: 175, ft8: 160, rds: 120, tmc: 180, dab: 300, video: 150, audio: 514, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
 
@@ -142,7 +142,7 @@ export function receptionPanels(mode, playing, all, ndb = false) {
         cw: all || (playing && (mode === 'CW' || (mode === 'AM' && ndb))),
         aprs: all || (playing && mode === 'APRS'),
         ais: all || (playing && mode === 'AIS'),
-        adsb: all || (playing && mode === 'ADS-B'),
+        adsb: all || (playing && (mode === 'ADS-B' || mode === 'HFDL')),
         dgnss: all || (playing && mode === 'DGNSS'),
         dcf77: all || (playing && mode === 'DCF77'),
         navtex: all || (playing && mode === 'NAVTEX'),
@@ -646,7 +646,7 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
         const starting = playing && !wasPlaying;
         wasPlaying = playing;
         const visibility = receptionPanels(mode,playing,all,ndb);
-        if (pendingReveal && pendingReveal.mode !== mode) pendingReveal = null;
+        if (pendingReveal && pendingReveal.mode !== mode && !(pendingReveal.id === 'adsb' && mode === 'HFDL')) pendingReveal = null;
         const changes = Object.keys(visibility).filter(id => Boolean(panels[id].hidden) !== !visibility[id]);
         const silent = playing && (mode === 'ADS-B' || mode === 'AIS');
         const switchAudio = silent !== (savedAudio != null);

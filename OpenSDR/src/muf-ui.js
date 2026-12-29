@@ -98,7 +98,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             <label><span><span class="muf-ft4">FT4</span> / <span class="muf-ft8">FT8</span></span><input id="muf-ft" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>AIS</span><input id="muf-ais" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>APRS</span><input id="muf-aprs" class="settings-switch" type="checkbox" role="switch"></label>
-            <label><span>ADS-B</span><input id="muf-adsb" class="settings-switch" type="checkbox" role="switch"></label>
+            <label><span>ADS-B / HFDL</span><input id="muf-adsb" class="settings-switch" type="checkbox" role="switch"></label>
             <output class="muf-position"></output>
         </div>
         </div>`;

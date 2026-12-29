@@ -4,7 +4,7 @@ import { aprsScheme } from './aprs/channels.js';
 // Auf der Skala liegt der Traeger am Rand des Seitenbands. Beim
 // Abstimmen auf die Grenzfrequenz gilt der Kanal mit diesem Traeger.
 export function channelSpan(mode, hz, width) {
-    const scheme = mode==='APRS' ? aprsScheme(hz) : sstvScheme(hz);
+    const scheme = mode==='HFDL' ? 'USB' : mode==='APRS' ? aprsScheme(hz) : sstvScheme(hz);
     const low = scheme === 'USB' ? hz : scheme === 'LSB' ? hz-width : hz-width/2;
     return { low, high:low+width, lsb:scheme==='LSB' };
 }

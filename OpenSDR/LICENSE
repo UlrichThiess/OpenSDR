@@ -9,7 +9,8 @@ This program is distributed WITHOUT ANY WARRANTY; without even the implied
 warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 
 The pre-existing independent OpenSDR code and graphics retain their MIT license
-in LICENSE-MIT.txt. The new src/dab*.js files are GPL-3.0-or-later. Other original
+in LICENSE-MIT.txt. The src/dab*.js files and the HFDL port (including
+src/hfdl/packet.js and src/hfdl/demo.js) are GPL-3.0-or-later. Other original
 OpenSDR source remains MIT; combining it with the GPL components does not remove
 those MIT permissions. Third-party components retain their own licenses and
 notices. The complete application must be redistributed under GPL-3.0-or-later.

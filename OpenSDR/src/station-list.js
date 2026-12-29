@@ -76,7 +76,7 @@ export function createStationList(scroll, header, list, makeRow) {
                     const hz = Math.round(row.khz*1000);
                     low = Math.min(low,hz);
                     high = Math.max(high,wfaxSpan(hz).high);
-                } else if (row.mode === 'SSTV' || row.mode === 'APRS') {
+                } else if (row.mode === 'SSTV' || row.mode === 'APRS' || row.mode === 'HFDL') {
                     const span = channelSpan(row.mode,Math.round(row.khz*1000),stationWidth(row));
                     low = Math.min(low,span.low);
                     high = Math.max(high,span.high);

@@ -296,7 +296,7 @@ export function sectionIndices(rows) {
     let indices = sectionCache.get(rows);
     if (!indices) {
         indices = [];
-        for (let i = 0; i < rows.length; i++) if (rows[i].intervals || rows[i].mode==='SSTV' || rows[i].mode==='APRS' || rows[i].mode==='WFAX') indices.push(i);
+        for (let i = 0; i < rows.length; i++) if (rows[i].intervals || rows[i].mode==='SSTV' || rows[i].mode==='APRS' || rows[i].mode==='HFDL' || rows[i].mode==='WFAX') indices.push(i);
         sectionCache.set(rows, indices);
     }
     return indices;
@@ -307,7 +307,7 @@ export function inStationRange(row, bounds) {
     if (row.intervals) return row.intervals.some(({ low, high }) => low <= bounds.max && high > bounds.min);
     const hz = Math.round(row.khz * 1000);
     if (row.mode==='WFAX') return inWfaxSpan(hz,bounds.min,bounds.max);
-    if (row.mode==='SSTV' || row.mode==='APRS') return inChannelSpan(channelSpan(row.mode,hz,stationWidth(row)),bounds.min,bounds.max);
+    if (row.mode==='SSTV' || row.mode==='APRS' || row.mode==='HFDL') return inChannelSpan(channelSpan(row.mode,hz,stationWidth(row)),bounds.min,bounds.max);
     return hz >= bounds.min && hz <= bounds.max;
 }
 
@@ -387,7 +387,7 @@ export function stationMode(row) {
 
 // Bandbreiten der Signalrahmen in Hz. Kanalplaene liefern die Breite
 // direkt. Fuer Sendeplaene und Beobachtungen gelten die Werte der Skala.
-export const channelWidths = Object.freeze({ CW: 50, RTTY: 500, SSTV: 3000, WFAX: faxSignalWidth, NAVTEX: navtexWidth, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
+export const channelWidths = Object.freeze({ CW: 50, RTTY: 500, SSTV: 3000, HFDL: 3000, WFAX: faxSignalWidth, NAVTEX: navtexWidth, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
 export function stationWidth(row) {
     if (row.width > 0) return row.width;
     if (row.mode==='APRS') return aprsWidth(row.hz ?? Math.round(row.khz*1000));
@@ -404,7 +404,7 @@ export function stationWidth(row) {
 export function stationCovers(row, hz) {
     if (row.intervals) return row.intervals.some(({ low, high }) => hz >= low && hz < high);
     if (row.mode === 'WFAX') return inWfaxSpan(Math.round(row.khz*1000),hz);
-    if (row.mode === 'SSTV' || row.mode === 'APRS') return inChannelSpan(channelSpan(row.mode,Math.round(row.khz*1000),stationWidth(row)),hz);
+    if (row.mode === 'SSTV' || row.mode === 'APRS' || row.mode === 'HFDL') return inChannelSpan(channelSpan(row.mode,Math.round(row.khz*1000),stationWidth(row)),hz);
     const delta = hz - Math.round(row.khz * 1000);
     if (delta === 0) return true;
     const half = stationWidth(row) / 2;

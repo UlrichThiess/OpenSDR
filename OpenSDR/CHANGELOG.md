@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.8.0.4 – HFDL · 29. Dezember 2026
+
+- Kurzwellen-Flugfunk mit HFDL und ACARS direkt im Browser. Taste **H** oder **Flugfunk → HFDL** wählt einen USB-Kanal.
+- 16 Bodenstationen mit 131 Kanalzuordnungen auf 105 Frequenzen in Senderliste und Radioskala.
+- Gemeinsames Fenster **ADS-B / HFDL** mit Signalqualität, sortierbarer Flugzeugliste und HFDL-Meldungen. Die Weltkarte zeigt empfangene Positionen und Flugwege.
+- Das Testsignal erzeugt einen synthetischen Flug mit der Kennung TST001.
+
 ## 2.8.0.3 – APRS · 29. Dezember 2026
 
 - APRS mit automatischer Wahl von FM oder SSB, eigenem Empfangsfenster, Qualitätsanzeige und Testsignal. Tastenkürzel **P**.

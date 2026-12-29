@@ -1,5 +1,6 @@
+import { HfdlAircraft, logLine } from '../hfdl/aircraft.js';
 import { wireAdsbSort } from './sort.js';
-import { language, locale } from '../i18n.js';
+import { language, locale, t } from '../i18n.js';
 import { distanceKm } from '../locator.js';
 import { initDirectory, airlineLabel } from './directory.js';
 import { createAircraftLookup } from './metadata.js';
@@ -10,6 +11,7 @@ import { Aircraft } from './messages.js';
 const lang=['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels={
     quality:['ADS-B-Signalqualität','ADS-B signal quality','Qualité du signal ADS-B','Qualità del segnale ADS-B','Calidad de señal ADS-B','ADS-B-signaalkwaliteit','Jakość sygnału ADS-B','Qualidade do sinal ADS-B'],
+    training:['Anteil korrekt empfangener Trainingsbits im letzten gültigen HFDL-Rahmen.','Correct training bits in the last valid HFDL frame.','Bits de référence corrects de la dernière trame HFDL valide.','Bit di addestramento corretti nell’ultimo pacchetto HFDL valido.','Bits de entrenamiento correctos en la última trama HFDL válida.','Correcte trainingsbits in het laatste geldige HFDL-frame.','Poprawne bity treningowe w ostatniej prawidłowej ramce HFDL.','Bits de treino corretos na última trama HFDL válida.'],
     metric:[
         'Symboltrennung gültiger Meldungen in den letzten 5 s. Bei 1090ES zählt der Pulskontrast, bei UAT die Abweichung von den beiden Referenztönen. Keine Empfangsquote.',
         'Symbol separation of valid messages over 5 s. Pulse contrast for 1090ES, deviation from the two reference tones for UAT. This is not a reception rate.',
@@ -43,13 +45,16 @@ export function aircraftInfo(row) {
         coordinate(row.lat)+', '+coordinate(row.lon) : '—';
     const distance=Number.isFinite(row.distance) ? km.format(row.distance)+' km' : '— km';
     const lines=[
-        [row.call,row.id,row.details?.registration].filter(Boolean).join(' · '),
+        row.hfdl ? [row.call,row.icao,row.registration].filter(Boolean).join(' · ') || row.id :
+            [row.call,row.id,row.details?.registration].filter(Boolean).join(' · '),
         airlineLabel(row.call) || '—',
         row.ground ? text('ground') : pair(row.altitude,' ft',.3048,' m'),
         pair(row.speed,' kn',1.852,' km/h'),
         track(row)+' · '+distance,
         position
     ];
+    if (row.hfdl) lines.push(row.hfdl);
+    if (row.message) lines.push(row.message);
     if (row.details) {
         const {manufacturer,type,code}=row.details;
         const model=[manufacturer,type].filter(Boolean).join(' ');
@@ -72,16 +77,27 @@ export function compareFlights(a,b,key,direction) {
 
 // Nur gepruefte Telegramme verlassen den Worker. Sichtbare Daten und
 // Positionsalter auch dann aktualisieren, wenn keine Pakete mehr ankommen.
-export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, reveal, home, updateMap, openMap, isDemo=()=>false, metadata=createAircraftLookup()}) {
+export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker, reveal, home, updateMap, openMap, isDemo=()=>false, metadata=createAircraftLookup()}) {
     const list=$('adsb-list'), status=$('adsb-status'), count=$('adsb-count');
     const station=$('adsb-channel'), jump=$('adsb-map');
     const elements=new Map(), meter=$('adsb-quality');
     meter.setAttribute('aria-label',text('quality'));
     let quality=new SymbolQuality();
     const closeDirectory=initDirectory($,sort,persist);
-    const model=new Aircraft();
+    const log=$('hfdl-log');
+    let model=new Aircraft(), hfdl=false, lastSignal, messages=0;
+    function record(item,now,score) {
+        lastSignal={at:now,percent:score,bitRate:item.bitRate};
+        messages++;
+        const follow=log.scrollHeight-log.scrollTop-log.clientHeight<24;
+        const line=log.ownerDocument.createElement('div');
+        line.textContent=logLine(item,now);
+        log.append(line);
+        if (log.childElementCount>200) log.firstElementChild.remove();
+        if (follow) log.scrollTop=log.scrollHeight;
+    }
     let worker,timer,frequency,pending=0,gap=false,lastGap,failed=false,rows=[];
-    const caption=mt('title')+' · ADS-B';
+    const caption=mt('title')+' · ADS-B / HFDL';
     jump.dataset.help=caption;
     jump.setAttribute('aria-label',caption);
     jump.addEventListener('click',()=>openMap());
@@ -95,10 +111,11 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, reveal, home, 
         const center=home();
         const demo=isDemo();
         for (const row of rows) {
-            if (!demo) row.details=metadata.peek(row.id);
+            if (!demo && !hfdl) row.details=metadata.peek(row.id);
             if (center && row.lat!=null) row.distance=distanceKm(center,row.lat,row.lon);
         }
-        const sample=quality.read(now);
+        const recent=lastSignal && now-lastSignal.at<=35000;
+        const sample=hfdl ? {percent:recent ? lastSignal.percent : null,count:messages} : quality.read(now);
         const label=sample.percent==null ? '—' : sample.percent+' %';
         if (meter.textContent!==label) {
             meter.textContent=label;
@@ -106,12 +123,14 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, reveal, home, 
             meter.setAttribute('aria-valuetext',label);
             meter.style.setProperty('--rate-fill',(sample.percent ?? 0)+'%');
         }
-        meter.dataset.help=text('metric')+'\n'+text('messages')+' · '+sample.count;
+        meter.dataset.help=text(hfdl?'training':'metric')+'\n'+text('messages')+' · '+sample.count;
         updateMap(rows.slice(),Boolean(worker));
         const {key:sortKey,direction}=sort.flights ?? {};
         if (sortKey) rows.sort((a,b)=>compareFlights(a,b,sortKey,direction));
         count.textContent=worker ? String(rows.length) : '';
-        status.textContent=failed ? text('error') : !frequency || rows.length ? '' :
+        status.textContent=failed ? text('error') : worker && hfdl ?
+            [demo && t('Testsignal'),recent && lastSignal.bitRate+' bit/s',!messages && text('waiting')].filter(Boolean).join(' · ') :
+            !frequency || rows.length ? '' :
             !worker ? '1090 / 978 MHz' : text('waiting');
         status.hidden=!status.textContent;
         const visible=new Set(rows.map(r=>r.id));
@@ -154,30 +173,42 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, reveal, home, 
         worker=null;
         pending=0; gap=false; lastGap=undefined;
         model.rows.clear();
+        lastSignal=null;
+        messages=0;
         quality=new SymbolQuality();
     }
     function fail(error) {
-        console.error('ADS-B',error);
+        console.error(hfdl?'HFDL':'ADS-B',error);
         stop(); failed=true; render();
     }
 
     return {
         bandwidthHz:2400000,
         requestDetails(id) {
-            if (worker && !isDemo() && elements.has(id)) return metadata.lookup(id);
+            if (worker && !hfdl && !isDemo() && elements.has(id)) return metadata.lookup(id);
         },
         sync(state,active=state.playing) {
-            const hz=active && state.mode==='ADS-B' ? state.hz : 0;
-            if (hz===frequency) return;
+            const hf=state.mode==='HFDL';
+            const hz=active && (hf || state.mode==='ADS-B') ? state.hz : 0;
+            if (hz===frequency && hfdl===hf) return;
             stop();
+            hfdl=hf;
+            model=hf ? new HfdlAircraft() : new Aircraft();
+            lastSignal=null;
+            messages=0;
+            if (log) {
+                log.hidden=!hf || !hz;
+                log.textContent='';
+            }
+            meter.setAttribute('aria-label',hf ? text('quality').replace('ADS-B','HFDL') : text('quality'));
             if (hz && !frequency) reveal();
             if (!hz) closeDirectory();
             frequency=hz;
             failed=false;
             const uat=Math.abs(hz-978e6)<=100000;
-            station.textContent=hz ? uat ? '978 · UAT' : Math.abs(hz-1090e6)<=100000 ? '1090 · ES' : '' : '';
+            station.textContent=hz && hf ? (hz/1e6).toLocaleString(locale,{maximumFractionDigits:6})+' MHz' : hz ? uat ? '978 · UAT' : Math.abs(hz-1090e6)<=100000 ? '1090 · ES' : '' : '';
             if (station.textContent) {
-                try { worker=makeWorker(); } catch(error) { fail(error); return; }
+                try { worker=hf ? makeHfdlWorker() : makeWorker(); } catch(error) { fail(error); return; }
                 const current=worker;
                 worker.onmessage=({data})=>{
                     if (worker!==current) return;
@@ -185,7 +216,8 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, reveal, home, 
                     if (!data.length) return;
                     const now=Date.now(), center=home();
                     for (const {quality:score,...item} of data) {
-                        quality.add(score,now);
+                        if (hf) record(item,now,score);
+                        else quality.add(score,now);
                         model.receive(item,now,center);
                     }
                 };
@@ -194,8 +226,20 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, reveal, home, 
             }
             render();
         },
+        receiveAudio(samples,rate,gaps) {
+            if (!worker || !hfdl || !samples?.length) return;
+            gap ||= typeof gaps==='boolean' ? gaps : lastGap!=null && gaps>lastGap;
+            lastGap=gaps;
+            if (pending>=128) { gap=true; return; }
+            const copy=samples.slice();
+            try {
+                pending++;
+                worker.postMessage({samples:copy,rate,gap},[copy.buffer]);
+                gap=false;
+            } catch(error) { fail(error); }
+        },
         receiveSamples(block,rate) {
-            if (!worker || block.frequency!==frequency || rate<2e6) return;
+            if (!worker || hfdl || block.frequency!==frequency || rate<2e6) return;
             // Bei Rueckstau verwerfen, keinen USB-Block festhalten.
             if (pending>=6) { gap=true; return; }
             const I=block.I.slice(), Q=block.Q.slice();

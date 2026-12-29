@@ -115,6 +115,16 @@ Reproduzierbar im Ordner `OpenSDR` nach `npm ci` mit `node --test test/dgnss.tes
 
 Ohne angeschlossenen Empfänger zeigen **Einstellungen → Quelle → Testsignal**, **AIS** und **Empfang starten** zwei fiktive Schiffe auf dem Rheinseitenkanal. Auch dieses Signal durchläuft den vollständigen Dekoder.
 
+## HFDL
+
+**Bandwahl / Senderliste → Flugfunk → HFDL** zeigt die Bodenstationen nach Frequenz. Die Suche **HFDL Shannon** grenzt die Auswahl auf Irland ein. **H** wählt den Kanal unter der eingestellten Frequenz oder standardmäßig **8,942 MHz**. Die USB-Abstimmung und der 3-kHz-Filter werden automatisch gesetzt. Die belegten Kanäle wechseln mit der Kurzwellenausbreitung.
+
+Das Fenster **ADS-B / HFDL** zeigt Flugzeuge und ein Protokoll mit UTC, Bodenstation, Datenrate und Meldungstyp. **SPDU** ist eine Aussendung der Bodenstation. Der Qualitätsbalken zeigt den Anteil richtig empfangener Trainingsbits im letzten gültigen Rahmen und erlischt nach 35 Sekunden. Das Globussymbol öffnet die Weltkarte, ein Klick auf eine Zeile mit Position zentriert die Karte auf dem Flugzeug. Die Ebene **ADS-B / HFDL** zeigt nur empfangene Positionen. Einträge und Positionsdaten verfallen nach 30 Minuten ohne Aktualisierung.
+
+Der Decoder verarbeitet jeweils einen USB-Kanal nach dem Audiofilter. Die WebAssembly-Portierung von dumphfdl und libacars arbeitet in einem eigenen Worker. Sie verarbeitet auch ADS-C-Basisberichte in ACARS-Nachrichten. Die Frequenzliste ist kein Live-Belegungsplan. Unter **Testsignal** erzeugt OpenSDR ein synthetisches I/Q-Signal mit dem Flug TST001.
+
+[Quellen und Bauanleitung des HFDL-Decoders](third_party/hfdl/README.md)
+
 ## ADS-B
 
 Mit **B** oder dem Button **ADS-B** wird in Europa üblicherweise auf **1090 MHz** abgestimmt. Im gemeinsamen Band **Flugfunk → ADS-B** stehen **ADS-B 1090ES** und **ADS-B UAT (USA)** auf **978 MHz** zur Wahl. Die Senderliste und die Radioskala schalten den Decoder direkt um. Es wird jeweils ein Kanal mit 2,4 MS/s empfangen. Geeignet sind RTL-SDR und RSPduo mit passender Antenne. KiwiSDR unterstützt diese Frequenzen nicht.

@@ -442,7 +442,7 @@ test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur pa
         const visible = () => dynamic.filter(id=>!panels[id].hidden);
         for (const [mode,ids] of [
             ['WBFM',['receiver','rds','tmc']], ['DAB',['receiver','dab','rds','tmc']],
-            ['DVB',['receiver','dvb','video']], ['RTTY',['receiver','rtty']], ['SSTV',['receiver','sstv']], ['WFAX',['receiver','wfax']], ['NAVTEX',['receiver','navtex']], ['DCF77',['receiver','dcf77']], ['DGNSS',['receiver','dgnss']], ['ADS-B',['receiver','adsb']], ['AIS',['receiver','ais']], ['APRS',['receiver','aprs']],
+            ['DVB',['receiver','dvb','video']], ['RTTY',['receiver','rtty']], ['SSTV',['receiver','sstv']], ['WFAX',['receiver','wfax']], ['NAVTEX',['receiver','navtex']], ['DCF77',['receiver','dcf77']], ['DGNSS',['receiver','dgnss']], ['ADS-B',['receiver','adsb']], ['HFDL',['receiver','adsb']], ['AIS',['receiver','ais']], ['APRS',['receiver','aprs']],
             ...['FT4/FT8','FT4','FT8'].map(mode=>[mode,['receiver','ft8']]),
             ['CW',['receiver','cw']],
             ...['AM','NBFM','LSB','USB'].map(mode=>[mode,['receiver']])
@@ -452,7 +452,7 @@ test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur pa
                 assert.deepEqual(visible(),playing ? ids : [],mode);
                 for (const id of ['mode','settings','stations','presets','audio','spectrum']) assert.ok(!panels[id].hidden,id);
                 const dock = root.querySelector('.dock-layout');
-                assert.equal(dock.classList.contains('has-top'),playing && ['RTTY','CW','SSTV','WFAX','NAVTEX','DCF77','DGNSS','ADS-B','AIS','APRS'].includes(mode));
+                assert.equal(dock.classList.contains('has-top'),playing && ['RTTY','CW','SSTV','WFAX','NAVTEX','DCF77','DGNSS','ADS-B','HFDL','AIS','APRS'].includes(mode));
                 assert.equal(dock.classList.contains('has-bottom'),playing && ids.includes('tmc'));
                 assert.deepEqual(layout.snapshot(),original);
                 layout.setReception(mode,playing,true);

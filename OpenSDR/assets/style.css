@@ -626,6 +626,9 @@ main { padding: 6px 0; min-width: 0; }
 #adsb-companies .adsb-company { color: #ddeaf5; border-bottom: 1px solid #253747; }
 #adsb-companies .adsb-company span, .adsb-company.adsb-head button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 #adsb-companies .adsb-company:hover { background: #2a4258; }
+#hfdl-log:not([hidden]) { flex: 1 1 38%; min-height: 36px; overflow: auto; overflow-wrap: anywhere; padding: 4px 10px; border-top: 1px solid #394d60; font: 11px/1.5 monospace; scrollbar-width: thin; }
+#hfdl-log > :last-child { color: #8df0dc; }
+#adsb-directory:not([hidden]) ~ #hfdl-log { display: none; }
 .adsb-table { min-height: 0; overflow: auto; scrollbar-width: thin; }
 .adsb-row { display: grid; grid-template-columns: minmax(62px,1fr) 55px 28px 33px 30px; gap: 3px; min-width: 230px; width: 100%; padding: 6px 5px; font-size: 11px; line-height: 1.4; text-align: right; }
 #aprs-list { min-height: 0; overflow: auto; font-size: 12px; }

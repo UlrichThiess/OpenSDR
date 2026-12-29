@@ -493,6 +493,15 @@ export const modeHelp = [
         }
     },
     {
+        mode: 'HFDL', selector: '.mode[data-mode="HFDL"]',
+        text: {
+            de: 'Flugfunkdaten auf Kurzwelle mit 300 bis 1800 bit/s. USB-Filter {bandwidth}. Empfangene Flugzeugpositionen erscheinen auf der Weltkarte.',
+            en: 'Aircraft data on HF at 300 to 1800 bit/s. USB filter {bandwidth}. Received positions appear on the world map.',
+            fr: 'Données aéronautiques sur ondes courtes de 300 à 1800 bit/s. Filtre USB {bandwidth}. Les positions reçues apparaissent sur la carte.',
+            it: 'Dati aeronautici in onde corte da 300 a 1800 bit/s. Filtro USB {bandwidth}. Le posizioni ricevute appaiono sulla mappa.'
+        }
+    },
+    {
         mode: 'APRS', selector: '.mode[data-mode="APRS"]',
         text: {
             de: 'APRS-Paketfunk mit Positionen und Nachrichten. In Europa 144,800 MHz FM mit 1200 Baud, auf Kurzwelle auch 300 Baud in SSB. Empfangsfilter {bandwidth}.',

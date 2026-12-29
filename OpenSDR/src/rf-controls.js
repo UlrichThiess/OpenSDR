@@ -40,7 +40,7 @@ export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate 
     const reference = () => automatic() ? Number(rates().at(-1)) : Number(rate.value);
     const maxFactor = () => maxRfZoom(reference());
     const channel = (mode = state.mode, width = filterWidth(software), hz = state.hz) =>
-        channelSpan(mode === 'APRS' ? aprsScheme(hz) : mode === 'SSTV' ? sstvScheme(hz) : mode, width || 0);
+        channelSpan(mode === 'HFDL' ? 'USB' : mode === 'APRS' ? aprsScheme(hz) : mode === 'SSTV' ? sstvScheme(hz) : mode, width || 0);
     const kiwi = () => $('source').value.startsWith('kiwi:');
     function capacity(mode = state.mode) {
         if (kiwi()) return kiwiFilterSpan(mode, kiwiRate(), Number($('cw-tone').value));

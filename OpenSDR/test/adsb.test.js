@@ -580,3 +580,52 @@ test('ADS-B und Fluggesellschaften merken getrennte Spalten und Richtungen bis z
     assert.equal(saved.flights.direction,-1);
     assert.deepEqual(normalizePreferences({adsbSort:{companies:{key:'age'},flights:{key:'constructor'}}}).adsbSort,{});
 });
+
+test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
+    t.mock.timers.enable({apis:['setInterval','Date'],now:1000});
+    const $=adsbElements(),workers=[],opened=[];
+    let layer,receiving;
+    const makeWorker=()=>{
+        const worker={postMessage(block){this.block=block;},terminate(){this.closed=true;}};
+        workers.push(worker);
+        return worker;
+    };
+    const panel=initAdsb({$,makeWorker,makeHfdlWorker:makeWorker,
+        home:()=>({lat:48,lon:7}),reveal:()=>{},openMap:r=>opened.push(r),
+        updateMap:(rows,active)=>{layer=rows;receiving=active;},
+        metadata:{lookup:()=>assert.fail('Kein externer Abruf für HFDL'),peek:()=>null}});
+    const state={mode:'HFDL',playing:true,hz:8942000};
+    panel.sync(state);
+    const [worker]=workers;
+    assert.equal(receiving,true);
+    assert.equal($('hfdl-log').hidden,false);
+    const block=new Float32Array(512);
+    panel.receiveAudio(block,48000,0);
+    assert.notEqual(worker.block.samples,block);
+    assert.equal(worker.block.gap,false);
+    worker.onmessage({data:[{gs:7,kind:'SPDU',quality:98,bitRate:300}]});
+    t.mock.timers.tick(500);
+    assert.equal(layer.length,0);
+    assert.match($('hfdl-log').firstElementChild.textContent,/Shannon.*SPDU/);
+    panel.receiveAudio(block,48000,1);
+    assert.equal(worker.block.gap,true);
+    const data=[{gs:7,ac:42,link:'DATA',kind:'Performance',down:true,call:'TST001',lat:49,lon:7,bitRate:600,quality:96}];
+    worker.onmessage({data});
+    t.mock.timers.tick(500);
+    assert.equal($('adsb-quality').textContent,'96 %');
+    assert.equal(layer[0].call,'TST001');
+    assert.ok(layer[0].distance>100);
+    panel.requestDetails(layer[0].id);
+    $('adsb-list').firstElementChild.dispatchEvent(new Event('click'));
+    assert.equal(opened[0].lat,49);
+    panel.sync({...state,hz:6532000});
+    assert.ok(worker.closed);
+    worker.onmessage({data});
+    t.mock.timers.tick(500);
+    assert.deepEqual(layer,[]);
+    panel.sync({...state,hz:1090e6,mode:'ADS-B'});
+    assert.equal($('hfdl-log').hidden,true);
+    assert.ok(workers[1].closed);
+    panel.sync({...state,playing:false});
+    assert.equal(receiving,false);
+});

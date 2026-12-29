@@ -283,7 +283,7 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
 
     const order = entries.map(entry => {
         const distance = Math.abs(entry.hz - tuned);
-        const channel = (entry.target?.mode === 'SSTV' || entry.target?.mode === 'APRS') &&
+        const channel = (entry.target?.mode === 'SSTV' || entry.target?.mode === 'APRS' || entry.target?.mode === 'HFDL') &&
             channelSpan(entry.target.mode,entry.target.hz,entry.target.width);
         const fax = entry.target?.mode === 'WFAX' && wfaxSpan(entry.target.hz);
         const span = fax || channel;

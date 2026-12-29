@@ -1,3 +1,4 @@
+import { hfdlFrequencies } from './hfdl/stations.js';
 import { navtexWidth } from './navtex/decoder.js';
 import { MIN_HZ, MAX_HZ, radioFrequency } from './frequency.js';
 import { bandsForPlan } from './band-plans.js';
@@ -101,6 +102,10 @@ add('marine', [
     ['marine-vhf', 'UKW-See- und Binnenfunk', 156, 162.05, 'NBFM', 'Sprechfunk und Datenkanäle'],
     ['marine-ais', 'AIS 1 / AIS 2', 161.9625, 162.0375, 'AIS', '161,975 / 162,025 MHz · GMSK · 9600 bit/s'],
 ]);
+const hfdlRanges = hfdlFrequencies.map(tuneHz=>Object.freeze({low:tuneHz,high:tuneHz+2999,tuneHz}));
+rows.push({ id:'air-hfdl', group:'air', compactRange:true, name:'HFDL', mode:'HFDL', tuneHz:8942000,
+    low:hfdlRanges[0].low, high:hfdlRanges.at(-1).high, ranges:Object.freeze(hfdlRanges),
+    note:'High Frequency Data Link · USB · 300–1800 bit/s' });
 const navtexRanges = [424000,486000,490000,518000,4209500].map(tuneHz=>Object.freeze({
     low:tuneHz-navtexWidth/2, high:tuneHz+navtexWidth/2, tuneHz
 }));
@@ -136,7 +141,7 @@ export const frequencyBands = new Map(bands.filter(band => band.group === 'frequ
 export const bandAvailable = band => band.low >= MIN_HZ && (band.high <= MAX_HZ ||
     (band.group === 'frequency' && bandCenter(band) <= MAX_HZ));
 export function bandRange(band) {
-    if (band.ranges) return band.ranges.map(r => radioFrequency(r.tuneHz)).join(' / ');
+    if (band.ranges && !band.compactRange) return band.ranges.map(r => radioFrequency(r.tuneHz)).join(' / ');
     return radioFrequency(band.low) + '–' + radioFrequency(band.high);
 }
 export function bandName(band) {
@@ -160,7 +165,7 @@ export function bandSettings(band, sampleRate, maxFactor = 32) {
 
 // Bei ueberlappenden Baendern zuerst den Dienst, danach den engeren Bereich verwenden.
 export function bandForStation(bands, hz, mode, kind) {
-    const service = { DAB: 'dab', DVB: 'tv', WBFM: 'fm' }[mode];
+    const service = { HFDL: 'air-hfdl', DAB: 'dab', DVB: 'tv', WBFM: 'fm' }[mode];
     const priority = b => b.group === 'frequency' ? (kind === b.id || kind === b.group ? 5 : 0) :
         service === b.id ? 4 : kind === b.group || kind === b.id ? 3 :
         b.group === 'pirate' ? 0 : b.mode === mode && mode ? 2 : 1;

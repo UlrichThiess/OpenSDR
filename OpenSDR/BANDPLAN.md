@@ -4,6 +4,8 @@ Die Listen in `src/bands.js` und `src/band-plans.js` sind eine eigene Zusammenst
 
 ## Inhalt und Grenzen
 
+- **Flugfunk → HFDL** enthält die 16 Bodenstationen der [HFDL-Systemtabelle 52](https://github.com/szpajder/dumphfdl/blob/bb7234bdf12ff1ca5f1dc99a5710555f968c4e6e/etc/systable.conf). 131 Kanalzuordnungen teilen sich 105 USB-Abstimmfrequenzen zwischen 2941 und 21997 kHz. Die Skala zeichnet den Empfangsbereich ab der Abstimmfrequenz aufwärts. Die Systemtabelle beschreibt zugeteilte Kanäle. Ihre aktuelle Nutzung kann abweichen. Die gleichen Stationen und Frequenzen aus EiBi werden nur einmal geführt.
+
 - Deutschland / Amateurfunk: alle 26 zusammenhängenden Bänder mit festen Grenzen aus AFuV Anlage 1, zusätzlich 4 m nach FreqV NB 12. Teilbereiche mit verschiedenen Nutzungsbedingungen sind für die Bandwahl zusammengefasst. Für den Bereich oberhalb 275 GHz gibt es dort keine feste obere Bandgrenze; er ist nicht als abstimmbare Auswahl enthalten.
 - Kurzwellenrundfunk: 120 m bis 11 m einschließlich Tropenbändern. Die Bandwahl fasst die beiden 60-m-Rundfunkabschnitte zusammen. Das 60-m-Amateurfunkband bleibt separat.
 - Zusätzlich LW/MW/UKW, DAB+/DVB-T2, analoge BOS-Bereichshüllen und TETRA, Flugfunk, See-/Binnenfunk, CB/Freenet/PMR/LPD sowie ausgewählte Satelliten-, Wetter- und SRD-Bereiche.

@@ -108,6 +108,9 @@ await writeFile(at('dist/index.html'), (await read('src/index.html')).replaceAll
 const licenses = licensePage(await read('THIRD_PARTY_NOTICES.md'), await Promise.all([
     ['OpenSDR: Verteilung und Quellen', 'LICENSE'], ['GNU GPL Version 3', 'LICENSE-GPL-3.0.txt'],
     ['OpenSDR: MIT-Bestandteile', 'LICENSE-MIT.txt'], ['Apache License 2.0', 'LICENSE-APACHE-2.0.txt'],
+    ['libacars und ASN.1', 'third_party/hfdl/LICENSE-libacars.txt'],
+    ['liquid-dsp (MIT)', 'third_party/hfdl/LICENSE-liquid.txt'],
+    ['libfec (LGPL 2.1)', 'third_party/hfdl/LICENSE-LGPL-2.1.txt'],
     ['FT8 LDPC (ft8_lib, MIT)', 'third_party/ft8_lib/LICENSE'],
     ['audiojs decode-eac3', 'third_party/decode-eac3/LICENSE'],
     ['FFmpeg und decode-eac3 (LGPL-2.1-or-later)', 'third_party/decode-eac3/LICENSE.ffmpeg'],
@@ -128,6 +131,7 @@ await writeFile(at('dist/vendor/dab/runtime.js'), '/*! OFFgrid-SDR DAB, FAAD2, p
 await cp(at('third_party/offgrid-dab'), at('dist/vendor/dab/source'), { recursive: true });
 await cp(at('src/dab-worker.js'), at('dist/vendor/dab/worker-adapter.js'));
 for (const file of dabModules) await cp(at(`src/${file}`), at(`dist/vendor/dab/${file}`));
+await cp(at('third_party/hfdl/README.md'), at('dist/third_party/hfdl/README.md'));
 await cp(at('third_party/tmc'), at('dist/third_party/tmc'), { recursive: true });
 await cp(at('third_party/openrsp'), at('dist/vendor/openrsp'), { recursive: true });
 // Corresponding Source auch im weitergebbaren dist-Paket beilegen.
