@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.8.0.5 – Aktive HFDL-Kanäle und Flugwege · 29. Dezember 2026
+
+- Ein grüner Punkt in der Senderliste und auf der Radioskala kennzeichnet per SPDU gemeldete Frequenzen je Bodenstation. Das Erklärungsfenster nennt Quelle und UTC-Empfangszeit.
+- Die Weltkarte zeigt ein kleines Flugzeug ab der ersten Position. Bei einem HFDL-Kanalwechsel bleiben Flugwege mit bekannter Kennung erhalten.
+
 ## 2.8.0.4 – HFDL · 29. Dezember 2026
 
 - Kurzwellen-Flugfunk mit HFDL und ACARS direkt im Browser. Taste **H** oder **Flugfunk → HFDL** wählt einen USB-Kanal.

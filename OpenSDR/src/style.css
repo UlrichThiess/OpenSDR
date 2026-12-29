@@ -231,6 +231,7 @@ main { padding: 12px 0 20px; }
 .station-row[aria-current=true] .station-name { color: #fff; font-weight: 700; }
 .station-row strong { font: 600 13px system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #55dfca; }
 .station-row .station-name { font-size: 12px; }
+.station-row.hfdl-active .station-name::before { content: '●'; color: #87f79c; margin-right: .42em; }
 .station-row .station-language, .station-row .station-country { font-size: 11px; color: #a2b8c9; }
 .station-row .station-country { text-align: right; }
 .empty-stations { padding: 26px; text-align: center; color: #9eb4c5; font-size: 13px; }

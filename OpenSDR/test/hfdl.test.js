@@ -1,3 +1,5 @@
+import { HfdlActivity } from '../src/hfdl/activity.js';
+import { paintDial } from '../src/radio-dial.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,7 +16,7 @@ import { defaultFilterWidth } from '../src/bandwidth.js';
 import { matchingStations, parseEibi, stationCovers, stationMode } from '../src/stations.js';
 import { matchingBands, bandForStation } from '../src/bands.js';
 import { dialEntries, dialPlan, stationIndex, stationWindow } from '../src/radio-dial-data.js';
-import { stationCount, stationHelp, stationLanguage } from '../src/station-view.js';
+import { markHfdl, stationCount, stationHelp, stationLanguage } from '../src/station-view.js';
 
 test('HFDL ersetzt EiBi-Kanäle einmalig, behält Gleichwellen und stimmt auf USB ab',()=>{
     assert.equal(Object.keys(groundStations).length,16);
@@ -78,7 +80,7 @@ test('CRC für MPDU, LPDU und SPDU getrennt, mehrere Empfänger pro Uplink',()=>
     spdu[1]=0x87;
     spdu[53]=52;
     const valid=Uint8Array.from(withFcs(spdu));
-    assert.deepEqual(parseFrame(valid),[{gs:7,kind:'SPDU',version:52}]);
+    assert.deepEqual(parseFrame(valid),[{gs:7,kind:'SPDU',version:52,stations:[{id:7,mask:0}]}]);
     valid[8]^=1;
     assert.deepEqual(parseFrame(valid),[]);
     for (const offset of [2,8,13,57]) {
@@ -136,4 +138,91 @@ test('Temporäre IDs gelten pro Bodenstation, Positionsverlauf enthält nur empf
     model.receive({...confirm,icao:'A00002'},9);
     assert.equal(model.snapshot(10).at(-1).lat,undefined);
     assert.deepEqual(model.snapshot(31*60*1000),[]);
+});
+
+function squitter(id,hex) {
+    const packet=new Uint8Array(64);
+    packet[1]=id|128;
+    packet.set(Buffer.from(hex,'hex'),53);
+    return parseFrame(Uint8Array.from(withFcs(packet)))[0];
+}
+
+test('SPDU trennt alle drei Masken einschließlich geteilter Bytes und hoher Kanalnummern',()=>{
+    const report=squitter(4,'3450000082a10030780000');
+    assert.deepEqual(report.stations,[{id:4,mask:5},{id:2,mask:161},{id:3,mask:7}]);
+    const activity=new HfdlActivity();
+    activity.receive(report,21931000,0);
+    const channels=()=>hfdlRows.filter(r=>activity.label(r)).map(r=>[r.hfdl,r.khz]);
+    assert.deepEqual(channels(),[[2,21937],[2,11348],[2,10027],[3,17985],[3,15025],[3,11184],[4,21931],[4,13276]]);
+    const upper=squitter(4,'34000000890000f4080000');
+    assert.deepEqual(upper.stations,[{id:4,mask:0},{id:9,mask:1<<18},{id:15,mask:0}]);
+    activity.receive(upper,21931000,20000);
+    assert.deepEqual(channels().slice(-1),[[9,2944]]);
+    assert.equal(channels().some(([id])=>id===4),false);
+    assert.deepEqual(squitter(4,'3400000089000010190000').stations.at(-1),{id:17,mask:1});
+    activity.expire(600000);
+    assert.deepEqual(channels(),[[9,2944]]);
+    activity.expire(620000);
+    assert.deepEqual(channels(),[]);
+});
+
+test('Ältere Systemtabelle bestätigt nur den tatsächlich empfangenen Kanal der passenden Station',()=>{
+    const activity=new HfdlActivity();
+    const report=squitter(7,'2380010083680040080012');
+    activity.receive(report,21931000,0);
+    assert.equal(activity.reports.size,0);
+    activity.receive(report,8942000,0);
+    const active=hfdlRows.filter(r=>activity.label(r));
+    assert.deepEqual(active.map(r=>[r.hfdl,r.khz]),[[7,8942]]);
+    assert.match(activity.label(active[0]),/SPDU · Shannon · 00:00:00 UTC/);
+});
+
+test('HFDL auf gemeinsamer Frequenz markiert nur gemeldete Stationen in Liste und Skala',()=>{
+    const activity=new HfdlActivity();
+    const index=stationIndex(hfdlRows), plan=dialPlan('1','DE');
+    const data=JSON.parse(readFileSync(new URL('../public/radio-dial-de.json',import.meta.url)));
+    const bounds={min:21930000,max:21935000}, tuned=21931000;
+    const entries=()=>dialEntries({...bounds,hz:tuned,index,plan,data,country:'DE',hfdlActivity:activity,query:'HFDL'});
+    const target=()=>entries().find(e=>e.hz===tuned);
+    const station=hfdlRows.find(r=>r.khz===21931 && r.hfdl===4);
+    const element={dataset:{help:'Riverhead'},classList:{toggle(key,value){this[key]=value;}}};
+    assert.equal(target().choices.some(r=>r.target.hfdlActive),false);
+    activity.receive(squitter(4,'3450000082a10030780000'),tuned,0);
+    markHfdl(element,station,activity);
+    assert.equal(element.classList['hfdl-active'],true);
+    assert.match(element.dataset.help,/Aktiv gemeldet · SPDU · Riverhead/);
+    const choices=target().choices;
+    assert.equal(choices.length,2);
+    assert.deepEqual(choices.filter(r=>r.target.hfdlActive).map(r=>r.target.station.hfdl),[4]);
+    assert.equal(choices[0].target.dialName,station.station);
+    assert.match(choices[0].target.help,/SPDU/);
+    assert.doesNotMatch(choices[1].target.help,/SPDU/);
+    const labels=[];
+    const ctx=new Proxy({measureText:t=>({width:t.length*6}),fillText:t=>labels.push(t),
+        createLinearGradient:()=>({addColorStop(){}})},{get:(target,key)=>target[key]??(()=>{})});
+    paintDial(ctx,1200,220,bounds,plan,entries(),tuned);
+    assert.ok(labels.some(t=>t.includes('● HFDL · Riverhead')));
+    assert.ok(!labels.some(t=>t.includes('● HFDL · Muan')));
+    activity.expire(600001);
+    markHfdl(element,station,activity);
+    assert.equal(element.classList['hfdl-active'],false);
+    assert.equal(element.dataset.help,'Riverhead');
+    assert.equal(target().choices.some(r=>r.target.hfdlActive),false);
+});
+
+test('HFDL behält bekannte Flugwege beim Kanalwechsel, aber keine temporären Nummern',()=>{
+    const model=new HfdlAircraft();
+    const [item]=parseFrame(demoPacket());
+    model.receive(item,0);
+    model.receive({...item,call:null,ac:33},0);
+    assert.equal(model.rows.size,2);
+    model.changeChannel();
+    assert.equal(model.rows.size,1);
+    assert.equal(model.links.size,0);
+    model.receive({...item,call:'ABC333',lat:35},1000);
+    model.receive({...item,ac:55,gs:4,lat:49},2000);
+    const rows=model.snapshot(2000);
+    assert.equal(rows.length,2);
+    assert.deepEqual(rows[0].trail.map(p=>p.lat),[item.lat,49]);
+    assert.equal(rows[1].trail.length,1);
 });

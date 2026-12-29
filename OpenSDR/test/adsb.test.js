@@ -590,7 +590,9 @@ test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
         workers.push(worker);
         return worker;
     };
+    const reports=[];
     const panel=initAdsb({$,makeWorker,makeHfdlWorker:makeWorker,
+        onSquitter:(item,hz)=>reports.push([item.gs,hz]),
         home:()=>({lat:48,lon:7}),reveal:()=>{},openMap:r=>opened.push(r),
         updateMap:(rows,active)=>{layer=rows;receiving=active;},
         metadata:{lookup:()=>assert.fail('Kein externer Abruf für HFDL'),peek:()=>null}});
@@ -607,6 +609,7 @@ test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
     t.mock.timers.tick(500);
     assert.equal(layer.length,0);
     assert.match($('hfdl-log').firstElementChild.textContent,/Shannon.*SPDU/);
+    assert.deepEqual(reports,[[7,8942000]]);
     panel.receiveAudio(block,48000,1);
     assert.equal(worker.block.gap,true);
     const data=[{gs:7,ac:42,link:'DATA',kind:'Performance',down:true,call:'TST001',lat:49,lon:7,bitRate:600,quality:96}];
@@ -620,12 +623,39 @@ test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
     assert.equal(opened[0].lat,49);
     panel.sync({...state,hz:6532000});
     assert.ok(worker.closed);
-    worker.onmessage({data});
+    worker.onmessage({data:[{...data[0],lat:60},{gs:1,kind:'SPDU'}]});
     t.mock.timers.tick(500);
-    assert.deepEqual(layer,[]);
+    assert.deepEqual(reports,[[7,8942000]]);
+    assert.equal(layer[0].lat,49);
+    workers[1].onmessage({data:[{...data[0],gs:3,ac:5,lat:50}]});
+    t.mock.timers.tick(500);
+    assert.equal(layer.length,1);
+    assert.deepEqual(layer[0].trail.map(p=>p.lat),[49,50]);
     panel.sync({...state,hz:1090e6,mode:'ADS-B'});
+    assert.deepEqual(layer,[]);
     assert.equal($('hfdl-log').hidden,true);
     assert.ok(workers[1].closed);
     panel.sync({...state,playing:false});
     assert.equal(receiving,false);
+});
+
+test('HFDL zeichnet bereits beim ersten Punkt ein Flugzeug und dreht es nach gemeldetem Kurs oder Flugweg',()=>{
+    const view=mapView(720,360,{lat:0,lon:180},1);
+    const row={id:'HF1',hfdl:'HFDL',lat:0,lon:179,trail:[{lat:0,lon:179}]};
+    const lines=[],arcs=[],rotations=[];
+    const ctx=new Proxy({measureText:()=>({width:8}),lineTo:(x,y)=>lines.push([x,y]),
+        rotate:angle=>rotations.push(angle),arc:(...args)=>arcs.push(args)},
+        {get:(target,key)=>target[key]??(()=>{})});
+    const layer=mapAircraft({getContext:()=>ctx},{style:{}});
+    layer.draw(view,1,[row],true);
+    assert.equal(arcs.length,0);
+    assert.ok(lines.length>=16);
+    assert.equal(aircraftMarkers([row],view)[0].angle,null);
+    row.lon=-179;
+    row.trail.push({lat:0,lon:-179});
+    layer.draw(view,1,[row],true);
+    near(rotations.at(-1),Math.PI/2);
+    assert.equal(row.track,undefined);
+    row.track=180;
+    near(aircraftMarkers([row],view)[0].angle,Math.PI);
 });

@@ -77,7 +77,7 @@ export function compareFlights(a,b,key,direction) {
 
 // Nur gepruefte Telegramme verlassen den Worker. Sichtbare Daten und
 // Positionsalter auch dann aktualisieren, wenn keine Pakete mehr ankommen.
-export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker, reveal, home, updateMap, openMap, isDemo=()=>false, metadata=createAircraftLookup()}) {
+export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker, onSquitter, reveal, home, updateMap, openMap, isDemo=()=>false, metadata=createAircraftLookup()}) {
     const list=$('adsb-list'), status=$('adsb-status'), count=$('adsb-count');
     const station=$('adsb-channel'), jump=$('adsb-map');
     const elements=new Map(), meter=$('adsb-quality');
@@ -85,7 +85,7 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker
     let quality=new SymbolQuality();
     const closeDirectory=initDirectory($,sort,persist);
     const log=$('hfdl-log');
-    let model=new Aircraft(), hfdl=false, lastSignal, messages=0;
+    let model=new Aircraft(), hfdl=false, demoChannel=false, lastSignal, messages=0;
     function record(item,now,score) {
         lastSignal={at:now,percent:score,bitRate:item.bitRate};
         messages++;
@@ -167,12 +167,13 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker
             button.classList.toggle('has-position',row.lat!=null);
         }
     }
-    function stop() {
+    function stop(keepFlights=false) {
         clearInterval(timer);
         worker?.terminate();
         worker=null;
         pending=0; gap=false; lastGap=undefined;
-        model.rows.clear();
+        if (keepFlights) model.changeChannel();
+        else model.rows.clear();
         lastSignal=null;
         messages=0;
         quality=new SymbolQuality();
@@ -190,12 +191,13 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker
         sync(state,active=state.playing) {
             const hf=state.mode==='HFDL';
             const hz=active && (hf || state.mode==='ADS-B') ? state.hz : 0;
-            if (hz===frequency && hfdl===hf) return;
-            stop();
+            const demo=hf && isDemo();
+            if (hz===frequency && hfdl===hf && demoChannel===demo) return;
+            const keepFlights=Boolean(hz && worker && hf && hfdl && !demoChannel && !demo);
+            stop(keepFlights);
             hfdl=hf;
-            model=hf ? new HfdlAircraft() : new Aircraft();
-            lastSignal=null;
-            messages=0;
+            demoChannel=demo;
+            if (!keepFlights) model=hf ? new HfdlAircraft() : new Aircraft();
             if (log) {
                 log.hidden=!hf || !hz;
                 log.textContent='';
@@ -216,7 +218,10 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker
                     if (!data.length) return;
                     const now=Date.now(), center=home();
                     for (const {quality:score,...item} of data) {
-                        if (hf) record(item,now,score);
+                        if (hf) {
+                            if (!demo && item.kind==='SPDU') onSquitter?.(item,hz,now);
+                            record(item,now,score);
+                        }
                         else quality.add(score,now);
                         model.receive(item,now,center);
                     }

@@ -169,6 +169,16 @@ export function stationHelp(row, center = null, date = new Date()) {
     ].filter(Boolean).join('\n');
 }
 
+// Nur die sichtbaren HFDL-Markierungen aktualisieren. Die Zeile bleibt
+// dabei erhalten, samt Fokus, Scrollposition und laufender Mausbedienung.
+export function markHfdl(element,row,activity) {
+    if (!row.hfdl) return;
+    const label=activity.label(row);
+    element.dataset.hfdlHelp ??= element.dataset.help;
+    element.classList.toggle('hfdl-active',Boolean(label));
+    element.dataset.help=label ? element.dataset.hfdlHelp+'\n'+label : element.dataset.hfdlHelp;
+}
+
 export function stationCells(button, row, document = button.ownerDocument, center = null, date = new Date(), showMode = false) {
     const dx = row.band === 'dx';
     if (row.khz * 1000 > MAX_HZ) button.disabled = true;

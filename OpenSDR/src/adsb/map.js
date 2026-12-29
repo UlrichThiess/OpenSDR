@@ -1,9 +1,16 @@
+import { bearingDegrees } from '../locator.js';
 import { aircraftInfo } from './view.js';
 import { drawRoute } from '../muf-map.js';
 
+function flightDirection(row) {
+    if (Number.isFinite(row.track) || !row.hfdl || !(row.trail?.length>1)) return row.track;
+    // Nur das Symbol drehen. Die Tabelle zeigt ausschliesslich gemeldete Kurse.
+    return bearingDegrees(row.trail.at(-2),row.lat,row.lon);
+}
+
 // Die Weltkarte zeichnet alle Breitengrade gleich breit.
 // Die Ostkomponente des Kurses deshalb auf die Projektion umrechnen.
-export function aircraftMarkers(rows,view,selected,direction = row=>row.track) {
+export function aircraftMarkers(rows,view,selected,direction = flightDirection) {
     const points=[];
     for(const row of rows) {
         if (!Number.isFinite(row.lat) || !Number.isFinite(row.lon)) continue;
@@ -101,9 +108,10 @@ export function mapTraffic(canvas,tip,{info,label:labelFor,direction,onInspect,s
                 break;
             }
         }
-        // Unbekannter Kurs als Punkt, keine angenommene Nordrichtung.
+        // HFDL auch ohne Kurs als Flugzeug zeigen. Der Umriss kennzeichnet
+        // das neutrale Symbol vor dem zweiten unterschiedlichen Positionsbericht.
         for (let i=markers.length-1;i>=0;i--) {
-            const {x,y,angle,selected}=markers[i];
+            const {x,y,angle,selected,row}=markers[i];
             ctx.save();
             ctx.translate(x,y);
             ctx.strokeStyle='#06192f';
@@ -111,7 +119,7 @@ export function mapTraffic(canvas,tip,{info,label:labelFor,direction,onInspect,s
             ctx.lineJoin='round';
             ctx.fillStyle=selected ? '#fff' : aprs ? '#ffbf63' : ship ? '#87f5bc' : '#48efff';
             ctx.beginPath();
-            if (angle==null) ctx.arc(0,0,4.5,0,2*Math.PI);
+            if (angle==null && !row.hfdl) ctx.arc(0,0,4.5,0,2*Math.PI);
             else if (aprs) {
                 ctx.rotate(angle);
                 ctx.moveTo(0,-9);
@@ -128,7 +136,12 @@ export function mapTraffic(canvas,tip,{info,label:labelFor,direction,onInspect,s
                 ctx.lineTo(-5,-2);
                 ctx.closePath();
             } else {
-                ctx.rotate(angle);
+                if (angle==null) {
+                    ctx.strokeStyle=ctx.fillStyle;
+                    ctx.fillStyle='#06192f';
+                    ctx.lineWidth=2;
+                }
+                ctx.rotate(angle ?? Math.PI/4);
                 ctx.moveTo(0,-10);
                 for(const [x,y] of [[1.6,-7],[1.6,-2],[9,2],[9,4],[1.6,2],[1,6],[4,8],[4,9],[0,8],
                     [-4,9],[-4,8],[-1,6],[-1.6,2],[-9,4],[-9,2],[-1.6,-2],[-1.6,-7]]) ctx.lineTo(x,y);

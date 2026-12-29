@@ -121,6 +121,10 @@ Ohne angeschlossenen Empfänger zeigen **Einstellungen → Quelle → Testsignal
 
 Das Fenster **ADS-B / HFDL** zeigt Flugzeuge und ein Protokoll mit UTC, Bodenstation, Datenrate und Meldungstyp. **SPDU** ist eine Aussendung der Bodenstation. Der Qualitätsbalken zeigt den Anteil richtig empfangener Trainingsbits im letzten gültigen Rahmen und erlischt nach 35 Sekunden. Das Globussymbol öffnet die Weltkarte, ein Klick auf eine Zeile mit Position zentriert die Karte auf dem Flugzeug. Die Ebene **ADS-B / HFDL** zeigt nur empfangene Positionen. Einträge und Positionsdaten verfallen nach 30 Minuten ohne Aktualisierung.
 
+Ein **grüner Punkt** neben dem Sendernamen und ein grün hinterlegter Kanalrahmen auf der Radioskala kennzeichnen eine per SPDU gemeldete aktive Frequenz. Die SPDU kann zusätzlich zur sendenden Bodenstation zwei weitere Stationen nennen. Im Erklärungsfenster stehen die meldende Station und die Empfangszeit in UTC. Die Markierung gilt bis zur nächsten Meldung über die Station, höchstens zehn Minuten. Fehlende Markierungen bedeuten, dass keine aktuelle Bestätigung vorliegt. Eine Meldung über einen Kanal garantiert keinen Empfang am eigenen Standort. Bei abweichender Systemtabelle wird nur der direkt empfangene Kanal einer passenden Bodenstation markiert.
+
+Auf der Weltkarte steht der Flugzeugumriss für eine Position ohne bekannte Richtung. Sobald ein Kurs gemeldet wird oder zwei unterschiedliche Positionen vorliegen, zeigt das ausgefüllte Symbol die Flugrichtung. Ein gemeldeter Kurs hat Vorrang. Die Linie verbindet nur empfangene Positionen. Beim Wechsel zwischen HFDL-Kanälen bleiben Flüge mit bekannter Kennung erhalten. Die kurzzeitig vergebenen Stationsnummern werden dabei zurückgesetzt.
+
 Der Decoder verarbeitet jeweils einen USB-Kanal nach dem Audiofilter. Die WebAssembly-Portierung von dumphfdl und libacars arbeitet in einem eigenen Worker. Sie verarbeitet auch ADS-C-Basisberichte in ACARS-Nachrichten. Die Frequenzliste ist kein Live-Belegungsplan. Unter **Testsignal** erzeugt OpenSDR ein synthetisches I/Q-Signal mit dem Flug TST001.
 
 [Quellen und Bauanleitung des HFDL-Decoders](third_party/hfdl/README.md)

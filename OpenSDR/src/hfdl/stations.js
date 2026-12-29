@@ -1,6 +1,7 @@
 import { language, locale } from '../i18n.js';
 
 // ARINC System Table 52, dumphfdl/etc/systable.conf. USB dial frequencies in kHz.
+export const systemTableVersion = 52;
 export const groundStations = {
     1: {"name": "San Francisco", "country": "US", "lat": 38.384587, "lon": -121.759647, "channels": [21934, 17919, 13276, 11327, 10081, 8927, 6559, 5508]},
     2: {"name": "Molokai", "country": "US", "lat": 21.184428, "lon": -157.186846, "channels": [21937, 17919, 13324, 13312, 13276, 11348, 11312, 10027, 8936, 8912, 6565, 5514]},

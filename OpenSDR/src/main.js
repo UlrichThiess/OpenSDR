@@ -1,3 +1,4 @@
+import { HfdlActivity } from './hfdl/activity.js';
 import HfdlWorker from './hfdl/worker.js?worker&inline';
 import { hfdlFrequencies, hfdlRows, withHfdl } from './hfdl/stations.js';
 import { initAprs } from './aprs/view.js';
@@ -12,7 +13,7 @@ import SignalWorker from './signal-worker.js?worker&inline';
 import { initBandMuf } from './muf-ui.js';
 import { wireBandPicker } from './band-picker.js';
 import { createStationList, favoriteStationName } from './station-list.js';
-import { sortStations, stationCells, stationBandName, stationBandHelp, stationCount } from './station-view.js';
+import { sortStations, markHfdl, stationCells, stationBandName, stationBandHelp, stationCount } from './station-view.js';
 import { initKiwiControls } from './kiwi-controls.js';
 import { renderKiwiThroughput } from './kiwi-throughput.js';
 import { DialPan, initRc28 } from './rc28-controls.js';
@@ -1333,6 +1334,7 @@ function stationElement(row, showMode = false) {
     button.type = 'button';
     button.className = 'station-row';
     const element = stationCells(button, row, document, locatorCenter($('band-locator').value), stationLanguageTime, showMode);
+    if (row.hfdl) markHfdl(element,row,hfdlActivity);
     button.addEventListener('click', async () => {
         if (receiverSource() === 'usb' && (!row.local || row.hfdl) && row.khz < 29000 && $('direct-sampling').value === 'off') {
             showMessage(t('Unter 29 MHz kann am HF-Eingang des Sticks Direct Sampling (Q/I) erforderlich sein.'), state.playing);
@@ -2684,7 +2686,19 @@ const ais = initAis({ $, sort:preferences.adsbSort, persist:persistPreferences,
     makeWorker: () => new AisWorker(), reveal: () => layout.showPanel('ais',true),
     home: () => locatorCenter($('band-locator').value),
     updateMap: (rows,receiving) => bandMuf?.updateShips(rows,receiving), openMap: row => bandMuf?.openShips(row) });
-const adsb = initAdsb({ $, sort:preferences.adsbSort, persist:persistPreferences, isDemo: () => receiverSource() === 'demo', makeHfdlWorker: () => new HfdlWorker(), makeWorker: () => new AdsbWorker(), reveal: () => layout.showPanel('adsb',true),
+const hfdlActivity = new HfdlActivity();
+let displayedActivity = 0;
+function refreshHfdl() {
+    if (displayedActivity === hfdlActivity.revision) return;
+    displayedActivity = hfdlActivity.revision;
+    stationList.forVisible((element,row) => markHfdl(element,row,hfdlActivity));
+    radioDial?.refresh();
+}
+
+const adsb = initAdsb({ $, onSquitter: (item,hz,now) => {
+        hfdlActivity.receive(item,hz,now);
+        refreshHfdl();
+    }, sort:preferences.adsbSort, persist:persistPreferences, isDemo: () => receiverSource() === 'demo', makeHfdlWorker: () => new HfdlWorker(), makeWorker: () => new AdsbWorker(), reveal: () => layout.showPanel('adsb',true),
     home: () => locatorCenter($('band-locator').value),
     updateMap: (rows,receiving) => bandMuf?.updateAircraft(rows,receiving), openMap: row => bandMuf?.openAircraft(row) });
 const navtex = initNavtex({ $, onCopy:onDecoderCopy, reveal: () => layout.showPanel('navtex',true) });
@@ -2768,7 +2782,7 @@ const explanations = initReceiverHelp(document.querySelector('.controls-card'), 
 $('help-enabled').addEventListener('change', () => explanations.setEnabled($('help-enabled').checked));
 radioDial = initRadioDial({
     canvas: $('radio-dial'), waterfall: $('waterfall'), toggle: $('radio-dial-enabled'), search: $('station-search'),
-    read: () => ({ ...radioData(), hz: state.pan?.hz ?? state.hz, bounds: plotBounds(), center: locatorCenter($('band-locator').value),
+    read: () => ({ ...radioData(), hfdlActivity, hz: state.pan?.hz ?? state.hz, bounds: plotBounds(), center: locatorCenter($('band-locator').value),
         currentOnly: $('station-now').checked, now: $('station-now').checked ? selectedDate() : new Date() })
 });
 const rfCursors = ['spectrum', 'waterfall'].map(id => initPlotCursor($(id), { rf: true, waterfall: id === 'waterfall', onLeave: () => {
@@ -2875,6 +2889,8 @@ const updateClock = () => {
     refreshDx();
     const now = new Date();
     wfax.clock(now);
+    hfdlActivity.expire(now.getTime());
+    refreshHfdl();
     const scheduleChanged = syncStationClock(now) && $('station-now').checked;
     if (state.rtlRate) {
         const time = performance.now(), elapsed = time - state.rtlRate.since;

@@ -84,7 +84,14 @@ export function parseFrame(buf,decodeAcars=()=>null) {
     const gs=buf[1]&127;
     if (!(buf[0]&1)) {
         if (buf.length<66 || !validFcs(buf.subarray(0,66))) return [];
-        return [{gs,kind:'SPDU',version:buf[53]|(buf[54]&15)<<8}];
+        // Drei 20-Bit-Masken in Tabellenreihenfolge. Die zweite und dritte
+        // Bodenstation teilen sich Byte 60 (ICAO HFDL, dumphfdl/spdu.c).
+        const stations=[
+            {id:gs,mask:buf[54]>>4 | buf[55]<<4 | buf[56]<<12},
+            {id:buf[57]&127,mask:buf[58] | buf[59]<<8 | (buf[60]&15)<<16},
+            {id:buf[60]>>4 | (buf[61]&7)<<4,mask:buf[61]>>4 | buf[62]<<4 | buf[63]<<12}
+        ].filter(station=>station.id);
+        return [{gs,kind:'SPDU',version:buf[53]|(buf[54]&15)<<8,stations}];
     }
     const down=Boolean(buf[0]&2), blocks=[];
     let cursor=down ? 6 : 2;

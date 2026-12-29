@@ -57,7 +57,7 @@ function captions(entry) {
         if (names.has(choice.name)) continue;
         names.add(choice.name);
         const name = parts.length && /^K\d\d · /.test(choice.name) ? choice.name.slice(6) : choice.name;
-        parts.push({ name, target: choice.target });
+        parts.push({ name: choice.target?.hfdlActive ? '● '+name : name, target: choice.target });
     }
     return parts;
 }
@@ -532,8 +532,9 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
         const { left, right, x, dir, end, active, text, target } = label;
         const frameTop = bottom - label.frameOffset - frameHeight - 2;
         const highlight = !active && hovered === label.hz;
-        const color = active ? tunedColor : highlight ? '#4ed9c9' : gold;
-        drawFrame(ctx, left, right, frameTop, color);
+        const reported = label.parts.some(part => part.target?.hfdlActive);
+        const color = active ? tunedColor : highlight ? '#4ed9c9' : reported ? '#87f79c' : gold;
+        drawFrame(ctx, left, right, frameTop, color, reported ? '#21492e' : null);
         hits.push({ left, right, hover: active ? null : label.hz, top: frameTop, bottom: frameTop + frameHeight, text: label.help || targetInfo(label.details, target), target });
         if (!text) continue;
         const lineY = label.lineY = frameTop - 12 - label.level * label.lineHeight;
@@ -559,6 +560,10 @@ export function paintDial(ctx, width, height, bounds, plan, entries, tuned, font
             ctx.fillText(text, x1, lineY);
             let start = x1, prefix = '';
             for (let i = 0; i < parts.length && start < x2; i++) {
+                if (parts[i].target?.hfdlActive && parts[i].name.startsWith('●') && text.startsWith(prefix+'●')) {
+                    ctx.fillStyle = '#87f79c';
+                    ctx.fillText('●', start, lineY);
+                }
                 prefix += parts[i].name + ', ';
                 const stop = i === parts.length - 1 || !text.startsWith(prefix) ? x2 : x1 + measure(prefix);
                 hits.push({ left: start, right: stop, hover: active ? null : item.hz, top: lineY - 7, bottom: lineY + 7, text: parts[i].target.help || item.help || targetInfo(details, parts[i].target), target: parts[i].target });
@@ -653,7 +658,7 @@ export function initRadioDial({ canvas, waterfall, toggle, search, read, load = 
         const key = [bounds.min, bounds.max, hz, width, height, plotHeight, ratio, profile, state.range?.lat, state.range?.lon, state.range?.km,
             state.center?.lat, state.center?.lon, state.currentOnly !== false, Math.floor(now.getTime() / 60000),
             ibpFrequencies.some(f => bounds.min <= f && f <= bounds.max) ? ibpSlot(now) : '',
-            demo, live?.name, live?.mode, live?.width, search.value, JSON.stringify(favorites)].join('/');
+            state.hfdlActivity?.revision, demo, live?.name, live?.mode, live?.width, search.value, JSON.stringify(favorites)].join('/');
         let changed = signature !== key || source !== stations;
         if (!changed && spots !== state.spots) {
             // Der gemeinsame Feed liefert auch beim Ablauf eines einzigen Spots

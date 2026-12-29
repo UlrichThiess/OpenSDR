@@ -287,7 +287,7 @@ function crowdedChannel(index, first, center, country) {
     return visible;
 }
 
-export function dialEntries({ min, max, hz: tuned, country, areas = [country], coverage = areas, range = null, plan, index = [], spots = [], data, query = '', now = new Date(),
+export function dialEntries({ min, max, hz: tuned, country, areas = [country], coverage = areas, range = null, plan, index = [], spots = [], data, hfdlActivity, query = '', now = new Date(),
     currentOnly = true, center = null, favorites = [], live = '', demo = false, dab = [], worldAir = false, directory = false }) {
     const groups = new Map(), matches = query.trim() ? stationMatcher(query) : null;
     const fmRows = new Map(), groupIndex = new Map();
@@ -312,7 +312,9 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
             local: station?.local ?? !station, khz: tuneHz / 1000 })) return;
         // Gleichwellen behalten ihren eigenen Namen, Modus und ggf. DAB-Dienst.
         const group = groups.get(hz) || [];
-        const target = { hz: tuneHz, mode, service, station, dialName: name, width, ...(favorite?.rttySettings && {rttySettings:favorite.rttySettings}),
+        const report = station?.hfdl && hfdlActivity?.label(station);
+        if (report) rank = 6;
+        const target = { hz: tuneHz, mode, service, station, dialName: name, width, ...(report && {hfdlActive:true}), ...(favorite?.rttySettings && {rttySettings:favorite.rttySettings}),
             ...(favorite?.hardwareBandwidth != null && {hardwareBandwidth:favorite.hardwareBandwidth}),
             ...(favorite?.rxBandwidth && {rxBandwidth:favorite.rxBandwidth}) };
         // Listenfavoriten erst in mergeStations mit den Sendern aller Quellen
@@ -333,7 +335,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         if (!directory && (station || sites || mode === 'DAB' || mode === 'DVB') && rank !== 7) {
             const row = station && !sites?.length ? station :
                 { local:true, station:name, mode, khz:tuneHz / 1000, country:origin, sites };
-            const text = stationHelp(row, center, now);
+            const text = stationHelp(row, center, now) + (report ? '\n'+report : '');
             const prior = item.target.help;
             if (!prior) item.target.help = text;
             else if (!prior.split('\n\n').includes(text)) item.target.help += '\n\n' + text;

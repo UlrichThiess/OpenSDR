@@ -212,6 +212,9 @@ export function createStationList(scroll, header, list, makeRow) {
     resize.observe(header);
     return {
         anchor,
+        forVisible(visit) {
+            for (let i=first;i<end;i++) visit(list.children[i-first],rows[i]);
+        },
         rowFor(element) {
             const offset = Array.prototype.indexOf.call(list.children, element);
             return offset < 0 ? undefined : rows[first + offset];

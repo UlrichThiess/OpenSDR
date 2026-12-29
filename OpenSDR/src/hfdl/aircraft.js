@@ -17,11 +17,19 @@ export function logLine(item,now) {
 export class HfdlAircraft {
     rows=new Map();
     links=new Map();
+    changeChannel() {
+        this.links.clear();
+        // Ohne dauerhafte Kennung laesst sich die Spur nicht fortsetzen.
+        for (const [id,row] of this.rows) {
+            if (!(row.icao || row.registration || row.call)) this.rows.delete(id);
+        }
+    }
     receive(item,now) {
         const {gs,ac,link,call,registration,icao}=item;
         if (!link || !(icao || call || registration || item.lat!=null)) return;
         const key=gs+':'+ac;
         const scoped=ac>0 && ac<255 && !['LOGON','RESUME','DENIED','LOGOFF'].includes(link);
+        if (!scoped && !icao && !registration && !call) return;
         const previous=scoped && this.links.get(key);
         let row=previous && this.rows.get(previous);
         // Bei einer Neuzuteilung darf der Flugweg des vorigen Flugzeugs
@@ -53,7 +61,11 @@ export class HfdlAircraft {
         for (const field of fields) if (item[field]!=null && item[field]!=='') row[field]=item[field];
         if (item.lat!=null) {
             const {lat,lon}=item;
-            if (lat!==row.lat || lon!==row.lon) row.trail.push({lat,lon,at:now});
+            if (lat!==row.lat || lon!==row.lon) {
+                row.trail.push({lat,lon,at:now});
+                // Ein frueher empfangener Kurs gilt nicht fuer eine neue Position.
+                if (item.track==null) delete row.track;
+            }
             if (row.trail.length>128) row.trail.shift();
             Object.assign(row,{lat,lon,fix:now});
         }
