@@ -4,7 +4,7 @@ import { drawRoute } from '../muf-map.js';
 
 function flightDirection(row) {
     if (Number.isFinite(row.track) || !row.hfdl || !(row.trail?.length>1)) return row.track;
-    // Nur das Symbol drehen. Die Tabelle zeigt ausschliesslich gemeldete Kurse.
+    // Auch ohne brauchbare Zeitangaben kann das Symbol der Spur folgen.
     return bearingDegrees(row.trail.at(-2),row.lat,row.lon);
 }
 

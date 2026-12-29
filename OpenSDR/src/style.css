@@ -632,6 +632,7 @@ main { padding: 6px 0; min-width: 0; }
 #adsb-directory:not([hidden]) ~ #hfdl-log { display: none; }
 .adsb-table { min-height: 0; overflow: auto; scrollbar-width: thin; }
 .adsb-row { display: grid; grid-template-columns: minmax(62px,1fr) 55px 28px 33px 30px; gap: 3px; min-width: 230px; width: 100%; padding: 6px 5px; font-size: 11px; line-height: 1.4; text-align: right; }
+#adsb-table:has(+ #hfdl-log:not([hidden])) .adsb-row { grid-template-columns: minmax(62px,1fr) 55px 35px 37px 38px; min-width: 249px; }
 #aprs-list { min-height: 0; overflow: auto; font-size: 12px; }
 #aprs-list > * { display: grid; width: 100%; gap: 7px; grid-template-columns: 8ch 10ch minmax(0,1fr); align-items: center;
     background: transparent; padding: 6px 8px; border: 0; border-top: 1px solid #253a4a; color: inherit; text-align: left; font: inherit; }

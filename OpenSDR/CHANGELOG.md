@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.8.0.6 – HFDL-Flugdaten · 29. Dezember 2026
+
+- Flugzeugliste, Weltkarte und Meldungsprotokoll zeigen die übermittelten Flugdaten. Auch die Höhe aus ACARS-Reiseflugberichten wird ausgewertet.
+- Fehlen Geschwindigkeit oder Kurs, nutzt OpenSDR zwei passende Positionsmeldungen und deren Bordzeiten. Berechnete Werte sind mit **≈** gekennzeichnet.
+- Das HFDL-Testsignal sendet ADS-C-Berichte mit Höhe, Geschwindigkeit und Kurs.
+
 ## 2.8.0.5 – Aktive HFDL-Kanäle und Flugwege · 29. Dezember 2026
 
 - Ein grüner Punkt in der Senderliste und auf der Radioskala kennzeichnet per SPDU gemeldete Frequenzen je Bodenstation. Das Erklärungsfenster nennt Quelle und UTC-Empfangszeit.

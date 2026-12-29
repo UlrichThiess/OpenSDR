@@ -26,6 +26,12 @@ function aircraftMessage(item,msg) {
     item.registration=identifier(msg.reg);
     item.call=identifier(msg.flight);
     item.message=(msg.msg_text || '').replace(/[\x00-\x20]+/g,' ').trim().slice(0,1000);
+    // Nur das beschriftete Istfeld dieses Reiseflugberichts auswerten.
+    // Mach ist keine Geschwindigkeit ueber Grund.
+    if (item.down && msg.label==='H1' && /^STABLE CRUISE REPORT /.test(item.message)) {
+        const match=item.message.match(/\bALT: *(\d{4,5}) MACH:/);
+        if (match && Number(match[1])<=65000) item.altitude=Number(match[1]);
+    }
     const arinc=msg.arinc622;
     if (!arinc?.crc_ok) return true;
     if (arinc.cpdlc) item.kind='CPDLC';
@@ -37,12 +43,13 @@ function aircraftMessage(item,msg) {
             tag.vspd_chg_event || tag.alt_range_event || tag.wpt_change_event;
         if (fix) {
             position(item,fix.lat,fix.lon);
-            item.altitude=fix.alt;
+            if (Number.isFinite(fix.alt)) item.altitude=fix.alt;
+            if (Number.isFinite(fix.ts_sec) && fix.ts_sec>=0 && fix.ts_sec<3600) item.hourSeconds=fix.ts_sec;
         }
         const vector=tag.earth_ref_data;
         if (vector) {
-            item.speed=vector.gnd_spd_kts;
-            if (vector.true_trk_valid) item.track=(vector.true_trk_deg+360)%360;
+            if (Number.isFinite(vector.gnd_spd_kts)) item.speed=vector.gnd_spd_kts;
+            if (vector.true_trk_valid && Number.isFinite(vector.true_trk_deg)) item.track=(vector.true_trk_deg+360)%360;
         }
         if (tag.flight_id?.flight_id) item.call=identifier(tag.flight_id.flight_id);
         if (tag.airframe_id?.icao_id) item.icao=icao(tag.airframe_id.icao_id);
@@ -72,6 +79,8 @@ function link(bytes,gs,ac,down,decodeAcars) {
         item.kind=p[1]===0xd1 ? 'Performance' : 'Frequency';
         const call=identifier(String.fromCharCode(...p.slice(2,8).map(x=>x&127)));
         if (/^[A-Z0-9-]+$/.test(call)) item.call=call;
+        const utc=2*(p[13]|p[14]<<8);
+        if (utc<86400) item.utcSeconds=utc;
         position(item,coordinate(p[8]|p[9]<<8|(p[10]&15)<<16),coordinate(p[10]>>4|p[11]<<4|p[12]<<12));
     } else {
         item.kind=({208:'System Table',210:'System Table Request',222:'Echo'})[p[1]] || kind;

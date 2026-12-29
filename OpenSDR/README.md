@@ -123,9 +123,13 @@ Das Fenster **ADS-B / HFDL** zeigt Flugzeuge und ein Protokoll mit UTC, Bodensta
 
 Ein **grüner Punkt** neben dem Sendernamen und ein grün hinterlegter Kanalrahmen auf der Radioskala kennzeichnen eine per SPDU gemeldete aktive Frequenz. Die SPDU kann zusätzlich zur sendenden Bodenstation zwei weitere Stationen nennen. Im Erklärungsfenster stehen die meldende Station und die Empfangszeit in UTC. Die Markierung gilt bis zur nächsten Meldung über die Station, höchstens zehn Minuten. Fehlende Markierungen bedeuten, dass keine aktuelle Bestätigung vorliegt. Eine Meldung über einen Kanal garantiert keinen Empfang am eigenen Standort. Bei abweichender Systemtabelle wird nur der direkt empfangene Kanal einer passenden Bodenstation markiert.
 
+**Höhe, Geschwindigkeit und Kurs** stehen in der Flugzeugliste, im Erklärungsfenster der Weltkarte und bei der jeweiligen Meldung im Protokoll. OpenSDR liest die Höhe aus ADS-C-Basisberichten und dem Feld **ALT** im ACARS-Reiseflugbericht **STABLE CRUISE REPORT**. Die Höhe bleibt bis zu 30 Minuten sichtbar. Ein Strich bedeutet, dass kein aktueller Wert vorliegt.
+
+Geschwindigkeit über Grund und Kurs stammen vorrangig aus der ADS-C-Gruppe **Earth Reference**. Fehlen diese Angaben, berechnet OpenSDR aus zwei unterschiedlichen Positionen desselben Flugzeugs und den mitgesendeten Uhrzeiten die mittlere Geschwindigkeit und die Richtung zwischen den Punkten. **≈** kennzeichnet berechnete Werte. Bei fehlenden Zeitangaben oder unplausiblen Sprüngen bleiben die betreffenden Spalten leer.
+
 Auf der Weltkarte steht der Flugzeugumriss für eine Position ohne bekannte Richtung. Sobald ein Kurs gemeldet wird oder zwei unterschiedliche Positionen vorliegen, zeigt das ausgefüllte Symbol die Flugrichtung. Ein gemeldeter Kurs hat Vorrang. Die Linie verbindet nur empfangene Positionen. Beim Wechsel zwischen HFDL-Kanälen bleiben Flüge mit bekannter Kennung erhalten. Die kurzzeitig vergebenen Stationsnummern werden dabei zurückgesetzt.
 
-Der Decoder verarbeitet jeweils einen USB-Kanal nach dem Audiofilter. Die WebAssembly-Portierung von dumphfdl und libacars arbeitet in einem eigenen Worker. Sie verarbeitet auch ADS-C-Basisberichte in ACARS-Nachrichten. Die Frequenzliste ist kein Live-Belegungsplan. Unter **Testsignal** erzeugt OpenSDR ein synthetisches I/Q-Signal mit dem Flug TST001.
+Der Decoder verarbeitet jeweils einen USB-Kanal nach dem Audiofilter. Die WebAssembly-Portierung von dumphfdl und libacars arbeitet in einem eigenen Worker. Sie verarbeitet auch ADS-C-Basisberichte in ACARS-Nachrichten. Die Frequenzliste ist kein Live-Belegungsplan. Unter **Testsignal** erzeugt OpenSDR ein synthetisches I/Q-Signal mit ADS-C-Berichten des Flugs TST001 (35.000 ft, 480 kn, 90°).
 
 [Quellen und Bauanleitung des HFDL-Decoders](third_party/hfdl/README.md)
 

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { HfdlDecoder } from '../src/hfdl/decoder.js';
 import { parseFrame } from '../src/hfdl/packet.js';
-import { HfdlAircraft } from '../src/hfdl/aircraft.js';
+import { HfdlAircraft, logLine } from '../src/hfdl/aircraft.js';
 import { HfdlDemo, demoPacket, withFcs } from '../src/hfdl/demo.js';
 import { groundStations, hfdlRows, hfdlFrequencies, withHfdl } from '../src/hfdl/stations.js';
 import { AnalogCore } from '../src/analog-core.js';
@@ -58,6 +58,8 @@ test('HFDL-Testsignal durch I/Q, USB, Audiofilter, WASM und Paketprüfung',()=>{
     assert.equal(result.length,1);
     const [item]=result;
     assert.equal(item.bitRate,600);
+    assert.deepEqual([item.kind,item.altitude,item.speed,item.track,item.hourSeconds],['ADS-C',35000,480,90,0]);
+    assert.match(logLine(item,0),/35000 ft · 480 kn · 90°/);
     assert.equal(item.call,'TST001');
     assert.equal(item.gs,7);
     assert.ok(item.quality>95);
@@ -102,8 +104,8 @@ test('CRC für MPDU, LPDU und SPDU getrennt, mehrere Empfänger pro Uplink',()=>
 
 test('libacars liest synthetischen ADS-C-Basisbericht und prüft beide inneren Prüfsummen',()=>{
     const decoder=new HfdlDecoder(12000);
-    function report(body,flip=0) {
-        const msg=new TextEncoder().encode('2.D-TEST!B61\x02001ATST001'+body+'\x03');
+    function report(body,flip=0,label='B6') {
+        const msg=new TextEncoder().encode('2.D-TEST!'+label+'1\x02001ATST001'+body+'\x03');
         let crc=0;
         for (const b of msg) {
             crc^=b;
@@ -118,6 +120,74 @@ test('libacars liest synthetischen ADS-C-Basisbericht und prüft beide inneren P
     assert.deepEqual([r.kind,r.call,r.registration,r.lat,r.lon,r.altitude],['ADS-C','TST001','D-TEST',45,11.25,35000]);
     assert.equal(report(body.slice(0,-1)+'3')[0]?.lat,undefined);
     assert.deepEqual(report(body,1),[]);
+    assert.equal(r.hourSeconds,0);
+    const cruise='STABLE CRUISE REPORT AID:000000 TAT: -88 SAT: -385 ALT: 34004 MACH:0795';
+    const [h1]=report(cruise,0,'H1');
+    assert.equal(h1.altitude,34004);
+    assert.equal(h1.speed,undefined);
+    assert.equal(report(cruise.slice(7),0,'H1')[0].altitude,undefined);
+    assert.equal(report(cruise)[0].altitude,undefined);
+    assert.deepEqual(report(cruise,1,'H1'),[]);
+});
+
+test('HFDL berechnet über Mitternacht aus der Bordzeit, übermittelte Werte haben Vorrang',()=>{
+    const [a]=parseFrame(demoPacket(0,179.5,86100));
+    const frequency=demoPacket(0,-179.5,300).slice(9,25);
+    frequency[2]=0xd5;
+    const packet=withFcs(frequency);
+    const [b]=parseFrame(Uint8Array.from([...withFcs([7,0x87,42,0,3,0,packet.length-1]),...packet]));
+    assert.deepEqual([a.kind,a.utcSeconds,b.kind,b.utcSeconds],['Performance',86100,'Frequency',300]);
+    const model=new HfdlAircraft();
+    model.receive(a,0);
+    model.changeChannel();
+    const update=model.receive({...b,gs:2,ac:5},100);
+    const [row]=model.snapshot(100);
+    assert.equal(Math.round(row.speed),360);
+    assert.equal(row.track,90);
+    assert.ok(row.estimatedSpeed && row.estimatedTrack);
+    assert.equal(row.altitude,undefined);
+    assert.match(logLine(update,100),/≈360 kn · ≈90°/);
+    assert.equal(b.track,undefined);
+    model.receive({...b,utcSeconds:200,lat:12,altitude:30000},101);
+    assert.equal(row.lat,0);
+    assert.equal(row.altitude,undefined);
+    assert.equal(row.trail.length,2);
+    model.receive({...b,lon:-178.5,utcSeconds:900,altitude:34000,speed:451,track:88},102);
+    assert.deepEqual([row.altitude,row.speed,row.track],[34000,451,88]);
+    assert.ok(!row.estimatedTrack && !row.estimatedSpeed);
+    model.receive({...b,lon:-177.5,utcSeconds:1500,track:89},103);
+    assert.equal(row.track,89);
+    assert.ok(row.estimatedSpeed && !row.estimatedTrack);
+    assert.equal(row.altitude,34000);
+    model.receive({...b,lat:undefined,lon:undefined},100000);
+    model.snapshot(1800103);
+    assert.equal(row.altitude,undefined);
+    model.snapshot(1800104);
+    assert.deepEqual([row.speed,row.track,row.lat],[undefined,undefined,undefined]);
+});
+
+test('Gemischte ADS-C- und HFDL-Berichte über den Stundenwechsel, Duplikate und fehlende Zeit',()=>{
+    const model=new HfdlAircraft();
+    const [a]=parseFrame(demoPacket(48,7,7200));
+    const [bad]=parseFrame(demoPacket(48,7,99998));
+    assert.equal(bad.utcSeconds,undefined);
+    model.receive({...a,utcSeconds:undefined,hourSeconds:3300,altitude:28000},1);
+    const [row]=model.snapshot(1);
+    assert.equal(row.speed,undefined);
+    model.receive({...a,lat:a.lat+.5},2);
+    assert.equal(Math.round(row.speed),360);
+    assert.equal(row.track,0);
+    model.receive({...a,lat:a.lat+.5},3);
+    assert.equal(row.trail.length,2);
+    assert.equal(row.track,0);
+    model.receive({...a,lat:a.lat+.5,utcSeconds:7210},4);
+    assert.equal(row.speed,undefined);
+    model.receive({...a,utcSeconds:7212},5);
+    assert.equal(row.speed,undefined);
+    assert.equal(row.track,undefined);
+    model.receive({...bad,lat:a.lat+.1},6);
+    assert.equal(row.speed,undefined);
+    assert.equal(row.altitude,28000);
 });
 
 test('Temporäre IDs gelten pro Bodenstation, Positionsverlauf enthält nur empfangene Punkte',()=>{

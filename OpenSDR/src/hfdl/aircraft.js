@@ -1,14 +1,58 @@
+import { bearingDegrees, distanceKm } from '../locator.js';
 import { stationName as groundName } from './stations.js';
 
 const lifetime=30*60*1000;
-const fields=['call','registration','icao','altitude','speed','track'];
+const fields=['call','registration','icao'];
+
+// D1/D5 zaehlen ab Mitternacht, ADS-C ab Stundenbeginn. Fuer gemischte
+// Paare genuegen die Sekunden der Stunde, da ein Fix nur 30 min gilt.
+function elapsed(row,item) {
+    const day=row.utcSeconds!=null && item.utcSeconds!=null;
+    const period=day ? 86400 : 3600;
+    const from=row.utcSeconds ?? row.hourSeconds, to=item.utcSeconds ?? item.hourSeconds;
+    if (from==null || to==null) return;
+    const delta=to%period-from%period;
+    return delta < -period/2 ? delta+period : delta > period/2 ? delta-period : delta;
+}
+
+function updatePosition(row,item,now) {
+    const {lat,lon,utcSeconds,hourSeconds}=item;
+    const fresh=now-row.fix<=lifetime;
+    const seconds=fresh ? elapsed(row,item) : undefined;
+    if (seconds<0) return;
+    const moved=lat!==row.lat || lon!==row.lon;
+    if (!fresh) row.trail=[];
+    if (moved || !fresh || seconds>0) {
+        delete row.speed;
+        delete row.track;
+        delete row.estimatedSpeed;
+        delete row.estimatedTrack;
+        if (fresh && moved && seconds>=2 && seconds<=lifetime/1000) {
+            const km=distanceKm(row,lat,lon);
+            const knots=km*3600/(seconds*1.852);
+            // Positionsrundung und unplausible Spruenge auslassen.
+            if (km>=.1 && knots<=1200) {
+                if (item.speed==null) item={...item,speed:knots,estimatedSpeed:true};
+                if (item.track==null) item={...item,track:bearingDegrees(row,lat,lon),estimatedTrack:true};
+            }
+        }
+        if (moved || !fresh) row.trail.push({lat,lon,at:now});
+        if (row.trail.length>128) row.trail.shift();
+    }
+    Object.assign(row,{lat,lon,fix:now,utcSeconds,hourSeconds});
+    return item;
+}
+
 export function logLine(item,now) {
     const station=groundName(item.gs);
     const header=[new Date(now).toISOString().slice(11,19)+' UTC',station,item.bitRate+' bit/s'];
     const aircraft=item.call || item.registration || item.icao || (item.ac!=null ? 'AC '+item.ac : '');
     if (aircraft) header.push((item.down ? '← ' : '→ ')+aircraft);
     const fix=item.lat==null ? '' : item.lat.toFixed(4)+'°, '+item.lon.toFixed(4)+'°';
-    return [...header,item.kind,item.version!=null ? 'v'+item.version : '',fix,item.message].filter(Boolean).join(' · ');
+    const altitude=item.altitude!=null ? Math.round(item.altitude)+' ft' : '';
+    const speed=item.speed!=null ? (item.estimatedSpeed?'≈':'')+Math.round(item.speed)+' kn' : '';
+    const track=item.track!=null ? (item.estimatedTrack?'≈':'')+Math.round(item.track)%360+'°' : '';
+    return [...header,item.kind,item.version!=null ? 'v'+item.version : '',fix,altitude,speed,track,item.message].filter(Boolean).join(' · ');
 }
 
 // Eine AC-ID ist nur auf diesem Kanal bei dieser Bodenstation gueltig.
@@ -59,20 +103,15 @@ export class HfdlAircraft {
             for (const [k,v] of this.links) if (v===row.id && k.startsWith(gs+':')) this.links.delete(k);
         }
         for (const field of fields) if (item[field]!=null && item[field]!=='') row[field]=item[field];
-        if (item.lat!=null) {
-            const {lat,lon}=item;
-            if (lat!==row.lat || lon!==row.lon) {
-                row.trail.push({lat,lon,at:now});
-                // Ein frueher empfangener Kurs gilt nicht fuer eine neue Position.
-                if (item.track==null) delete row.track;
-            }
-            if (row.trail.length>128) row.trail.shift();
-            Object.assign(row,{lat,lon,fix:now});
-        }
+        const report=item.lat!=null ? updatePosition(row,item,now) : item;
+        if (report?.altitude!=null) Object.assign(row,{altitude:report.altitude,altitudeAt:now});
+        if (report?.speed!=null) Object.assign(row,{speed:report.speed,speedAt:now,estimatedSpeed:report.estimatedSpeed});
+        if (report?.track!=null) Object.assign(row,{track:report.track,trackAt:now,estimatedTrack:report.estimatedTrack});
         row.last=now;
         row.count++;
         row.hfdl=['HFDL',groundName(gs),item.bitRate+' bit/s',item.kind].join(' · ');
         if (item.message) row.message=item.message;
+        return report;
     }
     remove(id) {
         this.rows.delete(id);
@@ -81,7 +120,11 @@ export class HfdlAircraft {
     snapshot(now) {
         for (const [id,row] of this.rows) {
             if (now-row.last>lifetime) this.remove(id);
+            if (now-row.altitudeAt>lifetime) delete row.altitude;
+            if (now-row.speedAt>lifetime) { delete row.speed; delete row.estimatedSpeed; }
+            if (now-row.trackAt>lifetime) { delete row.track; delete row.estimatedTrack; }
             if (now-row.fix>lifetime) {
+                delete row.fix;
                 delete row.lat;
                 delete row.lon;
                 delete row.distance;

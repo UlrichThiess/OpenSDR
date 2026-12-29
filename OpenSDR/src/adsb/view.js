@@ -24,6 +24,8 @@ const labels={
     ],
     messages:['Meldungen','Messages','Messages','Messaggi','Mensajes','Berichten','Komunikaty','Mensagens'],
     waiting:['Warte auf Flugzeuge…','Waiting for aircraft…','En attente d’avions…','In attesa di aerei…','Esperando aeronaves…','Wachten op vliegtuigen…','Oczekiwanie na samoloty…','A aguardar aeronaves…'],
+    estimate:['≈ Aus zwei Positionsmeldungen berechnet.','≈ Calculated from two position reports.','≈ Calculé à partir de deux positions.','≈ Calcolo basato su due posizioni.','≈ Cálculo basado en dos posiciones.','≈ Berekend uit twee positiemeldingen.','≈ Obliczono na podstawie dwóch pozycji.','≈ Cálculo com base em duas posições.'],
+    noHeight:['Höhe nicht übermittelt','Altitude not reported','Altitude non transmise','Quota non trasmessa','Altitud no transmitida','Hoogte niet gemeld','Brak informacji o wysokości','Altitude não transmitida'],
     altitude:['Höhe','Altitude','Altitude','Quota','Altitud','Hoogte','Wysokość','Altitude'],
     flight:['Flug','Flight','Vol','Volo','Vuelo','Vlucht','Lot','Voo'],
     track:['Kurs','Track','Route','Rotta','Rumbo','Koers','Kurs','Rota'],
@@ -32,12 +34,12 @@ const labels={
     error:['Decoder gestoppt','Decoder stopped','Décodeur arrêté','Decoder fermo','Decodificador detenido','Decoder gestopt','Dekoder zatrzymany','Descodificador parado']
 };
 const text=key=>labels[key][lang];
-const value=(n,unit)=>Number.isFinite(n) ? Math.round(n)+unit : '—';
+const value=(n,unit,estimated)=>Number.isFinite(n) ? (estimated?'≈':'')+Math.round(n)+unit : '—';
 const altitude=row=>row.ground ? text('ground') : value(row.altitude,' ft');
-const track=row=>Number.isFinite(row.track) ? Math.round(row.track)%360+'°' : '—';
+const track=row=>Number.isFinite(row.track) ? (row.estimatedTrack?'≈':'')+Math.round(row.track)%360+'°' : '—';
 
 const km=new Intl.NumberFormat(locale,{maximumFractionDigits:1});
-const pair=(n,unit,multiplier,metric)=>[value(n,unit),value(n*multiplier,metric)].join(' · ');
+const pair=(n,unit,multiplier,metric,estimated)=>[value(n,unit,estimated),value(n==null ? n : n*multiplier,metric,estimated)].join(' · ');
 const coordinate=n=>n.toFixed(5)+'°';
 
 export function aircraftInfo(row) {
@@ -48,11 +50,12 @@ export function aircraftInfo(row) {
         row.hfdl ? [row.call,row.icao,row.registration].filter(Boolean).join(' · ') || row.id :
             [row.call,row.id,row.details?.registration].filter(Boolean).join(' · '),
         airlineLabel(row.call) || '—',
-        row.ground ? text('ground') : pair(row.altitude,' ft',.3048,' m'),
-        pair(row.speed,' kn',1.852,' km/h'),
+        row.hfdl && row.altitude==null ? text('noHeight') : row.ground ? text('ground') : pair(row.altitude,' ft',.3048,' m'),
+        pair(row.speed,' kn',1.852,' km/h',row.estimatedSpeed),
         track(row)+' · '+distance,
         position
     ];
+    if (row.estimatedSpeed || row.estimatedTrack) lines.push(text('estimate'));
     if (row.hfdl) lines.push(row.hfdl);
     if (row.message) lines.push(row.message);
     if (row.details) {
@@ -154,7 +157,7 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker
                 elements.set(row.id,button);
                 list.append(button);
             }
-            const values=[row.call || row.id,altitude(row),value(row.speed,''),track(row),Math.floor((now-row.last)/1000)+' s'];
+            const values=[row.call || row.id,altitude(row),value(row.speed,'',row.estimatedSpeed),track(row),Math.floor((now-row.last)/1000)+' s'];
             values.forEach((v,i)=>{ if (button.children[i].textContent!==v) button.children[i].textContent=v; });
             const help=aircraftInfo(row);
             if (button.dataset.help!==help) button.dataset.help=help;
@@ -220,10 +223,11 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker
                     for (const {quality:score,...item} of data) {
                         if (hf) {
                             if (!demo && item.kind==='SPDU') onSquitter?.(item,hz,now);
-                            record(item,now,score);
+                            record(model.receive(item,now) ?? item,now,score);
+                        } else {
+                            quality.add(score,now);
+                            model.receive(item,now,center);
                         }
-                        else quality.add(score,now);
-                        model.receive(item,now,center);
                     }
                 };
                 worker.onerror=worker.onmessageerror=error=>{ if (current===worker) fail(error); };

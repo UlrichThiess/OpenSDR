@@ -18,12 +18,39 @@ export function withFcs(bytes) {
     return [...bytes,(~crc)&255,(~crc>>8)&255];
 }
 
-export function demoPacket(lat=48,lon=7.6) {
+export function demoPacket(lat=48,lon=7.6,utcSeconds=0) {
     const report=new Uint8Array(48);
     report.set([0x0d,0xff,0xd1,...new TextEncoder().encode('TST001')]);
     const a=Math.round(lat*0x7ffff/180), b=Math.round(lon*0x7ffff/180);
     report.set([a,a>>8,((a>>16)&15)|(b<<4),b>>4,b>>12],9);
+    report.set([utcSeconds>>1,utcSeconds>>9],14);
     const packet=withFcs(report);
+    return Uint8Array.from([...withFcs([7,0x87,42,0,3,0,packet.length-1]),...packet]);
+}
+
+// ADS-C-Basisbericht und Erdbezug im Testsignal. Auch die Flugwerte
+// durchlaufen den Modem-, ACARS- und ADS-C-Decoder samt Pruefsummen.
+function demoFlight(seconds) {
+    const lon=(7.6+seconds*.00332+180)%360-180; // 480 kn ostwaerts bei 48 Grad Nord
+    const bits=(n,width)=>(Math.round(n)&((1<<width)-1)).toString(2).padStart(width,'0');
+    const basic=bits(7,8)+bits(48*2**20/180,21)+bits(lon*2**20/180,21)+bits(35000/4,16)+bits(seconds%3600*8,15)+bits(0,7);
+    const earth=bits(14,8)+bits(1024,13)+bits(480*2,13)+bits(0,14);
+    const report=(basic+earth).match(/.{8}/g).map(s=>parseInt(s,2));
+    const encode=s=>new TextEncoder().encode(s);
+    const hex=(n,width)=>n.toString(16).padStart(width,'0').toUpperCase();
+    let crc=65535;
+    for (const byte of [...encode('ADS.D-TEST'),...report]) {
+        crc^=byte<<8;
+        for (let i=0;i<8;i++) crc=((crc<<1)^((crc&0x8000)?0x1021:0))&65535;
+    }
+    const body='TEST.ADS.D-TEST'+report.map(n=>hex(n,2)).join('')+hex(~crc&65535,4);
+    const acars=encode('2.D-TEST!B61\x02001ATST001'+body+'\x03');
+    crc=0;
+    for (const byte of acars) {
+        crc^=byte;
+        for (let i=0;i<8;i++) crc=crc&1 ? (crc>>1)^0x8408 : crc>>1;
+    }
+    const packet=withFcs([0x1d,255,255,1,...acars,crc&255,crc>>8,127]);
     return Uint8Array.from([...withFcs([7,0x87,42,0,3,0,packet.length-1]),...packet]);
 }
 
@@ -54,7 +81,7 @@ export class HfdlDemo {
     clock=0;
     phase=0;
     frame=0;
-    data=symbols(demoPacket());
+    data=symbols(demoFlight(0));
     read(I,Q,rate) {
         const step=2*Math.PI*1440/rate;
         for (let i=0;i<I.length;i++) {
@@ -66,7 +93,7 @@ export class HfdlDemo {
             this.clock+=1800;
             if (this.clock>=5400*rate) {
                 this.clock-=5400*rate;
-                this.data=symbols(demoPacket(48,7.6+.01*Math.sin(++this.frame/5)));
+                this.data=symbols(demoFlight(++this.frame*3));
             }
         }
     }
