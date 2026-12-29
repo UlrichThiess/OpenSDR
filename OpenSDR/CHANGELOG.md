@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.7.0.13 – SSTV in der Senderliste · 29. Dezember 2026
+
+Die Senderliste zeigt **SSTV**. Im Erklärungsfenster steht neben der Frequenz je nach Empfangsart **SSTV · USB**, **SSTV · LSB** oder **SSTV · FM**.
+
 ## 2.7.0.12 – WFAX in der Senderliste · 29. Dezember 2026
 
 Die Senderliste kennzeichnet Wetterfax mit **WFAX**. Das Erklärungsfenster nennt zusätzlich **USB**. Das WFAX-Fenster verwendet **▶** zum manuellen Starten und **■** zum Stoppen.

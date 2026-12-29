@@ -10,10 +10,10 @@ export const sstvChannels = [
     [430950,'USB'], [432500,'USB'], [433400,'NBFM']
 ].map(([khz,scheme,call]) => {
     const language = scheme === 'NBFM' ? 'FM' : scheme;
-    const displayName = ['SSTV',call,language].filter(Boolean).join(' · ');
+    const displayName = call ? 'SSTV · ' + call : 'SSTV';
     return {
         khz, scheme, station:'SSTV', language, mode:'SSTV',
-        displayName, alias:displayName, aliases:'Slow Scan Television',
+        displayName, alias:displayName + ' · ' + language, aliases:'Slow Scan Television',
         local:true, band:'local',
         country:'', width:scheme === 'NBFM' ? 15000 : 3000
     };

@@ -1,3 +1,4 @@
+import { sstvScheme } from './sstv/channels.js';
 import { faxHelp } from './wfax/help.js';
 import { targetLabel } from './eibi-codes.js';
 import { bandName, bandRange } from './bands.js';
@@ -22,7 +23,7 @@ export function dialMode(mode) {
 export function stationLanguage(row, date = new Date(), showMode = false) {
     if (row.emission) return row.emission;
     if (showMode) return dialMode(stationMode(row));
-    if (row.mode === 'WFAX' || row.mode === 'DCF77') return row.mode;
+    if (row.mode === 'SSTV' || row.mode === 'WFAX' || row.mode === 'DCF77') return row.mode;
     if (row.band === 'beacons' && row.source === 'EiBi') return stationMode(row);
     if (!Number.isFinite(row.start) || row.band === 'time') return row.language || '';
     const live = (row.sources || [row]).filter(source => !source.languageCode?.startsWith('-') && isOnAir(source, date));
@@ -116,6 +117,14 @@ function countryName(row) {
     return row.countryName || (/^[A-Z]{2}$/.test(row.country) && countries.of(row.country)) || row.country;
 }
 
+function stationFormat(row, mode) {
+    if (mode === 'SSTV' && Number.isFinite(row.khz)) {
+        const scheme = row.scheme ?? sstvScheme(Math.round(row.khz * 1000));
+        return line(mode, scheme === 'NBFM' ? 'FM' : scheme);
+    }
+    return row.format || (mode && dialMode(mode));
+}
+
 // Nur Senderdaten ausgeben. Bei zusammengefassten Programmen kann der
 // Standort aus einem anderen Datensatz als der kuerzeste Anzeigename kommen.
 export function stationHelp(row, center = null, date = new Date()) {
@@ -142,7 +151,7 @@ export function stationHelp(row, center = null, date = new Date()) {
     const withDistance = center && site && hasPosition(site);
     return [
         title,
-        line(Number.isFinite(row.khz) && stationFrequency(row), row.format || (mode && dialMode(mode)), schedule?.power || powerText(row.powerWatts)),
+        line(Number.isFinite(row.khz) && stationFrequency(row), stationFormat(row, mode), schedule?.power || powerText(row.powerWatts)),
         line(operator, target !== operator && target),
         dx && line(new Date(row.at).toISOString().slice(11,19) + ' UTC', row.spotter),
         dx && row.comment,

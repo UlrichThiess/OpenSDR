@@ -376,11 +376,15 @@ test('SSTV-Einstiege in Senderliste, Skala, Satelliten, DX, KiwiSDR und Favorite
     assert.equal(new Set(rows.map(r=>r.khz)).size,rows.length);
     for (const row of rows) {
         assert.equal(row.station,'SSTV');
-        assert.equal(stationLanguage(row),row.scheme==='NBFM' ? 'FM' : row.scheme);
+        assert.equal(stationLanguage(row),'SSTV');
+        assert.equal(stationLanguage(row,undefined,true),'SSTV');
+        const label = row.scheme==='NBFM' ? 'FM' : row.scheme;
+        const [title,frequency] = stationHelp(row).split('\n');
+        assert.equal(title,row.khz===144887.5 ? 'SSTV · PI1DFT' : 'SSTV');
+        assert.ok(frequency.endsWith(' · SSTV · '+label),frequency);
     }
     const [relay] = rows.filter(stationMatcher('SSTV PI1DFT'));
     assert.equal(relay.khz,144887.5);
-    assert.match(stationHelp(relay),/PI1DFT/);
     assert.deepEqual(rows.filter(stationMatcher('SSTV LSB')).map(row=>row.khz),[3730,3735,7165,7170,7171]);
     for (const [khz,scheme] of [[3730,'LSB'],[7165,'LSB'],[7033,'USB'],[14230,'USB'],[21340,'USB'],[28680,'USB'],
         [50680,'NBFM'],[144500,'NBFM'],[144550,'USB'],[433400,'NBFM']]) {
@@ -400,6 +404,8 @@ test('SSTV-Einstiege in Senderliste, Skala, Satelliten, DX, KiwiSDR und Favorite
         [145800000,0,'ISS',25544,'SSTV','Mode V Imaging',0], [145800000,0,'ISS',25544,'FM','Crew']
     ]});
     assert.equal(sat[0].mode,'SSTV');
+    assert.equal(stationLanguage(sat[0]),'SSTV');
+    assert.match(stationHelp(sat[0]),/SSTV · FM/);
     assert.equal(sat[1].mode,'NBFM');
     assert.equal(stationMatcher('ISS SSTV')(sat[0]),true);
     assert.equal(sstvScheme(145800000),'NBFM');
@@ -409,6 +415,7 @@ test('SSTV-Einstiege in Senderliste, Skala, Satelliten, DX, KiwiSDR und Favorite
     const [dx] = dxRows([{id:1,source:'cluster',mode:'SSTV',callsign:'DL1ABC',frequency_mhz:14.230,
         spotted_utc:at.toISOString()}],at.getTime());
     assert.equal(dx.mode,'SSTV');
+    assert.match(stationHelp(dx),/SSTV · USB/);
     const preset = {name:'Bild',hz:14230000,mode:'SSTV'};
     assert.equal(normalizeFavorites([preset])[0].mode,'SSTV');
     assert.equal(normalizePreferences(preset).mode,'SSTV');
