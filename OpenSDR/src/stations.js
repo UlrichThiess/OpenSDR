@@ -1,7 +1,7 @@
 import { faxProgram } from './wfax/plans.js';
 import { t } from './i18n.js';
 import { frequencyBands, inBroadcastBand } from './bands.js';
-import { inWfaxSpan } from './wfax/channels.js';
+import { faxSignalWidth, inWfaxSpan } from './wfax/channels.js';
 import { sstvSpan, inSstvSpan, sstvWidth } from './sstv/channels.js';
 import { dwdSignal } from './rtty.js';
 import { eibiLanguage, eibiTarget } from './eibi-codes.js';
@@ -383,7 +383,7 @@ export function stationMode(row) {
 
 // Bandbreiten der Signalrahmen in Hz. Kanalplaene liefern die Breite
 // direkt. Fuer Sendeplaene und Beobachtungen gelten die Werte der Skala.
-export const channelWidths = Object.freeze({ CW: 50, RTTY: 500, SSTV: 3000, WFAX: 3000, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
+export const channelWidths = Object.freeze({ CW: 50, RTTY: 500, SSTV: 3000, WFAX: faxSignalWidth, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
 export function stationWidth(row) {
     if (row.width > 0) return row.width;
     if (row.mode==='SSTV') return sstvWidth(row.hz ?? Math.round(row.khz*1000));

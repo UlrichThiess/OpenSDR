@@ -68,10 +68,11 @@ function chart(slot,day,date) {
 }
 
 function broadcast(row,date) {
-    if (!row?.faxPlan) return {current:text('unknown')};
+    const call = row?.faxCall;
+    if (!row?.faxPlan) return {call,current:text('unknown')};
     const {current,next,day} = faxProgram(row.faxPlan,date);
     return {
-        slot:current,
+        call, slot:current,
         nextMinute:next ? day*1440+next.start : Infinity,
         title:current && chartName(current),
         current:current && text('current')+' · '+chart(current,0,date),
@@ -102,5 +103,5 @@ export function faxPngName({hz,stamp,speed,program}) {
     // Zeit und Frequenz bleiben sortierbar. Bereiche wie 850/700 hPa
     // duerfen keine Verzeichnistrenner in den Dateinamen uebernehmen.
     const suffix = program?.title?.replace(/[^\p{L}\p{N}+.]+/gu,'-').replace(/^-+|-+$/g,'');
-    return 'OpenSDR-WFAX-'+hz+'Hz-'+stamp+'-'+speed+'LPM'+(suffix ? '-'+suffix : '')+'.png';
+    return ['OpenSDR','WFAX',program?.call,hz+'Hz',stamp,speed+'LPM',suffix].filter(Boolean).join('-')+'.png';
 }

@@ -16,19 +16,21 @@ import { kiwiTuning } from '../src/kiwi-client.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { receptionPanels } from '../src/layout.js';
 
-test('DDK6 trennt USB-Abstimmung, Filter und Bildtoene in Liste, Skala und Kiwi',()=>{
+test('DDK6 trennt USB-Abstimmung, Audiofilter und HF-Kanal in Liste, Skala und Kiwi',()=>{
     const hz = 13880600, row = {mode:'WFAX',khz:hz/1000,width:3000};
     const target = {mode:'WFAX',hz,width:3000};
     const entry = {hz,width:3000,name:'DDK6',target,rank:3,choices:[{target,name:'DDK6'}]};
     const bounds = {min:13880000,max:13885000};
     const [frame] = dialLabels([entry],bounds,hz,1000,3,s=>s.length*6);
-    assert.deepEqual(wfaxSpan(hz),{low:13881800,high:13883200});
-    assert.deepEqual([frame.left,frame.right,frame.active,frame.target.hz],[360,640,true,hz]);
-    assert.deepEqual(wfaxSpan(4233100),{low:4234300,high:4235700});
-    for (const f of [13874822,hz,hz+1199,hz+1200,hz+1475,hz+1900,hz+2325,hz+2400,hz+2600,hz+2601]) {
+    assert.deepEqual(wfaxSpan(hz),{low:13881000,high:13884000});
+    assert.deepEqual([frame.left,frame.right,frame.active,frame.target.hz],[200,800,true,hz]);
+    assert.deepEqual(wfaxSpan(4233100),{low:4233500,high:4236500});
+    for (const f of [13874822,hz,hz+399,hz+400,hz+1199,hz+1200,hz+1475,hz+1900,hz+2325,hz+2400,hz+2600,hz+2601,hz+3400,hz+3401]) {
         assert.equal(stationCovers(row,f),inWfaxSpan(hz,f));
-        assert.equal(inStationRange(row,{min:f,max:f}),f===hz || (f>=13881800 && f<=13883200));
+        assert.equal(inStationRange(row,{min:f,max:f}),f===hz || (f>=13881000 && f<=13884000));
     }
+    const {highpass,lowpass} = wfaxPassband().filter;
+    assert.deepEqual([highpass.frequency,lowpass.frequency],[1200,2600]);
     assert.equal(defaultFilterWidth('WFAX',hz),3000);
     assert.deepEqual(filterOffsets('WFAX',3000),{low:0,high:3000});
     assert.equal(kiwiTuning(hz,'WFAX',3000),'SET mod=usb low_cut=100 high_cut=3000 freq=13880.600');
@@ -165,8 +167,9 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     const state = {mode:'WFAX',playing:true,hz:13880600};
     view.sync(state,'kiwi');
     const label = $('wfax-program');
-    const channel = {mode:'WFAX',station:'DDK6',khz:13880.6,faxPlan:faxPlan('DDK6',13882.5)};
+    const channel = {mode:'WFAX',station:'DDK6 · Hamburg/Pinneberg · Radiofax',faxCall:'DDK6',khz:13880.6,faxPlan:faxPlan('DDK6',13882.5)};
     view.setStations([channel,channel]);
+    assert.equal($('wfax-caption').textContent,'DDK6');
     assert.match(label.textContent,/Nächste Aussendung · 22:00 UTC/);
     t.mock.timers.tick(2000);
     view.clock(new Date());
@@ -177,15 +180,19 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     const end = {type:'end',reason:'stop',rows:129};
     assert.equal($('wfax-start').hidden,false);
     emit({type:'sync',ioc:576});
+    assert.equal($('wfax-caption').textContent,'DDK6');
+    assert.equal($('wfax-info').textContent,'IOC 576');
     assert.equal($('wfax-start').hidden,true);
     assert.equal($('wfax-status').textContent,'Startvorbereitung ...');
     emit(start);
     assert.equal($('wfax-start').hidden,true);
     for (let row=0; row<129; row++) emit({type:'row',row,pixels:[0,1,2,row],quality:84});
     assert.equal($('wfax-quality').textContent,'84 %');
+    assert.equal($('wfax-caption').textContent,'DDK6');
+    assert.equal($('wfax-info').textContent,'120 LPM · IOC 576');
     $('wfax-save').click();
     assert.equal(downloads.length,1);
-    assert.equal(downloads[0],'OpenSDR-WFAX-13880600Hz-20261228T220000Z-120LPM-Bodenanalyse-Nordatlantik-und-Europa.png');
+    assert.equal(downloads[0],'OpenSDR-WFAX-DDK6-13880600Hz-20261228T220000Z-120LPM-Bodenanalyse-Nordatlantik-und-Europa.png');
     assert.deepEqual(bitmaps[0].lines[128],[0,1,2,128]);
     $('wfax-image').click({clientX:2});
     $('wfax-autosave').checked=true;
@@ -214,6 +221,7 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     view.sync({...state,mode:'USB'},'kiwi');
     assert.ok(worker.closed);
     assert.equal(label.hidden,true);
+    assert.equal($('wfax-caption').textContent,'');
     emit(end);
     assert.equal(downloads.length,4);
 });
@@ -300,9 +308,12 @@ test('APT-Start und -Stop tolerieren einen kurzen Tonausfall ohne zusätzliche B
 });
 
 test('WFAX übernimmt die gewählte Gleichwellenstation und ignoriert den Wetterplan beim Testsender',()=>{
-    const station = (call,khz)=>({station:call,khz:khz-1.9,faxPlan:faxPlan(call,khz)});
+    const station = (call,khz)=>({station:call,faxCall:call,khz:khz-1.9,faxPlan:faxPlan(call,khz)});
     const channels = [station('CBV',17146.4),station('NMG',17146.4),station('DDH3',3855)];
     const now = new Date('2026-12-28T16:30Z');
+    assert.equal(faxReception(channels,17144500,'CBV',now).call,'CBV');
+    assert.equal(faxReception(channels,17144500,'NMG',now).call,'NMG');
+    assert.equal(faxReception(channels,3853100,null,now,true).call,undefined);
     assert.equal(faxReception(channels,17144500,'CBV',now).title,'Bodendruckvorhersage · +24 h');
     assert.notEqual(faxReception(channels,17144500,'NMG',now).title,'Bodendruckvorhersage · +24 h');
     assert.equal(faxReception(channels,3853100,null,now,true).title,'Testbild');

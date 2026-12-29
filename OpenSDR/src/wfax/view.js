@@ -31,6 +31,7 @@ export function initWfax({$,makeWorker,reveal}) {
     function refresh(date=new Date()) {
         minute = Math.floor(date.getTime()/60000);
         const plan = drawing ? image.program : schedule(date);
+        caption.textContent = plan.call || '';
         if (ended!==plan.slot) ended = null;
         // Nach einem echten Stoppsignal ist das nominale Zeitfenster
         // ggf. noch offen. Das gespeicherte Bild behaelt seinen Titel.
@@ -94,14 +95,16 @@ export function initWfax({$,makeWorker,reveal}) {
         image.rows.forEach(draw);
     });
 
+    function parameters({speed,ioc}) {
+        return [speed && speed+' LPM','IOC '+ioc].filter(Boolean).join(' · ');
+    }
     function display(data) {
         if (data.type==='sync') {
             ended = null;
             refresh();
             toggle.hidden = toggle.disabled = true;
             status.textContent = text('sync');
-            caption.textContent = 'IOC '+data.ioc;
-            info.textContent = data.speed ? data.speed+' LPM' : '';
+            info.textContent = parameters(data);
         } else if (data.type==='start') {
             const started = new Date();
             image = {...data,hz,rows:[],tiles:[],shift:0,started,program:schedule(started),
@@ -113,8 +116,7 @@ export function initWfax({$,makeWorker,reveal}) {
             refresh(started);
             save.disabled = true;
             status.textContent = data.width+'×0';
-            info.textContent = data.speed+' LPM';
-            caption.textContent = 'IOC '+data.ioc;
+            info.textContent = parameters(data);
         } else if (data.type==='row' && drawing) {
             const follow = screen.scrollHeight-screen.scrollTop-screen.clientHeight<5;
             image.rows.push(data.pixels);
@@ -142,6 +144,7 @@ export function initWfax({$,makeWorker,reveal}) {
         worker = rate = gaps = lastBlock = null;
         ended = null;
         showProgram();
+        caption.textContent = '';
         quality();
         controls(false);
         status.textContent = text('stopped');
@@ -198,7 +201,6 @@ export function initWfax({$,makeWorker,reveal}) {
                 selected = name;
                 refresh();
                 status.textContent = text('waiting');
-                caption.textContent = '';
                 reveal();
             }
         },

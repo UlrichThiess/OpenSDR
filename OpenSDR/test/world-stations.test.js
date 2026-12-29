@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import data from '../public/world-stations.json' with { type:'json' };
+import { faxReception, faxPngName } from '../src/wfax/help.js';
+import { dialLabels } from '../src/radio-dial.js';
 import { worldRows, withWfaxSchedules } from '../src/world-stations.js';
 import { stationIndex, dialPlan, dialEntries } from '../src/radio-dial-data.js';
 import { stationHelp } from '../src/station-view.js';
@@ -126,6 +128,7 @@ test('DDK6 hat nur einen Rahmen, inklusive EiBi-Zeiten, auch am rechten Bildton'
     assert.equal(results.length,1);
     const [ddk6]=results;
     assert.equal(ddk6.khz,13880.6);
+    assert.equal(ddk6.faxCall,'DDK6');
     assert.equal(ddk6.sources.length,2);
     assert.equal(matchingStations(all,{query:'DDK6',date:new Date('2026-12-28T20:32:34Z')}).length,0);
     assert.equal(matchingStations(all,{query:'DDK6',date:new Date('2026-12-28T20:36:00Z')}).length,0);
@@ -178,4 +181,29 @@ test('WFAX berücksichtigt Nachtfrequenzen, Wochentage und kennzeichnet unbekann
     assert.match(at(22557.7,'2026-12-28T22:00Z'),/Mi.*07:00 UTC/);
     const [unknown] = withWfaxSchedules(parseEibi('header\n5525;0000-2400;;CHN;BAF Beijing Meteo Fax;;FE;gx;1;;'));
     assert.match(stationHelp(unknown),/Kein bestätigter Kartenplan/);
+});
+
+test('DDH3 markiert beide Seitenbaender um 3855 kHz und stimmt weiter auf 3853,1 kHz ab',()=>{
+    const hz = 3853100, now = new Date('2026-12-28T22:00:29Z');
+    const bounds = {min:3850000,max:3860000};
+    const entries = dialEntries({...bounds,hz,query:'DDH3',plan,index,now,country:'DE',currentOnly:true});
+    const [frame] = dialLabels(entries,bounds,hz,1000,3,s=>s.length*6);
+    assert.deepEqual([frame.low,frame.high,frame.left,frame.right,frame.x],[3853500,3856500,350,650,500]);
+    assert.equal(frame.target.hz,hz);
+    for (const f of [3853550,3856450]) assert.equal(dial(f,'DDH3')[0].target.hz,hz);
+    const program = faxReception([get('DDH3','fax')],hz,null,now);
+    assert.equal(program.call,'DDH3');
+    assert.equal(faxPngName({hz,stamp:'20261228T220029Z',speed:120,program}),
+        'OpenSDR-WFAX-DDH3-3853100Hz-20261228T220029Z-120LPM-Bodenanalyse-Nordatlantik-und-Europa.png');
+});
+
+test('EiBi ohne Weltkatalog trennt WFAX-Rufzeichen von Betreiber und Ortsnamen, auch ohne Kartenplan',()=>{
+    const fax = withWfaxSchedules(parseEibi('header\n7880;0430-0545;;D;DWD Pinneberg Met Fax;;Eu;pi;1;;\n'+
+        '5525;0000-2400;;CHN;BAF Beijing Meteo Fax;;FE;gx;1;;\n2640;1300-1325;;RUS;St.Peterburg Wx Fax;;Eu;sp;1;;'));
+    const now = new Date('2026-12-28T22:00Z');
+    assert.equal(faxReception(fax,7878100,null,now).call,'DDK3');
+    assert.equal(faxReception(fax,2638100,null,now).call,'');
+    const program = faxReception(fax,5523100,null,now);
+    assert.equal(faxPngName({hz:5523100,stamp:'20261228T220000Z',speed:120,program}),
+        'OpenSDR-WFAX-BAF-5523100Hz-20261228T220000Z-120LPM.png');
 });
