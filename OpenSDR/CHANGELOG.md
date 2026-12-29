@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.7.0.15 – WFAX-Schräglauf während des Empfangs · 29. Dezember 2026
+
+OpenSDR prüft die Ausrichtung einer Wetterkarte alle 32 Zeilen. Bei 120 Zeilen pro Minute entspricht das 16 Sekunden. Ein eindeutiger Rahmen ermöglicht schon bei der ersten Prüfung eine Korrektur. Vor dem Speichern am Bildende wird die gesamte Karte erneut geprüft.
+
 ## 2.7.0.14 – WFAX-Schräglaufkorrektur · 29. Dezember 2026
 
 OpenSDR erkennt auch breite, stellenweise unterbrochene Kartenrahmen. Zwei parallele Außenkanten haben Vorrang vor Linien im Gradnetz. Beim manuellen Einstieg legt OpenSDR den Bildschnitt zwischen die erkannten Außenkanten. Die abschließende Prüfung richtet die Karte vor dem PNG-Export aus.

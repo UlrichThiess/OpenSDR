@@ -1,3 +1,6 @@
+const checkRows = 32;
+const fullSearchRows = 128;
+
 // Beim manuellen Einstieg kann der weisse Aussenrand ueber das Ende
 // der empfangenen Zeile hinausreichen. Einzelne Stoerpixel tolerieren.
 // Karteninhalt rechts der Linie bestaetigt die Seite und zaehlt doppelt.
@@ -111,9 +114,9 @@ function singleEdges(rows,step,margin) {
 // Geradensuche im zyklischen Zeilenraster. Die Steigung muss ueber
 // einen grossen Teil des Bildes bestaetigt sein. Damit geben einzelne
 // Texte, Isobaren und kurze Kanten keine Schraeglage vor.
-function frameLine(rows,width,previous,kind) {
+function frameLine(rows,width,previous,kind,fullSearch=false) {
     const n = rows.length, margin = kind==='margin';
-    if (n < (margin ? 48 : 128)) return;
+    if (n<checkRows || (margin && n<48) || (kind==='single' && n<fullSearchRows)) return;
     const pairs = kind==='single' ? [] : pairedEdges(rows,width);
     // Bei einer wiederkehrenden Rahmenbreite lieber auf weitere
     // Zeilen warten als den Schnitt an einem Meridian zu setzen.
@@ -121,16 +124,24 @@ function frameLine(rows,width,previous,kind) {
     const singleMargin = margin && !paired;
     const step = paired ? 1 : Math.ceil(n/200), count = Math.ceil(n/step);
     const points = paired ? pairs : singleEdges(rows,step,margin);
-    // Ein paralleles Kantenpaar darf wegen Kopf- und Fusstext einen
-    // kleineren Anteil der Gesamthoehe belegen als eine einzelne Kante.
-    const minimum = margin ? count*.65 : paired ? Math.max(128,count*.30) : count*.5;
-    if (points.length<minimum) return;
+    // In kurzen Ausschnitten nur durchgehende Rahmen akzeptieren.
+    // Spaeter duerfen Kopf- und Fusstext einen Teil des Bildes belegen.
+    let minimum = count*(margin ? .65 : .5), span = n*.65;
+    if (!margin && n<=fullSearchRows) {
+        minimum = count*.8;
+        span = n*.8;
+    } else if (!margin && paired) {
+        minimum = Math.max(fullSearchRows,count*.30);
+        span = n*.45;
+    }
+    if (points.length<minimum || points.at(-1).y-points[0].y<span) return;
     const votes = new Uint16Array(width+2);
     const peaks = singleMargin && new Uint16Array(width);
     let support = 0, slope = 0, base;
-    // Ohne gemessene Steigung im kurzen Ausschnitt nur fast senkrechte
-    // Linien zulassen (100 ppm). Ueber das ganze Bild bis zu 1000 ppm.
-    const max = Math.ceil(n*width*(margin ? .0001 : .001));
+    // Ohne Schaetzung zunaechst nur +/-100 ppm durchsuchen. Den
+    // aufwendigen Suchlauf bis 1000 ppm fuer groessere Abweichungen
+    // im bisherigen Takt und zum Bildende beibehalten.
+    const max = Math.ceil(n*width*(fullSearch && n>=fullSearchRows ? .001 : .0001));
     const center = previous==null ? 0 : Math.round(previous*n);
     const radius = previous==null ? max : 6;
     // Nur die Grobsuche ausduennen. Die Regression verwendet alle Paare.
@@ -179,7 +190,7 @@ function frameLine(rows,width,previous,kind) {
             first = Math.min(first,y);
             last = y;
         }
-        if (k<minimum || last-first<n*(paired && !margin ? .45 : .65)) return;
+        if (k<minimum || last-first<span) return;
         if (singleMargin && inside<count*.25) return;
         slope = (k*sxy-sx*sy)/(k*syy-sy*sy);
         base = (sx-slope*sy)/k;
@@ -209,20 +220,21 @@ export function trackFrame(emit) {
             }
         }
         const end = message.type==='end';
-        if (end || (message.type==='row' && rows.length%128===0)) {
-            // Ein bestaetigtes Kantenpaar hat Vorrang vor einzelnen
-            // Meridianen, auch wenn spaeter nur noch Beschriftung folgt.
-            // Zum Bildende unabhaengig von der ersten Schaetzung messen.
-            const pair = frameLine(rows,width,paired && !end ? slope : undefined,'pair');
-            if (pair) paired = true;
-            if (pair || !paired) {
-                slope = (pair ?? frameLine(rows,width,slope,'single'))?.slope;
-                if (slope!=null) message.slope = slope;
-            }
+        if (!end && (message.type!=='row' || rows.length%checkRows)) return emit(message);
+        const fullSearch = end || rows.length%fullSearchRows===0;
+        // Beide Raender haben Vorrang vor einzelnen Meridianen. Erst
+        // nach 128 Zeilen gilt ein Paar auch bei folgendem Text als sicher.
+        const pair = frameLine(rows,width,paired && !end ? slope : undefined,'pair',fullSearch);
+        if (pair && rows.length>=fullSearchRows) paired = true;
+        if (pair || !paired) {
+            const next = pair ?? frameLine(rows,width,slope,'single',fullSearch);
+            if (next) message.slope = next.slope;
+            else if (slope!=null && rows.length<=fullSearchRows) message.slope = 0;
+            slope = next?.slope;
         }
         // Bei manuellem Start die letzten 64 Zeilen untersuchen. So
         // blockieren leere Zeilen am Anfang die Erkennung nicht.
-        if (margins && (end || (message.type==='row' && rows.length%32===0))) {
+        if (margins) {
             const line = frameLine(margins,width,slope,'margin');
             if (line) {
                 // Bezugsposition ist Zeile null. Den Schnitt in den hellen

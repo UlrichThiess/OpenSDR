@@ -571,6 +571,43 @@ test('WFAX-Rahmen korrigiert beide Schräglaufrichtungen, ignoriert Isobaren und
     }
 });
 
+test('WFAX prüft eindeutige Rahmen alle 32 Zeilen und erneut am Bildende',()=>{
+    const width=1810;
+    for (const [slope,first] of [[.125,32],[-.125,32],[.625,128]]) {
+        const corrections=[];
+        const send=trackFrame(m=>{ if (m.slope!=null) corrections.push(m); });
+        send({type:'start',width});
+        for (let row=0; row<173; row++) {
+            const pixels=new Uint8ClampedArray(width).fill(248);
+            const dx=Math.round(row*slope);
+            for (let x=235; x<=1535; x+=260) pixels.fill(15,x+dx,x+dx+13);
+            send({type:'row',row,pixels});
+        }
+        send({type:'end'});
+        assert.deepEqual(corrections.map(m=>m.type==='end' ? 'end' : m.row+1),
+            [32,64,96,128,160].filter(n=>n>=first).concat('end'));
+        for (const m of corrections) assert.ok(Math.abs(m.slope-slope)*(m.row+1 || 173)<1);
+    }
+});
+
+test('WFAX verwirft eine frühe Schätzung bei einem kurzen Rahmen im Kopftext',()=>{
+    const width=1810, corrections=[];
+    const send=trackFrame(m=>{ if (m.slope!=null) corrections.push([m.row+1,m.slope]); });
+    send({type:'start',width});
+    for (let row=0; row<160; row++) {
+        const pixels=new Uint8ClampedArray(width).fill(255);
+        if (row<32) {
+            const dx=Math.round(row/8);
+            for (let x=235; x<=1535; x+=260) pixels.fill(15,x+dx,x+dx+13);
+        }
+        send({type:'row',row,pixels});
+    }
+    send({type:'end'});
+    assert.equal(corrections[0][0],32);
+    assert.ok(corrections[0][1]>.1);
+    assert.deepEqual(corrections.slice(1),[[64,0]]);
+});
+
 test('WFAX richtet breite Rahmen trotz schmaler Meridiane, Rauschen und langem Fußtext aus',()=>{
     const width=1810, height=2351, span=1316, gap=width-span;
     for (const [slope,left,manual] of [[.0585,256,false],[-.0585,36,true],[0,1805,true]]) {
