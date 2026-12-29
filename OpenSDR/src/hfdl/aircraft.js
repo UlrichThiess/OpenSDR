@@ -91,7 +91,7 @@ export class HfdlAircraft {
         }
         if (!row) {
             const id=icao || registration || call || 'GS '+gs+' AC '+ac;
-            row={id,trail:[],count:0};
+            row={id,hfdl:true,trail:[],count:0};
             if (this.rows.size>=1024) this.remove(this.rows.keys().next().value);
             this.rows.set(id,row);
         }
@@ -109,7 +109,6 @@ export class HfdlAircraft {
         if (report?.track!=null) Object.assign(row,{track:report.track,trackAt:now,estimatedTrack:report.estimatedTrack});
         row.last=now;
         row.count++;
-        row.hfdl=['HFDL',groundName(gs),item.bitRate+' bit/s',item.kind].join(' · ');
         if (item.message) row.message=item.message;
         return report;
     }

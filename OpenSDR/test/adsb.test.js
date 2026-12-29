@@ -394,7 +394,8 @@ test('Flugdaten trennen Rufzeichen und Betreiber, Entfernung folgt dem Kurs',()=
     ]);
     assert.match(aircraftInfo({id:row.id}),/— · — km\n—$/);
     assert.ok(!aircraftInfo({id:row.id}).includes('NaN'));
-    assert.equal(aircraftInfo({id:row.id,hfdl:'HFDL',track:null,speed:null}).split('\n').slice(3,5).join('\n'),'— · —\n— · — km');
+    const missing=aircraftInfo({id:row.id,hfdl:true,altitude:null,track:null,speed:null});
+    assert.deepEqual(missing.split('\n'),[row.id,'—','—','—','— · — km','—']);
     const registered=aircraftInfo({...row,details:{registration:'G-TEST',manufacturer:'Airbus',type:'A320'}});
     assert.deepEqual(registered.split('\n').slice(0,2),['DLH123 · 3C1234 · G-TEST','Lufthansa · Deutschland']);
     assert.equal(registered.split('\n').length,7);
@@ -636,7 +637,9 @@ test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
     const values=()=>button.children.slice(1,4).map(n=>n.textContent);
     assert.deepEqual(values(),['—','≈360','≈0°']);
     assert.equal(button.dataset.help,aircraftInfo(layer[0]));
-    assert.match(button.dataset.help,/Höhe nicht übermittelt\n≈360 kn · ≈667 km\/h\n≈0°/);
+    assert.equal(button.dataset.help.split('\n')[2],'—');
+    assert.match(button.dataset.help,/≈360 kn · ≈667 km\/h\n≈0°/);
+    assert.doesNotMatch(button.dataset.help,/HFDL|Shannon|bit\/s/);
     assert.match(button.dataset.help,/zwei Positionsmeldungen/);
     assert.match($('hfdl-log').children.at(-1).textContent,/≈360 kn · ≈0°/);
     workers[1].onmessage({data:[{...data[0],gs:3,ac:5,kind:'ADS-C',lat:51,utcSeconds:1800,altitude:36000,speed:470,track:354}]});
