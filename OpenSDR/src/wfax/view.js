@@ -58,7 +58,8 @@ export function initWfax({$,makeWorker,reveal}) {
         const action = drawing && image.manual ? 'stop' : 'start';
         toggle.hidden = sync || (drawing && !image.manual);
         toggle.disabled = toggle.hidden || !worker;
-        toggle.textContent = text(action);
+        toggle.textContent = action==='stop' ? '■' : '▶';
+        toggle.setAttribute('aria-label',text(action));
         toggle.dataset.help = text(action+'Help');
     }
     toggle.addEventListener('click',()=>{

@@ -665,6 +665,7 @@ button.adsb-row:is(:hover,:focus-visible) { background: #2a4258; }
 .wfax-card .sstv-details { font-size: 11px; }
 .wfax-card .sstv-readout { grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr); column-gap: 4px; }
 .wfax-card .sstv-auto { justify-self: center; }
+#wfax-start { width: 28px; font-size: 14px; line-height: 1; font-variant-emoji: text; }
 .wfax-actions { display: flex; flex-wrap: wrap; justify-self: end; justify-content: flex-end; max-width: 100%; gap: 4px; white-space: nowrap; }
 @container (max-width: 475px) {
     .wfax-card #wfax-status { font-family: inherit; }

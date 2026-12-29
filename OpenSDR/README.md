@@ -150,7 +150,7 @@ Zum Testen unter **Einstellungen → Quelle** das **Testsignal** wählen, **DCF7
 
 ## WFAX
 
-Unter **Wetterfax → HF** oder mit der Suche **WFAX** einen Sender wählen. Bei ausgeschaltetem **Zeitplan** erscheinen auch Sender außerhalb ihrer Sendezeiten. Ein Klick in der Liste oder Radioskala aktiviert **WFAX** mit dem passenden Audiofilter. Die Spalte **Sprache** zeigt wie bei SSTV die Empfangsart **USB**. Zum manuellen Empfang auf der bereits eingestellten USB-Frequenz dient die Taste **F**. Reiner USB-Empfang bleibt ohne Bilddecoder möglich.
+Unter **Wetterfax → HF** oder mit der Suche **WFAX** einen Sender wählen. Bei ausgeschaltetem **Zeitplan** erscheinen auch Sender außerhalb ihrer Sendezeiten. Ein Klick in der Liste oder Radioskala aktiviert **WFAX** mit dem passenden Audiofilter. Die Senderliste zeigt **WFAX**. Im Erklärungsfenster steht zusätzlich **USB** für das obere Seitenband. Zum manuellen Empfang auf der bereits eingestellten USB-Frequenz dient die Taste **F**. Reiner USB-Empfang bleibt ohne Bilddecoder möglich.
 
 Das Erklärungsfenster in Senderliste und Radioskala nennt die laut Plan laufende Karte und den nächsten Bildstart auf dieser Frequenz in UTC. Bei eingeschaltetem **Zeitplan** gilt die gewählte UTC-Zeit. Sonst gilt die aktuelle Uhrzeit. Außerhalb der Bildzeiten erscheint eine Sendepause. Falls die Quelle nur die Startzeit nennt, schätzt OpenSDR die Dauer anhand des Senderasters. Bedarfs- und Sonderaussendungen können vom Plan abweichen. Die Kartenpläne liegen lokal vor. Bei fehlendem Plan bleiben die verfügbaren Senderzeiten sichtbar.
 
@@ -166,7 +166,7 @@ Das Fenster unter **SSTV** zeigt die Karte zeilenweise. **Startvorbereitung ...*
 
 Die automatische Aufzeichnung beginnt nach dem APT-Startsignal (300 oder 675 Hz) und mindestens vier passenden Phasenimpulsen. Der Sendeplan allein löst keine Aufzeichnung aus. Während der Synchronisation und der automatischen Aufzeichnung bleibt der Startknopf ausgeblendet.
 
-Mit **Start** ist der Einstieg in eine laufende Karte mit 120 Zeilen pro Minute und IOC 576 möglich. Nur bei manuellem Start erscheint **Stop**. Nach einem Klick auf **Stop** bleibt das Teilbild für **PNG** verfügbar. Das Endsignal und jeder Frequenzwechsel beenden beide Aufnahmearten.
+Mit **▶** ist der Einstieg in eine laufende Karte mit 120 Zeilen pro Minute und IOC 576 möglich. Nur bei manuellem Start erscheint **■**. Nach einem Klick auf **■** bleibt das Teilbild für **PNG** verfügbar. Das Endsignal und jeder Frequenzwechsel beenden beide Aufnahmearten.
 
 Bei manuellem Start sucht OpenSDR nach einer senkrechten Rahmenlinie mit hellem Außenrand und Karteninhalt rechts davon. Die erste Prüfung erfolgt nach 64 Zeilen, also nach etwa 32 Sekunden. Bei eindeutiger Erkennung verschiebt OpenSDR die ganze Karte einmalig, einschließlich der bereits empfangenen Zeilen. Bei unsicherem Befund bleibt die Position erhalten. Ein Klick in die Karte setzt die angeklickte Stelle an den linken Rand und hat für dieses Bild Vorrang. Das PNG übernimmt die angezeigte Ausrichtung.
 

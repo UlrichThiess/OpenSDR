@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.7.0.12 – WFAX in der Senderliste · 29. Dezember 2026
+
+Die Senderliste kennzeichnet Wetterfax mit **WFAX**. Das Erklärungsfenster nennt zusätzlich **USB**. Das WFAX-Fenster verwendet **▶** zum manuellen Starten und **■** zum Stoppen.
+
 ## 2.7.0.11 – Automatischer WFAX-Bildrand · 29. Dezember 2026
 
 Nach einem manuellen **Start** richtet OpenSDR die Wetterkarte am erkannten linken Rahmen aus. Bereits empfangene Zeilen und die PNG-Datei übernehmen die Ausrichtung. Ein per Klick gesetzter Bildrand hat Vorrang.

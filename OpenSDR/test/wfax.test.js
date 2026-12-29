@@ -227,7 +227,7 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     const start = {type:'start',speed:120,ioc:576,width:4};
     const end = {type:'end',reason:'stop',rows:129};
     const toggle = $('wfax-start');
-    assert.equal(toggle.textContent,'Start');
+    assert.equal(toggle.textContent,'▶');
     assert.equal(toggle.disabled,false);
     emit({type:'sync',ioc:576});
     assert.ok(toggle.hidden && toggle.disabled);
@@ -249,7 +249,7 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     emit({...end,slope:1/128});
     assert.equal($('wfax-status').textContent,'Bildende erkannt');
     assert.ok(!toggle.hidden && !toggle.disabled);
-    assert.equal(toggle.textContent,'Start');
+    assert.equal(toggle.textContent,'▶');
     assert.match(label.textContent,/Nächste Aussendung · Di.*04:30 UTC/);
     emit(end);
     assert.equal(downloads.length,2);
@@ -263,7 +263,7 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     $('wfax-save').click();
     assert.equal(downloads[2],downloads[0]);
     emit({...start,manual:true});
-    assert.equal(toggle.textContent,'Stop');
+    assert.equal(toggle.textContent,'■');
     assert.ok(!toggle.hidden && !toggle.disabled);
     emit({type:'row',row:0,pixels:[1,2,3,4],quality:95});
     emit({type:'row',row:1,pixels:[5,6,7,8],quality:95,shift:1});
@@ -273,7 +273,7 @@ test('PNG und Autospeichern verwenden genau die empfangenen Zeilen und den geset
     assert.match(label.textContent,/05:12 UTC · Bodendruckvorhersage/);
     emit(end);
     assert.match(label.textContent,/05:25 UTC · Bodenanalyse/);
-    assert.equal(toggle.textContent,'Start');
+    assert.equal(toggle.textContent,'▶');
     assert.match(downloads[3],/-Bodendruckvorhersage-\+36-h\.png$/);
     assert.deepEqual(bitmaps[3].lines,[[2,3,4,1],[6,7,8,5],[10,11,12,9]]);
     // Auch vor dem ersten automatischen Befund hat ein Klick Vorrang.
@@ -297,7 +297,7 @@ test('Start und Stop steuern nur manuelle WFAX-Bilder, schon 1 Hz Wechsel beende
     const elements = new Map(), actions = [];
     const $ = id=>{
         if (!elements.has(id)) elements.set(id,{
-            dataset:{},style:{setProperty(){}},setAttribute(){},addEventListener(key,fn){this[key]=fn;},
+            dataset:{},style:{setProperty(){}},setAttribute(key,value){this[key]=value;},addEventListener(key,fn){this[key]=fn;},
             replaceChildren(){}
         });
         return elements.get(id);
@@ -313,15 +313,19 @@ test('Start und Stop steuern nur manuelle WFAX-Bilder, schon 1 Hz Wechsel beende
     assert.ok(toggle.disabled);
     view.sync(state,'kiwi');
     view.receive(samples,12000,0);
+    assert.equal(toggle['aria-label'],'Start');
+    assert.match(toggle.dataset.help,/120 Zeilen/);
     toggle.click();
     toggle.click();
     assert.deepEqual(actions,['start']);
     emit({...start,manual:true});
-    assert.equal(toggle.textContent,'Stop');
+    assert.equal(toggle.textContent,'■');
+    assert.equal(toggle['aria-label'],'Stop');
+    assert.match(toggle.dataset.help,/beenden/);
     toggle.click();
     assert.deepEqual(actions,['start','stop']);
     emit({type:'end',reason:'manual',rows:0});
-    assert.equal(toggle.textContent,'Start');
+    assert.equal(toggle.textContent,'▶');
     assert.ok(!toggle.hidden && !toggle.disabled && !worker.closed);
     for (const manual of [true,false]) {
         emit({...start,manual});
@@ -334,7 +338,7 @@ test('Start und Stop steuern nur manuelle WFAX-Bilder, schon 1 Hz Wechsel beende
         assert.ok(old.closed);
         view.receive(samples,12000,0);
         old.onmessage({data:{...start,manual:true}});
-        assert.equal(toggle.textContent,'Start');
+        assert.equal(toggle.textContent,'▶');
         assert.ok(!toggle.hidden && !toggle.disabled);
         assert.equal($('wfax-status').textContent,'Warte...');
     }
