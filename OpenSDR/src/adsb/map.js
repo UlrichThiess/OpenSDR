@@ -3,7 +3,7 @@ import { aircraftInfo } from './view.js';
 import { drawRoute } from '../muf-map.js';
 
 function flightDirection(row) {
-    if (Number.isFinite(row.track) || !row.hfdl || !(row.trail?.length>1)) return row.track;
+    if (Number.isFinite(row.track) || !(row.trail?.length>1)) return row.track;
     // Auch ohne brauchbare Zeitangaben kann das Symbol der Spur folgen.
     return bearingDegrees(row.trail.at(-2),row.lat,row.lon);
 }
@@ -47,11 +47,11 @@ function drawTrail(ctx,view,trail,selected) {
 }
 
 export function mapAircraft(canvas,tip,onInspect) {
-    return mapTraffic(canvas,tip,{info:aircraftInfo,label:row=>row.call || row.id,onInspect});
+    return mapTraffic(canvas,tip,{info:aircraftInfo,label:row=>row.call || row.id,direction:flightDirection,onInspect});
 }
 
 // Gemeinsame Projektion, Messspuren, Beschriftung und Trefferpruefung.
-export function mapTraffic(canvas,tip,{info,label:labelFor,direction,onInspect,ship=false,aprs=false}) {
+export function mapTraffic(canvas,tip,{info,label:labelFor,direction=row=>row.track,onInspect,ship=false,aprs=false}) {
     let markers=[],width,height,hovered,timer;
     function inspect(cursor) {
         const hit=cursor && markers.find(p=>Math.hypot(p.x-cursor.x,p.y-cursor.y)<10 ||
@@ -108,10 +108,9 @@ export function mapTraffic(canvas,tip,{info,label:labelFor,direction,onInspect,s
                 break;
             }
         }
-        // HFDL auch ohne Kurs als Flugzeug zeigen. Der Umriss kennzeichnet
-        // das neutrale Symbol vor dem zweiten unterschiedlichen Positionsbericht.
+        // ADS-B und HFDL verwenden denselben Flugzeugumriss, solange die Richtung fehlt.
         for (let i=markers.length-1;i>=0;i--) {
-            const {x,y,angle,selected,row}=markers[i];
+            const {x,y,angle,selected}=markers[i];
             ctx.save();
             ctx.translate(x,y);
             ctx.strokeStyle='#06192f';
@@ -119,7 +118,7 @@ export function mapTraffic(canvas,tip,{info,label:labelFor,direction,onInspect,s
             ctx.lineJoin='round';
             ctx.fillStyle=selected ? '#fff' : aprs ? '#ffbf63' : ship ? '#87f5bc' : '#48efff';
             ctx.beginPath();
-            if (angle==null && !row.hfdl) ctx.arc(0,0,4.5,0,2*Math.PI);
+            if (angle==null && (aprs || ship)) ctx.arc(0,0,4.5,0,2*Math.PI);
             else if (aprs) {
                 ctx.rotate(angle);
                 ctx.moveTo(0,-9);

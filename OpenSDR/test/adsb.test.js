@@ -656,23 +656,37 @@ test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
     assert.equal(receiving,false);
 });
 
-test('HFDL zeichnet bereits beim ersten Punkt ein Flugzeug und dreht es nach gemeldetem Kurs oder Flugweg',()=>{
+test('ADS-B und HFDL zeichnen identische Flugzeuge ohne Kurs, mit Spur und mit gemeldetem Kurs',()=>{
     const view=mapView(720,360,{lat:0,lon:180},1);
-    const row={id:'HF1',hfdl:'HFDL',lat:0,lon:179,trail:[{lat:0,lon:179}]};
-    const lines=[],arcs=[],rotations=[];
-    const ctx=new Proxy({measureText:()=>({width:8}),lineTo:(x,y)=>lines.push([x,y]),
-        rotate:angle=>rotations.push(angle),arc:(...args)=>arcs.push(args)},
-        {get:(target,key)=>target[key]??(()=>{})});
-    const layer=mapAircraft({getContext:()=>ctx},{style:{}});
-    layer.draw(view,1,[row],true);
-    assert.equal(arcs.length,0);
-    assert.ok(lines.length>=16);
-    assert.equal(aircraftMarkers([row],view)[0].angle,null);
-    row.lon=-179;
-    row.trail.push({lat:0,lon:-179});
-    layer.draw(view,1,[row],true);
-    near(rotations.at(-1),Math.PI/2);
-    assert.equal(row.track,undefined);
-    row.track=180;
-    near(aircraftMarkers([row],view)[0].angle,Math.PI);
+    function draw(hfdl) {
+        const row={id:'TEST',hfdl,lat:0,lon:179,trail:[{lat:0,lon:179}]};
+        const symbols=[];
+        let symbol;
+        const ctx=new Proxy({
+            measureText:()=>({width:8}),
+            translate:()=>{ symbol={lines:[]}; },
+            rotate:angle=>{ symbol.angle=angle; },
+            lineTo:(x,y)=>symbol?.lines.push([x,y]),
+            restore:()=>{
+                if (symbol) symbols.push({...symbol,fill:ctx.fillStyle,stroke:ctx.strokeStyle});
+                symbol=null;
+            }
+        },{get:(target,key)=>target[key]??(()=>{})});
+        const layer=mapAircraft({getContext:()=>ctx},{style:{}});
+        layer.draw(view,1,[row],true);
+        assert.equal(aircraftMarkers([row],view)[0].angle,null);
+        assert.ok(symbols[0].lines.length>=16);
+        assert.equal(symbols[0].stroke,'#48efff');
+        row.lon=-179;
+        row.trail.push({lat:0,lon:-179});
+        layer.draw(view,1,[row],true);
+        near(symbols[1].angle,Math.PI/2);
+        assert.equal(symbols[1].fill,'#48efff');
+        assert.equal(row.track,undefined);
+        row.track=180;
+        layer.draw(view,1,[row],true);
+        near(symbols[2].angle,Math.PI);
+        return symbols;
+    }
+    assert.deepEqual(draw(false),draw(true));
 });
