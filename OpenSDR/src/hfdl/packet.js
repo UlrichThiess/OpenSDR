@@ -22,7 +22,9 @@ function position(item,lat,lon) {
 
 function aircraftMessage(item,msg) {
     if (!msg?.crc_ok || msg.err) return false;
-    item.kind='ACARS '+(msg.label || '');
+    item.kind=msg.label ? 'ACARS '+msg.label : 'ACARS';
+    if (msg.label==='_d') item.ack=msg.ack;
+    if (msg.reassembly==='duplicate') item.duplicate=true;
     item.registration=identifier(msg.reg);
     item.call=identifier(msg.flight);
     // Lesbare Zeilen erhalten. Binaere ARINC-Nutzdaten ueber libacars ausgeben.
@@ -76,6 +78,7 @@ function link(bytes,gs,ac,down,decodeAcars) {
     const [kind,size]=links.get(bytes[0]) || [];
     if (!size || bytes.length<size+2 || !validFcs(bytes)) return;
     const item={gs,ac,down,kind,link:kind};
+    if (bytes[0]===0x5f) item.kind='RESUMED';
     if (size>1) {
         item.icao=icao((reverse(bytes[1])<<16)|(reverse(bytes[2])<<8)|reverse(bytes[3]));
         if (kind==='CONFIRM') item.ac=bytes[4];

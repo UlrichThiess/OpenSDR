@@ -3,6 +3,24 @@ import { stationName } from './stations.js';
 
 const lang=['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels={
+    LOGON:['Anmeldeanfrage','Logon request','Demande de connexion','Richiesta di accesso','Solicitud de conexión','Aanmeldverzoek','Żądanie logowania','Pedido de ligação'],
+    CONFIRM:['Anmeldebestätigung','Logon confirmation','Confirmation de connexion','Conferma di accesso','Confirmación de conexión','Aanmeldbevestiging','Potwierdzenie logowania','Confirmação de ligação'],
+    DENIED:['Anmeldung abgelehnt','Logon denied','Connexion refusée','Accesso negato','Conexión denegada','Aanmelding geweigerd','Odmowa logowania','Ligação recusada'],
+    RESUME:['Anmeldung fortsetzen','Resume logon','Reprise de connexion','Ripresa della connessione','Reanudar conexión','Aanmelding hervatten','Wznowienie logowania','Retomar ligação'],
+    RESUMED:['Wiederanmeldung bestätigt','Resumed logon confirmed','Reconnexion confirmée','Riconnessione confermata','Reconexión confirmada','Heraanmelding bevestigd','Potwierdzenie wznowienia','Reconexão confirmada'],
+    LOGOFF:['Abmeldeanfrage','Logoff request','Demande de déconnexion','Richiesta di disconnessione','Solicitud de desconexión','Afmeldverzoek','Żądanie wylogowania','Pedido de desligamento'],
+    DATA:['Datenmeldung','Data message','Message de données','Messaggio dati','Mensaje de datos','Databericht','Komunikat danych','Mensagem de dados'],
+    Frequency:['Frequenzbericht','Frequency report','Rapport de fréquences','Rapporto sulle frequenze','Informe de frecuencias','Frequentierapport','Raport częstotliwości','Relatório de frequências'],
+    'System Table':['Systemtabelle','System table','Table système','Tabella di sistema','Tabla del sistema','Systeemtabel','Tabela systemowa','Tabela do sistema'],
+    'System Table Request':['Systemtabelle angefordert','System table requested','Table système demandée','Tabella di sistema richiesta','Tabla del sistema solicitada','Systeemtabel opgevraagd','Żądanie tabeli systemowej','Tabela do sistema solicitada'],
+    Echo:['Echomeldung','Echo message','Message écho','Messaggio di eco','Mensaje de eco','Echobericht','Komunikat echa','Mensagem de eco'],
+    'ACARS Q0':['Verbindungstest','Link test','Test de liaison','Test di collegamento','Prueba de enlace','Verbindingstest','Test łącza','Teste de ligação'],
+    'ACARS SA':['Statusmeldung','Status report','Message d’état','Messaggio di stato','Mensaje de estado','Statusbericht','Komunikat stanu','Mensagem de estado'],
+    'ACARS _d':['Empfangsbestätigung','Acknowledgement','Accusé de réception','Conferma di ricezione','Acuse de recibo','Ontvangstbevestiging','Potwierdzenie odbioru','Confirmação de receção'],
+    response:['Allgemeine Antwort','General response','Réponse générale','Risposta generale','Respuesta general','Algemeen antwoord','Odpowiedź ogólna','Resposta geral'],
+    block:['Block','Block','Bloc','Blocco','Bloque','Blok','Blok','Bloco'],
+    duplicate:['Wiederholung','Repeat','Répétition','Ripetizione','Repetición','Herhaling','Powtórzenie','Repetição'],
+    noText:['Ohne Klartext','No plain text','Sans texte lisible','Senza testo leggibile','Sin texto legible','Geen leesbare tekst','Brak czytelnej treści','Sem texto legível'],
     channel:['Kanal-ID','Channel ID','ID du canal','ID canale','ID de canal','Kanaal-ID','ID kanału','ID do canal'],
     packets:['Datenpakete','Packets','Paquets','Pacchetti','Paquetes','Pakketten','Pakiety','Pacotes'],
     received:['empfangen','received','reçus','ricevuti','recibidos','ontvangen','odebrano','recebidos'],
@@ -19,7 +37,7 @@ const time=ms=>new Date(ms).toISOString().slice(11,19)+' UTC';
 
 function reportBody(item) {
     const {kind='',performance:p}=item;
-    if (kind!=='Performance' && kind!=='ADS-C') {
+    if (kind!=='Performance' && kind!=='ADS-C' && kind!=='Frequency') {
         return kind==='CPDLC' || kind.startsWith('ACARS') ? item.message?.trim() : '';
     }
     const position=Number.isFinite(item.lat) && Number.isFinite(item.lon) ?
@@ -40,16 +58,28 @@ function reportBody(item) {
     return lines.filter(Boolean).join('\n');
 }
 
-// Empfangszeit pro Meldung, Bordzeit nur bei tatsaechlich gemeldeter Position.
-// Uebertragungswiederholungen bleiben im Qualitaetszaehler, aber nicht im Verlauf.
+function reportTitle({kind,link,duplicate,ack},body) {
+    const type=kind || link;
+    if (type.startsWith('ACARS') || type==='ADS-C' || type==='CPDLC') {
+        if (body) return type;
+        if (duplicate) return join([type,text('duplicate')]);
+        if (type==='ACARS _d' && ack==='!') return join([type,text('response')]);
+        return join([type,text(labels[type] ? type : 'noText'),
+            ack && /^[A-Z0-9]$/.test(ack) && text('block')+' '+ack]);
+    }
+    // Eine Anmeldung kann gleichzeitig einen Frequenzbericht enthalten.
+    const control=link!=='DATA' && link!==type && type!=='RESUMED' && labels[link] && text(link);
+    return join([control,labels[type] ? text(type) : type]);
+}
+
+// Textlose Bestaetigungen und Tests sind auch kurz hintereinander eigene Ereignisse.
 export function appendReport(row,item,now) {
-    const body=reportBody(item);
-    if (!body) return;
+    const body=reportBody(item)?.trim();
     const station=item.performance?.gs || item.gs;
     const channel=item.performance?.channel;
-    const title=join([item.kind,station && stationName(station),channel!=null && text('channel')+' '+channel]);
-    const content=title+'\n'+body;
-    if (row.lastReport===content && now-row.reportAt<30000) return;
+    const title=join([reportTitle(item,body),station && stationName(station),channel!=null && text('channel')+' '+channel]);
+    const content=body ? title+'\n'+body : title;
+    if (body && row.lastReport===content && now-row.reportAt<30000) return;
     row.lastReport=content;
     row.reportAt=now;
     const date=new Date(now).toISOString().slice(0,10).split('-').reverse().join('.');

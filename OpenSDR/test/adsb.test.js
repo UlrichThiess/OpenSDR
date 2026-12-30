@@ -678,10 +678,11 @@ test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
     assert.equal(tkRow.children[0].textContent,'TK021Y');
     assert.equal(tkRow.children[4].textContent,'1');
     assert.match(tkRow.dataset.help,/Turkish Airlines/);
-    assert.doesNotMatch(tkRow.dataset.help,/UTC/);
+    assert.match(tkRow.dataset.help,/UTC · ACARS Q0 · Verbindungstest · Reykjavík$/);
     workers[1].onmessage({data:Array(5).fill(empty)});
     t.mock.timers.tick(500);
     assert.equal(tkRow.children[4].textContent,'6');
+    assert.equal(tkRow.dataset.help.match(/ACARS Q0 · Verbindungstest/g).length,6);
     assert.equal($('adsb-list').firstElementChild,button);
     panel.sync({...state,hz:1090e6,mode:'ADS-B'});
     assert.deepEqual(layer,[]);

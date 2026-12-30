@@ -156,7 +156,9 @@ test('HFDL berechnet über Mitternacht aus der Bordzeit, übermittelte Werte hab
     assert.ok(row.estimatedSpeed && row.estimatedTrack);
     assert.equal(row.altitude,undefined);
     assert.equal(update.estimatedSpeed,true);
-    assert.equal(row.reports.length,1);
+    assert.equal(row.reports.length,2);
+    assert.match(row.reports[1],/Frequenzbericht .*\n00:05:00 UTC · 0\.00000°, -179\.5/);
+    assert.doesNotMatch(row.reports[1],/kn/);
     assert.equal(b.track,undefined);
     model.receive({...b,utcSeconds:200,lat:12,altitude:30000},101);
     assert.equal(row.lat,0);
@@ -222,19 +224,54 @@ test('Performance und ACARS bleiben mit Empfangszeit beim Flugzeug, auch nach Ka
     model.receive(acars,now+3000);
     model.receive({...acars,message:''},now+3100);
     assert.equal(row.count,4);
-    assert.equal(row.reports.length,2);
+    assert.equal(row.reports.length,3);
     model.receive({...acars,call:'ABC333',ac:12,message:'OTHER'},now+3200);
     model.changeChannel();
     model.receive({...acars,message:'UNKNOWN'},now+3300);
     model.receive({...acars,call:item.call,gs:3,message:'FINAL'},now+4000);
-    assert.equal(row.reports.length,3);
-    assert.match(row.reportText,/\n\n31\.12\.2026 00:00:01 UTC · ACARS H1 · Shannon\nGATE 14\nCALL OPS\n\n31\.12\.2026 00:00:02 UTC · ACARS H1 · Reykjavík\nFINAL$/);
+    assert.equal(row.reports.length,4);
+    assert.match(row.reportText,/\n\n31\.12\.2026 00:00:01 UTC · ACARS H1 · Shannon\nGATE 14\nCALL OPS\n\n31\.12\.2026 00:00:01 UTC · ACARS H1 · Ohne Klartext · Shannon\n\n31\.12\.2026 00:00:02 UTC · ACARS H1 · Reykjavík\nFINAL$/);
     assert.doesNotMatch(row.reportText,/OTHER|UNKNOWN/);
     assert.equal(model.snapshot(now+4000).length,2);
     for(let i=0;i<210;i++) model.receive({...acars,gs:3,message:String(i)},now+5000+i);
     assert.equal(row.reports.length,200);
     assert.ok(row.reportText.endsWith('\n209'));
     assert.equal(model.snapshot(now+31*60*1000).length,0);
+});
+
+test('Textlose HFDL-Meldungen zeigen Typ, Empfangszeit und Bodenstation beim zugeordneten Flugzeug',()=>{
+    const model=new HfdlAircraft();
+    const now=Date.UTC(2026,11,30,0,25,23);
+    function receive(bytes,msg) {
+        const block=withFcs(bytes);
+        const frame=Uint8Array.from([...withFcs([1,7,42,16,block.length-1]),...block]);
+        const [item]=parseFrame(frame,()=>msg);
+        model.receive(item,now);
+    }
+    receive([0x9f,0x3c,0x48,0x2c,42,0,0,0]);
+    receive([0x5f,0x3c,0x48,0x2c,42,0,0,0]);
+    for (const fields of [{label:'_d',ack:'2'},{label:'_d',ack:'!'},{label:'SA',msg_text:'  '},
+        {label:'H1',reassembly:'duplicate'},{label:'H1',msg_text:'GATE 14'}]) {
+        receive([0x1d,255,255,1],{crc_ok:true,...fields});
+    }
+    receive([0x1d,255,208]);
+    receive([0x1d,255,210]);
+    receive([0x1d,255,222]);
+    receive([0x1d]);
+    const [row]=model.snapshot(now);
+    assert.equal(row.icao,'3C1234');
+    assert.deepEqual(row.reports,[
+        'Anmeldebestätigung','Wiederanmeldung bestätigt','ACARS _d · Empfangsbestätigung · Block 2',
+        'ACARS _d · Allgemeine Antwort','ACARS SA · Statusmeldung','ACARS H1 · Wiederholung',
+        'ACARS H1','Systemtabelle','Systemtabelle angefordert','Echomeldung','Datenmeldung'
+    ].map(label=>'30.12.2026 00:25:23 UTC · '+label+' · Shannon'+(label==='ACARS H1' ? '\nGATE 14' : '')));
+    assert.equal(row.count,row.reports.length);
+    assert.equal(row.reportText,row.reports.join('\n\n'));
+    model.receive({gs:7,ac:42,link:'LOGON',kind:'Frequency',icao:row.icao},now+1000);
+    assert.match(row.reportText,/00:25:24 UTC · Anmeldeanfrage · Frequenzbericht · Shannon$/);
+    model.receive({gs:7,ac:42,link:'LOGOFF',icao:row.icao},now+2000);
+    receive([0x1d]);
+    assert.match(row.reportText,/00:25:25 UTC · Abmeldeanfrage · Shannon$/);
 });
 
 test('Temporäre IDs gelten pro Bodenstation, Positionsverlauf enthält nur empfangene Punkte',()=>{
