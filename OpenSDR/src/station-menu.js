@@ -5,12 +5,13 @@ import { repeaterChoices, repeaterInputLabel, repeaterPreset, repeaterStatus } f
 
 // Die virtuelle Liste ersetzt Zeilen beim Scrollen. Nur am Container lauschen
 // und die Senderdaten bereits beim Oeffnen des Menues festhalten.
-export function initStationMenu(list, menu, search, rowFor, saveFavorite, tune, selected = () => null) {
+export function initStationMenu(list, menu, search, rowFor, saveFavorite, tune, selected = () => null, canTune = () => true) {
     const doc = list.ownerDocument, win = doc.defaultView;
     const [action, favorite] = menu.querySelectorAll('button');
     const buttons = [action, favorite];
     let origin, station, sourceRow;
     function addFrequency(label, preset) {
+        if (!preset || !canTune(preset.hz)) return;
         const button = doc.createElement('button');
         button.type = 'button';
         button.setAttribute('role','menuitem');

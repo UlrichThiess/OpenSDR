@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.0.4 – KiwiSDR-Empfangsbereich
+
+Beim Abstimmen im Spektrum und Wasserfall stoppt die Frequenz ohne Warnmeldung an der Empfangsgrenze. Favoriten und Sender außerhalb des Bereichs sind ausgegraut und lassen sich erst mit einem passenden Empfänger wieder auswählen. Favoriten bleiben bearbeitbar.
+
 ## 2.9.0.3 – Gesamtes KiwiSDR-Spektrum
 
 Spektrum, Wasserfall und Radioskala zeigen bei **1×** den gesamten Frequenzbereich des KiwiSDR. Ein Doppelklick auf die Frequenzachse öffnet die Übersicht. Bisher gespeicherte Ausschnitte behalten ihre Breite und Lage.

@@ -55,14 +55,23 @@ test('Verschobener Kiwi-Ausschnitt umfasst beide Randfrequenzen, auch bei Suche 
 
 test('KW-Klick meldet Direct Sampling nur bei RTL mit ausgeschalteter Direktabtastung', async () => {
     const main = read('main.js');
-    const code = main.slice(main.indexOf('function stationElement('), main.indexOf('// Skala und Senderliste'));
+    const code = main.slice(main.indexOf('function limitKiwiFrequency('), main.indexOf('async function tune(')) +
+        main.slice(main.indexOf('function stationElement('), main.indexOf('// Skala und Senderliste'));
     let receiver = 'kiwi', direct = 'off';
     const calls = [], errors = [];
     const document = { createElement: () => ({ ownerDocument: document, dataset:{}, append(){}, addEventListener(name,fn){ this[name]=fn; } }) };
-    const station = runInNewContext(code + '\nstationElement', { document, stationMode, stationCells, locatorCenter, state:{custom:[]},
+    const station = runInNewContext(code + '\nstationElement', { MIN_HZ, MAX_HZ,
+        isKiwi:()=>receiver==='kiwi', selectedKiwi:()=>({bands:[6000000,7000000]}), document, stationMode, stationCells, locatorCenter, state:{custom:[]},
         receiverSource:()=>receiver, $:id=>({ value:id==='direct-sampling'?direct:'' }), t:text=>text,
         stationLanguageTime:new Date(), tunePreset:preset=>calls.push(preset.hz), showMessage:text=>errors.push(text), window:{scrollTo(){}} });
+    for (const khz of [5999.999,7000.001]) {
+        const unavailable = station({...rows[0],khz});
+        assert.equal(unavailable.disabled,true);
+        await unavailable.click();
+    }
+    assert.equal(calls.length,0);
     const button = station(rows[0]);
+    assert.equal(button.disabled,false);
     assert.match(button.dataset.help, /Frankreich · Europa/);
     for (receiver of ['kiwi','sdrplay','demo']) await button.click();
     assert.equal(errors.length,0);
@@ -273,7 +282,7 @@ test('Bereich waehlt nur vor, das Band stimmt sofort ab und schaltet nur den Spe
     const calls = [];
     const app = runInNewContext(code + '({updateStationBands, setStationBands, wireStationBands, followStationBand})', {
         state, rfZoom, MIN_HZ, MAX_HZ, bandSettings, bandCenter, catalogBands, isCatalog, bandGroups, bandForStation, stationBandHelp, stationBandName, $,
-        Option:class {}, isKiwi:()=>false, t:v=>v, bandRegion:()=>'1', bandCountry:()=>'DE',
+        Option:class {}, canTuneFrequency:()=>true, t:v=>v, bandRegion:()=>'1', bandCountry:()=>'DE',
         favoriteBandPlan:()=>matchingBands('all','','1','DE'), radioDial:{refresh(){}},
         wireBandPicker(trigger,popup,read,select) { assert.equal(trigger,button); options=read; pick=select; return () => opens++; },
         renderStations() { renders++; }, persistPreferences() { saves++; },

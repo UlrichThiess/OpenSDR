@@ -630,7 +630,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     const section = (start, end) => main.slice(main.indexOf(start), main.indexOf(end, main.indexOf(start)));
     const noop = () => {};
     Object.assign($('bandwidth'),{id:'bandwidth', ownerDocument:{createElement:element}});
-    const actions = runInNewContext(section('async function tune(', 'function changeMode(') +
+    const actions = runInNewContext(section('function limitKiwiFrequency(', 'function changeMode(') +
         section('async function tunePreset(', 'const favoriteBandPlan =') +
         section('function selectedDigitalService(', '// Skala und Senderliste') +
         '({stationElement, digitalStationElement, tune, tunePreset})', {

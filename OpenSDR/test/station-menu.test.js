@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { initStationMenu } from '../src/station-menu.js';
 import { stationMatches } from '../src/stations.js';
 
-function setup(station) {
+function setup(station, canTune) {
     const doc = new EventTarget();
     doc.defaultView = Object.assign(new EventTarget(), {innerWidth:640,innerHeight:480});
     const list = Object.assign(new EventTarget(), {ownerDocument:doc});
@@ -31,7 +31,7 @@ function setup(station) {
     const saved = [];
     const tuned = [];
     initStationMenu(list,menu,search,el=>el===row && (station || {station:cell.textContent,khz:3975,mode:'AM'}),
-        item=>saved.push(item), preset=>tuned.push(preset), ()=>tuned.at(-1)?.station);
+        item=>saved.push(item), preset=>tuned.push(preset), ()=>tuned.at(-1)?.station,canTune);
     return {action,favorite,saved,menu,search,open,doc,cell,row,buttons,tuned};
 }
 
@@ -167,4 +167,15 @@ test('Relaismenue kennzeichnet historische und unbestaetigte Angaben vor der Aus
     const old = setup({...base,inputStatus:'historical',inputs:[430687500]});
     old.open();
     assert.equal(old.buttons[2].textContent,'-7.6 MHz : 430.6875 MHz · Historische Angabe');
+});
+
+test('Crossband-Relais bietet am KiwiSDR nur die erreichbare Eingabe an', () => {
+    const row = {station:'DM0DOS',repeater:true,country:'DE',khz:439187.5,inputs:[431587500,29560000],mode:'NBFM'};
+    const {open,buttons,tuned} = setup(row, hz=>hz<=30000000);
+    open();
+    assert.deepEqual(buttons.slice(2).map(b=>b.textContent),['-409.6275 MHz : 29.560 MHz']);
+    buttons[2].dispatchEvent(new Event('click'));
+    assert.equal(tuned[0].hz,29560000);
+    open();
+    assert.equal(buttons.length,3);
 });

@@ -127,7 +127,7 @@ export function favoriteInsertion(rectangles, x, y) {
 
 const contains = (rect, x, y) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 
-export function initFavorites(list, { getItems, getFrequency = () => null, getSort = () => 'manual', getBands = () => bands, onChange, onSelect, onEdit, label, details = favoriteDetails, isActive, isMutable = () => true, contextEdit = true, onRender = () => {}, fallbackFocus = () => byId('save-preset') }) {
+export function initFavorites(list, { getItems, getFrequency = () => null, getSort = () => 'manual', getBands = () => bands, onChange, onSelect, onEdit, label, details = favoriteDetails, isActive, isSelectable, isMutable = () => true, contextEdit = true, onRender = () => {}, fallbackFocus = () => byId('save-preset') }) {
     let drag = null, suppressClick = false;
     const announcement = document.createElement('span');
     announcement.className = 'sr-only'; announcement.setAttribute('role', 'status');
@@ -162,6 +162,8 @@ export function initFavorites(list, { getItems, getFrequency = () => null, getSo
             button.className = 'preset'; button.type = 'button'; button.draggable = false;
             button.textContent = label(preset);
             button.dataset.help = details(preset);
+            // Nur das Abstimmen sperren. F2, Kontextmenue und Ziehen bleiben verfuegbar.
+            if (isSelectable) button.setAttribute('aria-disabled', String(!isSelectable(preset)));
             const mutable = isMutable(preset);
             if (!mutable) button.classList.add('preset-fixed');
             if (mutable || !contextEdit) {
@@ -251,7 +253,8 @@ export function initFavorites(list, { getItems, getFrequency = () => null, getSo
     }, true);
     list.addEventListener('click', (event) => {
         const button = event.target.closest('.preset');
-        if (button) onSelect(getItems()[Number(button.parentElement.dataset.index)]);
+        const preset = button && getItems()[Number(button.parentElement.dataset.index)];
+        if (preset && (!isSelectable || isSelectable(preset))) onSelect(preset);
     });
     list.addEventListener('contextmenu', (event) => {
         const button = event.target.closest('.preset');

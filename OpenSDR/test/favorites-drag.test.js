@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initFavorites } from '../src/favorites.js';
 
-function fixture(run, { grouped = false } = {}) {
+function fixture(run, { grouped = false, isSelectable } = {}) {
     class Element {
         constructor() {
             this.children = []; this.parentElement = null; this.className = ''; this.dataset = {}; this.style = {}; this.listeners = {};
@@ -53,14 +53,14 @@ function fixture(run, { grouped = false } = {}) {
         }
     }
     try {
-        const render = initFavorites(list, { getItems: () => items, getSort: () => sorting,
+        const render = initFavorites(list, { isSelectable, getItems: () => items, getSort: () => sorting,
             onChange: (value, reordered) => { items = value; writes++; if (reordered) sorting = 'manual'; },
             onSelect: () => selections++, onEdit: index => { edits++; editedIndex = index; }, label: item => item.name });
         render();
         const names = () => items.map(item => item.name);
         const visible = () => list.children.filter(child => child.classList.contains('preset-wrapper')).map(child => child.querySelector('.preset').textContent);
         const begin = () => { fire('pointerdown', { clientX: 50, clientY: 55 }, list.children[0].children[0]); fire('pointermove'); assert.deepEqual(visible(), ['B', 'C', 'A']); };
-        run({ list, body, panel, fire, begin, names, visible, writes: () => writes, selections: () => selections, edits: () => edits,
+        run({ list, body, panel, fire, begin, names, visible, render, writes: () => writes, selections: () => selections, edits: () => edits,
             editedIndex: () => editedIndex, sorting: () => sorting, sort: value => { sorting = value; render(); } });
     } finally { Object.assign(globalThis, previous); }
 }
@@ -140,4 +140,26 @@ test('Entfernen ausserhalb, Rueckkehr ins Fenster und normaler Klick behalten ih
         fire('click', { detail: 1 }, button); assert.equal(selections(), 1); assert.equal(writes(), 0);
         fire('contextmenu', {}, button); assert.equal(edits(), 1); assert.deepEqual(names(), ['A', 'B', 'C']);
     });
+});
+
+test('Gesperrte Favoriten bleiben bearbeitbar und werden beim Empfaengerwechsel wieder aktiv', () => {
+    let high = 30000000;
+    fixture(({ list, fire, render, selections, editedIndex, names }) => {
+        const fm = list.children.at(-1).children[0];
+        assert.equal(fm['aria-disabled'], 'true');
+        fire('click', { detail: 1 }, fm);
+        fire('click', { detail: 0 }, fm);
+        assert.equal(selections(), 0);
+        fire('keydown', { key: 'F2' }, fm);
+        assert.equal(editedIndex(), 2);
+        fire('click', { detail: 1 }, list.children[0].children[0]);
+        assert.equal(selections(), 1);
+        high = 108000000;
+        render();
+        const enabled = list.children.at(-1).children[0];
+        assert.equal(enabled['aria-disabled'], 'false');
+        fire('click', { detail: 0 }, enabled);
+        assert.equal(selections(), 2);
+        assert.deepEqual(names(), ['A', 'B', 'C']);
+    }, { grouped: true, isSelectable: preset => preset.hz <= high });
 });

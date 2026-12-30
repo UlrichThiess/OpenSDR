@@ -99,13 +99,13 @@ function favoriteDialog(directory = [], extra = {}) {
     const rds = { stationName:'RDS', reset(){} };
     const stationBands = new Map(), stationSelection = {area:'all', band:'all'};
     const noop = () => {};
-    const api = runInNewContext(section('async function tune(', 'function changeMode(') +
+    const api = runInNewContext(section('function limitKiwiFrequency(', 'function changeMode(') +
         section('async function tunePreset(', 'const favoriteBandPlan =') +
         section('function openFavoriteDialog(', 'function syncStationClock(') +
         section('function selectedDigitalService(', 'function digitalStationElement(') +
         section('function stationFilters(', 'function renderStations(') +
-        '({tunePreset, tune, openFavoriteDialog, draft:()=>favoriteDraft.preset})', {
-        MIN_HZ, activeMaxHz:()=>MAX_HZ, isFtMode, defaultFilterWidth, filterWidth, selectBandwidth, stationWidth, applyBandwidth:noop, $, state, isCatalog, stationMode, stationCovers, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
+        '({tunePreset, tune, canTuneFrequency, openFavoriteDialog, draft:()=>favoriteDraft.preset})', {
+        MIN_HZ, MAX_HZ, activeMaxHz:()=>MAX_HZ, isFtMode, defaultFilterWidth, filterWidth, selectBandwidth, stationWidth, applyBandwidth:noop, $, state, isCatalog, stationMode, stationCovers, favoriteDraft:null, stationFocusHz:null, t:text=>text, formatMHz:String,
         renderStations:noop, renderDigits:noop, followStationBand:noop, setAxes:noop, persistPreferences:noop,
         isKiwi:()=>false, cancelDabSearch:noop, updateReceiverControls:noop, renderPresets:{refreshActive:noop},
         dabView:{setFrequency:noop,selectedName:()=>'DAB Radio'}, dvb:{setFrequency:noop,station:()=>({id:42,label:'TV'})},
@@ -339,4 +339,27 @@ test('WFM-Favoriten stellen die individuelle Filterbreite auch ohne Wechsel der 
         assert.equal(hardware.pop(),600000);
         assert.equal(state.bandwidthSelected,true);
     }
+});
+
+test('KiwiSDR begrenzt freie Diagrammabstimmung lautlos und weist unerreichbare Sender unveraendert ab', async () => {
+    let bands = [6000000, 10000000];
+    const updates = [];
+    const { api, state } = favoriteDialog([], {
+        isKiwi:()=>!!bands, selectedKiwi:()=>({bands}), kiwi:{configure:()=>updates.push(state.hz)},
+        showMessage:assert.fail, changeMode:assert.fail
+    });
+    for (const hz of [6000000, 10000000]) assert.ok(api.canTuneFrequency(hz));
+    for (const hz of [5999999, 10000001, NaN]) assert.equal(api.canTuneFrequency(hz),false);
+    await api.tunePreset({hz:99500000,mode:'WBFM'});
+    await api.tunePreset({hz:5100000,mode:'USB',fromList:true,station:{khz:5100}});
+    await api.tunePreset({hz:10200000,mode:'USB',fromChart:true,dialName:'Test'});
+    assert.deepEqual([state.hz,state.mode,updates.length],[6150000,'AM',0]);
+    for (const hz of [5000000, 4900000, 11000000, 12000000, 7500000]) await api.tune(hz,{fromChart:true});
+    assert.deepEqual(updates,[6000000,10000000,7500000]);
+    bands = [0,30000000];
+    await api.tune(0,{fromChart:true});
+    assert.equal(state.hz,MIN_HZ);
+    assert.equal(api.canTuneFrequency(30000000),true);
+    bands = null;
+    assert.equal(api.canTuneFrequency(99500000),true);
 });

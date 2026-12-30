@@ -270,7 +270,10 @@ let kiwiReceivers = preferences.kiwiReceivers;
 let kiwiPicker;
 let sourceMenu;
 const isKiwi = () => $('source').value.startsWith('kiwi:');
-const selectedKiwi = () => kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value);
+function selectedKiwi() {
+    const source = $('source').value;
+    return kiwiReceivers.find(row => 'kiwi:' + row.url === source);
+}
 
 function receiverSource() {
     if (isKiwi()) return 'kiwi';
@@ -540,9 +543,27 @@ function setAxes() {
     });
 }
 
+function limitKiwiFrequency(hz) {
+    const [low, high] = selectedKiwi()?.bands ?? [MIN_HZ, 30000000];
+    return Math.max(MIN_HZ, low, Math.min(high, MAX_HZ, hz));
+}
+
+function canTuneFrequency(hz) {
+    return !isKiwi() || (Number.isFinite(hz) && limitKiwiFrequency(hz) === hz);
+}
+
 async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rttySettings, hardwareBandwidth = station?.hardwareBandwidth, rxBandwidth = station?.rxBandwidth, fromList = false, fromChart = false, byDial = false, keepStationView = false, autoFilterHz } = {}) {
-    if (isKiwi() && (!Number.isFinite(hz) || hz < Math.max(MIN_HZ, selectedKiwi()?.bands[0] || 0) || hz > (selectedKiwi()?.bands[1] || 30000000))) {
-        showMessage(kt('frequency'), true); $('frequency').value = formatMHz(state.hz); return;
+    if (isKiwi()) {
+        const limited = limitKiwiFrequency(hz);
+        // Nur freie Mausabstimmung am Rand anhalten. Einen Sender niemals
+        // ersatzweise auf der Grenzfrequenz mit seiner Betriebsart einstellen.
+        if (limited !== hz) {
+            if (!fromChart || mode || station || !Number.isFinite(hz) || limited === state.hz) {
+                $('frequency').value = formatMHz(state.hz);
+                return;
+            }
+            hz = limited;
+        }
     }
     const maxHz = activeMaxHz();
     if (!Number.isFinite(hz) || hz < MIN_HZ || hz > maxHz) {
@@ -1228,6 +1249,7 @@ const favoriteBandPlan = () => matchingBands('all', '', bandRegion(), bandCountr
 const renderPresets = initFavorites($('presets'), {
     getItems: () => state.custom,
     getFrequency: () => state.hz,
+    isSelectable: preset => canTuneFrequency(preset.hz),
     isActive: preset => isFavoriteActive(preset, { hz: state.hz, mode: state.mode,
         service: state.mode === 'DVB' ? dvb?.station()?.id : $('dab-service').value === '' ? null : Number($('dab-service').value), name: state.mode === 'DVB' ? dvb?.station()?.label : dabView?.selectedName() || '' }),
     getSort: () => state.favoriteSort,
@@ -1354,17 +1376,19 @@ function digitalStationElement(row) {
 }
 
 function stationElement(row, showMode = false) {
+    const hz = Math.round(row.khz * 1000);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'station-row';
+    button.disabled = !canTuneFrequency(hz);
     const element = stationCells(button, row, document, locatorCenter($('band-locator').value), stationLanguageTime, showMode);
     if (row.hfdl) markHfdl(element,row,hfdlActivity);
     button.addEventListener('click', async () => {
+        if (button.disabled) return;
         if (receiverSource() === 'usb' && (!row.local || row.hfdl) && row.khz < 29000 && $('direct-sampling').value === 'off') {
             showMessage(t('Unter 29 MHz kann am HF-Eingang des Sticks Direct Sampling (Q/I) erforderlich sein.'), state.playing);
         }
-        const hz = Math.round(row.khz * 1000), mode = stationMode(row);
-        await tunePreset({ hz, mode, service: row.service, station: row, fromList: true });
+        await tunePreset({ hz, mode: stationMode(row), service: row.service, station: row, fromList: true });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     return element;
@@ -1714,7 +1738,7 @@ function renderStations({ saved, keepPosition = state.switchingUsb } = {}) {
     const dx = area === 'dx', catalog = isCatalog(area);
     const directory = dx ? state.dxSpots : stationDirectory();
     const search = JSON.stringify([query, area, id, spectrum, currentOnly, state.mode, stationSort]);
-    const key = JSON.stringify([search, stationPlan, bounds, date, $('band-locator').value, services, digital && dabScanner.active]);
+    const key = JSON.stringify([search, stationPlan, bounds, date, $('band-locator').value, services, digital && dabScanner.active, $('source').value]);
     const reset = search !== lastStationSearch;
     const changed = directory !== lastStationDirectory;
     if (changed || key !== lastStationKey) {
@@ -2057,11 +2081,7 @@ async function tuneStationBand(band) {
         return;
     }
     const hz = bandCenter(band);
-    const limits = isKiwi() && (selectedKiwi()?.bands || [MIN_HZ, 30000000]);
-    if (limits && (hz < Math.max(MIN_HZ, limits[0]) || hz > limits[1])) {
-        showMessage(kt('frequency'), true);
-        return;
-    }
+    if (!canTuneFrequency(hz)) return;
     // Die Betriebsart setzt die Filterbreite und kann die Abtastrate aendern.
     if (band.mode) {
         changeMode(band.mode);
@@ -2372,7 +2392,7 @@ function wireControls() {
         renderStations();
     }).observe($('panel-content-stations'), { attributes: true, attributeFilter: ['hidden'] });
     const tuneRepeater = preset => {
-        if (!preset) return false;
+        if (!preset || !canTuneFrequency(preset.hz)) return false;
         tunePreset(preset).catch(error => showMessage(error.message, true));
         return true;
     };
@@ -2386,7 +2406,7 @@ function wireControls() {
         if (state.playing) displayClock.prioritizeInput();
     }, { passive:true });
     initStationMenu($('stations'), $('station-menu'), $('station-search'), stationList.rowFor,
-        row => openFavoriteDialog(null, row), tuneRepeater, () => state.tunedStation);
+        row => openFavoriteDialog(null, row), tuneRepeater, () => state.tunedStation, canTuneFrequency);
     wireRepeaterShortcut(() => tuneRepeater(toggleRepeater(state, stationResults)));
     $('station-search').addEventListener('input', searchStations);
     wireStationTyping($('station-search'));
