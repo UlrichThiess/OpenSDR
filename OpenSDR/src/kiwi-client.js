@@ -7,7 +7,7 @@ import { dcfTone, dcfWidth } from './dcf77/decoder.js';
 import { sstvScheme } from './sstv/channels.js';
 import { isFtMode } from './ft8/modes.js';
 import { rttyTone } from './rtty.js';
-import { KIWI_MODES, kiwiFm, kiwiProfile, kiwiSoundCommands } from './kiwi-profiles.js';
+import { KIWI_MODES, KIWI_WATERFALL_HZ, kiwiFm, kiwiProfile, kiwiSoundCommands } from './kiwi-profiles.js';
 import { KiwiAdpcm } from './kiwi-adpcm.js';
 import { KiwiAnalysis } from './kiwi-analysis.js';
 import { kiwiTarget, logKiwiFailure } from './kiwi-directory.js';
@@ -117,7 +117,8 @@ export class KiwiClient {
         Object.assign(this, { url, player, tuning, profile, view, onError, onSamples, onSpectrumStatus, makeSocket });
         this.trace = new KiwiAnalysis();
         this.session = Date.now() + Math.floor(Math.random() * 1000); this.closed = false;
-        this.sampleVersion = 0; this.sampleTime = 0; this.maxFrequency = 30000000; this.calibration = 0;
+        this.sampleVersion = 0; this.sampleTime = 0; this.maxFrequency = KIWI_WATERFALL_HZ; this.calibration = 0;
+        this.spectrum = new Float32Array(1024);
         this.lastAudio = 0; this.db = -Infinity; this.sequence = null; this.frequencyOffset = 0;
         this.spectrumStatus = ''; this.reopened = false; this.restarted = false;
     }
@@ -171,10 +172,10 @@ export class KiwiClient {
         // Kiwi liefert 1024 Messpunkte pro Zeile. Nur so weit einzoomen,
         // dass die ganze sichtbare Achse weiterhin vom Server abgedeckt ist.
         const view = this.view?.();
-        const width = view ? Math.max(view.max - view.min, KIWI_SPAN * 1024 / view.resolution) : KIWI_SPAN;
+        const width = view ? view.max - view.min : KIWI_SPAN;
         const zoom = Math.max(0, Math.min(14, Math.floor(Math.log2(this.maxFrequency / width))));
         const span = this.maxFrequency / 2 ** zoom;
-        const middle = view && span < KIWI_SPAN ? (view.min + view.max) / 2 : this.tuning().hz;
+        const middle = view ? (view.min + view.max) / 2 : this.tuning().hz;
         const center = Math.max(span / 2, Math.min(this.maxFrequency - span / 2, middle - this.frequencyOffset));
         return { zoom, center };
     }
@@ -346,7 +347,8 @@ export class KiwiClient {
             }
             if (stream === 'SND' && v.audio_rate) this.send(socket, `SET AR OK in=${Math.round(Number(v.audio_rate))} out=${this.player.sampleRate}`);
             if (v.freq_offset !== undefined && Number.isFinite(Number(v.freq_offset))) this.frequencyOffset = Number(v.freq_offset) * 1000;
-            if (v.bandwidth && Number(v.bandwidth) > 0) this.maxFrequency = Number(v.bandwidth);
+            if (Number.isFinite(Number(v.bandwidth)) && Number(v.bandwidth) > 0) this.maxFrequency = Number(v.bandwidth);
+            if (this.readyWaterfall && (v.freq_offset !== undefined || v.bandwidth)) this.updateWaterfall();
             if (v.wf_cal && Number.isFinite(Number(v.wf_cal))) this.calibration = Number(v.wf_cal);
             if (stream === 'SND' && v.sample_rate && !this.readySound) {
                 const rate = Number(v.sample_rate);
@@ -419,7 +421,7 @@ export class KiwiClient {
             const start = message.start * this.maxFrequency / waterfallBins + this.frequencyOffset;
             const requested = this.waterfallView();
             const hz = requested.center + this.frequencyOffset;
-            if (message.zoom > 14 || hz < start || hz > start + this.maxFrequency / 2 ** message.zoom ||
+            if (message.zoom !== requested.zoom || hz < start || hz > start + this.maxFrequency / 2 ** message.zoom ||
                 !message.values.some(value => value !== message.values[0])) {
                 this.trace.record('ignored', { stream, bytes }); return;
             }
@@ -431,19 +433,19 @@ export class KiwiClient {
         }
     }
     frequency() { return this.frameCenter; }
-    getSpectrum(output) {
+    getSpectrum(output = this.spectrum) {
         output.fill(-Infinity);
-        if (!this.frame) return;
+        if (!this.frame) return output;
         const frame = this.frame, span = this.maxFrequency / 2 ** frame.zoom;
         const start = frame.start * this.maxFrequency / waterfallBins + this.frequencyOffset;
-        this.frameRate = Math.min(span, KIWI_SPAN);
-        this.frameCenter = span < KIWI_SPAN ? start + span / 2 : this.tuning().hz;
+        this.frameRate = span;
+        this.frameCenter = start + span / 2;
         // OpenSDR erwartet FFT-Reihenfolge: positive, dann negative Frequenzen.
         for (let i = 0; i < output.length; i++) {
-            const hz = this.frameCenter + (i < output.length / 2 ? i : i - output.length) * this.frameRate / output.length;
-            const bin = Math.floor((hz - start) / span * frame.values.length);
-            if (bin >= 0 && bin < frame.values.length) output[i] = frame.values[bin] + this.calibration;
+            const bin = Math.floor((i / output.length + .5) % 1 * frame.values.length);
+            output[i] = frame.values[bin] + this.calibration;
         }
+        return output;
     }
     meter() { const active = !this.closed && this.started && Date.now() - this.lastAudio < 1500;
         return { active, rmsDb: this.db, peakDb: this.db, clipped: active && this.trace.time() < this.overloadUntil,

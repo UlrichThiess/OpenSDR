@@ -460,7 +460,7 @@ function formatMHz(hz) {
 const plotPreferences = initPlotPreferences(preferences.controls);
 const rfZoom = createRfZoom(state, (previous, manualResolution) => {
     // Beim reinen Verschieben auch bei Rundungsfehlern die manuelle FFT behalten.
-    if (!manualResolution && Math.abs(state.zoom - previous.zoom) > 1e-8) {
+    if (!manualResolution && state.rf.lowerEdge?.() === undefined && Math.abs(state.zoom - previous.zoom) > 1e-8) {
         const field = $('spectrum-resolution'), value = String(resolutionForZoom(state.zoom));
         plotPreferences['spectrum-resolution'] = value;
         if (field.value !== value) {
@@ -474,7 +474,7 @@ const rfZoom = createRfZoom(state, (previous, manualResolution) => {
         state.rf.followRate();
         persistPreferences();
     }
-}, () => state.rf.maxFactor());
+}, () => state.rf.maxFactor(), () => state.rf.lowerEdge?.());
 function plotSpan(id = 'spectrum') { return state.rf.reference() / rfZoom[id].getFactor(); }
 function plotBounds(hz = state.pan?.hz ?? state.hz) { return rfZoom.spectrum.bounds(hz, state.rf.reference()); }
 spectrum.view = () => ({ span: plotSpan(), offset: (state.frequencyOffset || 0) * state.rf.reference() });
@@ -1084,7 +1084,7 @@ async function startKiwi(audioReady, attempt) {
         audioPlayer.setDigital(true);
         kiwi = new KiwiClient({ url: reply.connectionUrl, profile: () => state.kiwiControls.profile(row.url),
             player: audioPlayer, onSamples: signalCapture.kiwi,
-            view: () => ({ ...plotBounds(state.hz), resolution: spec.length }),
+            view: () => plotBounds(state.hz),
             tuning: () => ({ hz: state.hz, mode: state.mode, bandwidth: filterWidth($('bandwidth')), cw: Number($('cw-tone').value) }),
             onError: error => {
                 state.playing = false; audioPlayer.stop().catch(() => {});
@@ -1860,7 +1860,9 @@ function paintCharts(utc = Date.now()) {
     let fresh = false, focus, values = spec;
     if (state.playing && activeSpectrum && activeSpectrum.sampleVersion !== lastSpectrumVersion) {
         lastSpectrumVersion = activeSpectrum.sampleVersion;
-        activeSpectrum.getSpectrum(spec);
+        // Die 1024 Messpunkte des Kiwi direkt verwenden, auch bei hoher USB-FFT.
+        if (isKiwi()) values = activeSpectrum.getSpectrum();
+        else activeSpectrum.getSpectrum(spec);
         focus = activeSpectrum.zoom?.frame?.();
         if (focus) values = focus.values;
         // Vor den ersten IQ-Daten liefert das FFT noch keinen gueltigen Verlauf.
@@ -1896,7 +1898,8 @@ function paintCharts(utc = Date.now()) {
         spectrumHistory.paint(ctx, { width: chart.width, height: chart.height, bounds,
             perspective: Number($('spectrum-angle').value),
             colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, palette: $('spectrum-palette').value,
-            rate, centerHz: state.pan?.hz ?? state.hz, peakRate: measured, peakCenterHz: centerHz, zoom: state.zoom, offset: state.frequencyOffset, ticks: axisTicks.get('spectrum') || [],
+            rate, centerHz: (view.min + view.max) / 2, peakRate: measured, peakCenterHz: centerHz,
+            zoom: rate / (view.max - view.min), ticks: axisTicks.get('spectrum') || [],
             ratio,
             peaks: $('peak-hold').value !== 'off' ? levels.peaks : null });
     } else paintSpectrumTrace(ctx, { width: chart.width, height: chart.height, bounds,
@@ -1939,7 +1942,7 @@ function changeSpectrumResolution() {
 
 function shiftHistory(deltaHz) {
     // Nur ohne gemeinsamen Frequenzbereich ist die gesamte Messung unbrauchbar.
-    if (Math.abs(deltaHz) >= Number($('sample-rate').value)) clearCharts();
+    if (Math.abs(deltaHz) >= (isKiwi() ? state.rf.reference() : Number($('sample-rate').value))) clearCharts();
 }
 
 function wireChart(canvas) {
@@ -2516,6 +2519,7 @@ function currentPreferences() {
     if (scanOrigin) controls['dab-service'] = scanOrigin.service;
     if (dvb?.origin()) controls['dvb-service'] = String(dvb.savedService() ?? '');
     return normalizePreferences({ hz: scanOrigin?.hz ?? dvb?.origin() ?? state.hz, dvbChannels:dvb?.found ?? preferences.dvbChannels, mode: state.mode, step: state.step, followNow: state.followNow, controls, muted: manualMuted, adMuteEnabled: adMute.enabled, favoriteSort: state.favoriteSort, trafficFilter: trafficFilter.value(), dabChannels: foundDabChannels, scope: { levelOffset: state.levelOffset, spectrumMin: state.spectrumMin, spectrumMax: state.spectrumMax, audioMin: state.audioMin, audioMax: state.audioMax, frequencyOffset: state.frequencyOffset },
+        kiwiWaterfallHz: isKiwi() ? state.rf.reference() : undefined,
         autoFilterHz: $('bandwidth').filterRange?.preferred,
         rc28: preferences.rc28, kiwiReceivers, kiwiProfiles: preferences.kiwiProfiles, kiwiSelection: kiwiPicker?.selection() ?? preferences.kiwiSelection,
         stationProfiles: stationProfiles.value, adsbSort: preferences.adsbSort,
@@ -2759,7 +2763,7 @@ const rtty = initRtty({ $,
     },
     onCopy: onDecoderCopy
 });
-state.rf = initRfControls({ $, state, radio, kiwiRate:() => kiwi?.inputRate, bounds:() => plotBounds(state.hz),
+state.rf = initRfControls({ $, state, radio, kiwiRate:() => kiwi?.inputRate, kiwiClient:() => kiwi, bounds:() => plotBounds(state.hz),
     setBounds(view, center, rate) {
         rfZoom.spectrum.setBounds(view, center, rate);
         // Auch bei unveraendertem Zoom (z.B. 1x) die Achsengrenzen aktualisieren.
@@ -2778,7 +2782,7 @@ const rfSplit = initRfSplit(persistPreferences);
 rfFrequencyScale = wireRfFrequency($('rf-frequency'), {
     get: () => plotBounds(state.hz),
     set: bounds => rfZoom.spectrum.setBounds(bounds, state.hz, state.rf.reference()),
-    limits: () => ({ ...rfFrequencyBounds(state.hz, state.rf.reference()), maxFactor: state.rf.maxFactor() }),
+    limits: () => ({ ...rfFrequencyBounds(state.hz, state.rf.reference(), 1, 0, 1, state.rf.lowerEdge()), maxFactor: state.rf.maxFactor() }),
     reset: () => rfZoom.spectrum.setZoom(0)
 });
 dabView.setChannels(foundDabChannels[receiverSource()]);

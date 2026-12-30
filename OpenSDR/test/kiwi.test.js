@@ -5,6 +5,8 @@ import { decodeKiwiMessage, KiwiResampler, KiwiClient, kiwiTuning } from '../src
 import { MonitoredPlayer } from '../src/audio-analysis.js';
 import { normalizePreferences } from '../src/preferences.js';
 import { createBackup, parseBackup } from '../src/settings-backup.js';
+import { createRfZoom } from '../src/plot-zoom.js';
+import { initRfControls } from '../src/rf-controls.js';
 
 const receiver = { url: 'http://receiver.example:8073/', name: 'Test receiver', loc: 'Test site', bands: [0, 30000000] };
 const msg = text => new TextEncoder().encode('MSG ' + text).buffer;
@@ -66,7 +68,8 @@ test('Wasserfall: Padding, Header und absolute Frequenzzuordnung', () => {
     const client = new KiwiClient({ ...receiver, player: {}, tuning: () => ({ hz: 15000000 + 30000000 / 512 }) });
     client.frame = decodeKiwiMessage(packet.buffer);
     const result = new Float32Array(1024); client.getSpectrum(result);
-    assert.equal(result[0], -30); assert.equal(result[1], -30); assert.equal(result[200], -100);
+    assert.equal(client.frameRate, 30000000 / 256);
+    assert.equal(result[0], -30); assert.equal(result[1], -100); assert.equal(result[200], -100);
     client.close();
 });
 
@@ -395,6 +398,101 @@ test('Kiwi-Analyse trennt Paketabstand, Sequenzluecke, leeren Puffer und verzoeg
     assert.equal(frozen.summary.SND.packets,1);
 });
 
+test('Kiwi-Uebersicht zeigt alle 1024 Werte von 0 bis 30 MHz bei beliebiger Abstimmung', async t => {
+    const f = connection(t), wf = f.sockets[0];
+    const state = { zoom: 1, hz: 7100000 };
+    const $ = id => ({ value: id === 'source' ? 'kiwi:' + receiver.url : '96000', addEventListener() {} });
+    const rf = initRfControls({ $, state, kiwiClient: () => f.client });
+    const plot = createRfZoom(state, () => f.client.updateWaterfall(), rf.maxFactor, rf.lowerEdge).spectrum;
+    f.client.view = () => plot.bounds(state.hz, rf.reference());
+    wf.setup();
+    const snd = await f.play(), commands = snd.sent.slice();
+    assert.ok(wf.sent.includes('SET zoom=0 cf=15000'));
+    for (const hz of [1000, 7100000, 29999000]) {
+        state.hz = f.tuning.hz = hz;
+        assert.deepEqual(f.client.view(), { min: 0, max: 30000000 });
+    }
+    const packet = new Uint8Array(row());
+    packet.fill(0, 4, 12);
+    for (let i = 0; i < 1024; i++) packet[16 + i] = 100 + i % 127;
+    wf.push(packet.buffer);
+    const values = f.client.getSpectrum();
+    assert.equal(f.client.frequency(), 15000000);
+    assert.equal(f.client.frameRate, 30000000);
+    assert.equal(values.length, 1024);
+    for (let i = 0; i < 1024; i++) assert.equal(values[(i + 512) % 1024], packet[i + 16] - 255);
+    plot.setZoom(1);
+    assert.deepEqual(f.client.view(), { min: 15000000, max: 30000000 });
+    assert.equal(wf.sent.at(-1), 'SET zoom=1 cf=22500');
+    plot.setBounds({ min: 0, max: 1500000 }, state.hz, rf.reference());
+    assert.deepEqual(f.client.view(), { min: 0, max: 1500000 });
+    assert.equal(wf.sent.at(-1), 'SET zoom=4 cf=937.5');
+    wf.push(packet.buffer);
+    assert.equal(f.client.sampleVersion, 1, 'Alte Uebersicht nach Zoom verworfen');
+    state.hz = f.tuning.hz = 1000;
+    plot.setZoom(0); plot.setZoom(1);
+    assert.deepEqual(f.client.view(), { min: 0, max: 15000000 });
+    assert.equal(wf.sent.at(-1), 'SET zoom=1 cf=7500');
+    plot.setZoom(20);
+    assert.deepEqual(f.client.view(), { min: 500, max: 1500 });
+    assert.equal(wf.sent.at(-1), 'SET zoom=14 cf=1');
+    assert.deepEqual(snd.sent, commands);
+});
+
+test('Kiwi meldet eine andere Wasserfallbreite und einen Konverterversatz', async t => {
+    const f = connection(t), wf = f.sockets[0];
+    const state = { zoom:1, hz: 144500000 };
+    f.tuning.hz = state.hz;
+    const $ = () => ({ value: 'kiwi:' + receiver.url, addEventListener() {} });
+    const rf = initRfControls({ $, state, kiwiClient: () => f.client });
+    const plot = createRfZoom(state, () => {}, rf.maxFactor, rf.lowerEdge).spectrum;
+    f.client.view = () => plot.bounds(state.hz, rf.reference());
+    wf.setup('bandwidth=32000000 freq_offset=120000');
+    assert.deepEqual(f.client.view(), { min: 120000000, max: 152000000 });
+    assert.ok(wf.sent.includes('SET zoom=0 cf=16000'));
+    const packet = new Uint8Array(row()); packet.fill(0, 4, 12);
+    wf.push(packet.buffer); f.client.getSpectrum();
+    assert.equal(f.client.frequency(), 136000000);
+    assert.equal(f.client.frameRate, 32000000);
+    await f.play();
+});
+
+test('Gespeicherte Kiwi-Ausschnitte behalten Breite und Versatz auch nach der Umstellung von 96 kHz', () => {
+    const controls = { source: 'kiwi:' + receiver.url, zoom: 2 };
+    const before = { kiwiReceivers: [receiver], controls, scope: { frequencyOffset: .25 } };
+    const saved = normalizePreferences(before);
+    const restored = normalizePreferences(saved);
+    assert.equal(restored.controls.zoom, saved.controls.zoom);
+    assert.ok(Math.abs(30000000 / 2 ** restored.controls.zoom - 24000) < 1e-6);
+    assert.equal(restored.scope.frequencyOffset * 30000000, 24000);
+    const overview = normalizePreferences({ ...saved, controls: { ...controls, zoom: 0 } });
+    assert.equal(overview.controls.zoom, 0);
+    assert.equal(overview.scope.frequencyOffset, 0);
+    const imported = parseBackup(JSON.stringify({ preferences: before }), { preferences: overview });
+    assert.equal(imported.preferences.controls.zoom, saved.controls.zoom);
+    assert.equal(imported.preferences.scope.frequencyOffset, saved.scope.frequencyOffset);
+});
+
+test('Erster Kiwi startet mit der Gesamtbreite, USB und Kiwi behalten ihren eigenen Zoom', () => {
+    const fields = {};
+    const $ = id => fields[id] ??= { value: '0', dataset: {}, ownerDocument: { createElement: () => ({}) },
+        addEventListener() {}, replaceChildren() {} };
+    const state = { hz: 7100000, mode: 'AM', zoom: 8, frequencyOffset: .125 };
+    $('usb-receiver').value = 'rtl'; $('bandwidth').value = '6000';
+    const rf = initRfControls({ $, state, bounds: () => ({min: 7052000, max: 7148000}) });
+    const select = source => {
+        $('source').value = source;
+        $('sample-rate').value = source === 'usb' ? '2048000' : '96000';
+        rf.refresh();
+        return [state.zoom, state.frequencyOffset, rf.reference()];
+    };
+    assert.deepEqual(select('usb'), [8, .125, 2048000]);
+    assert.deepEqual(select('kiwi:' + receiver.url), [1, 0, 30000000]);
+    state.zoom = 4096; state.frequencyOffset = -.001;
+    assert.deepEqual(select('usb'), [8, .125, 2048000]);
+    assert.deepEqual(select('kiwi:' + receiver.url), [4096, -.001, 30000000]);
+});
+
 test('Aufloesung folgt dem verschobenen Kiwi-Ausschnitt, ohne das Audio neu abzustimmen', async t => {
     const f = connection(t), wf = f.sockets[0];
     const view = { min: 7124000, max: 7148000, resolution: 4096 };
@@ -415,11 +513,10 @@ test('Aufloesung folgt dem verschobenen Kiwi-Ausschnitt, ohne das Audio neu abzu
     assert.equal(data[0], -35);
     view.resolution = 1024;
     f.client.updateWaterfall();
-    assert.equal(wf.sent.at(-1), 'SET zoom=8 cf=7100');
-    f.client.updateWaterfall();
-    assert.equal(wf.sent.filter(command => command.startsWith('SET zoom=')).length, 2);
+    assert.equal(wf.sent.filter(command => command.startsWith('SET zoom=')).length, 1);
     view.min = 7052000; view.resolution = 16384;
     f.client.updateWaterfall();
+    assert.equal(wf.sent.filter(command => command.startsWith('SET zoom=')).length, 2);
     assert.equal(wf.sent.at(-1), 'SET zoom=8 cf=7100');
     assert.deepEqual(sound.sent, commands);
 });

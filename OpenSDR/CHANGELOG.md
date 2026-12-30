@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.0.3 – Gesamtes KiwiSDR-Spektrum
+
+Spektrum, Wasserfall und Radioskala zeigen bei **1×** den gesamten Frequenzbereich des KiwiSDR. Ein Doppelklick auf die Frequenzachse öffnet die Übersicht. Bisher gespeicherte Ausschnitte behalten ihre Breite und Lage.
+
 ## 2.9.0.2 – Verbindungsaufbau zu gespeicherten KiwiSDR
 
 OpenSDR wartet ab der Auswahl höchstens fünf Sekunden auf das erste Audiopaket. Die Statusabfrage darf davon bis zu zwei Sekunden beanspruchen. Bei verzögertem Wasserfall startet die Audioverbindung parallel. Nach **Nicht erreichbar** ist sofort ein neuer Versuch möglich.

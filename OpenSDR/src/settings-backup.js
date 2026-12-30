@@ -67,6 +67,9 @@ export function parseBackup(text, current, now = new Date()) {
     }
     const controls = migrateDisplayControls(preferences.controls ?? {});
     mergedPreferences.controls = { ...base.preferences.controls, ...controls };
+    // Alte Kiwi-Zoomwerte beziehen sich auch beim Import auf 96 kHz.
+    if (typeof controls.source === 'string' && controls.source.startsWith('kiwi:') &&
+        has(controls, 'zoom') && !has(preferences, 'kiwiWaterfallHz')) delete mergedPreferences.kiwiWaterfallHz;
     // Fruehere vollstaendige Exporte liessen offene Fenster und automatische
     // Hoehen weg. Nur diese eindeutig vollstaendigen Dateien vervollstaendigen;
     // bei Teilsicherungen bedeuten fehlende Angaben weiterhin keine Aenderung.

@@ -5,6 +5,7 @@ import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 import { locale } from './i18n.js';
 import { bandwidthLabel, filterWidth, kiwiFilterSpan, selectBandwidth } from './bandwidth.js';
 import { sstvScheme } from './sstv/channels.js';
+import { KIWI_WATERFALL_HZ } from './kiwi-profiles.js';
 
 function fill(field, kind, requested, span, inactive, keepOther = false) {
     const choices = hardwareWidths(kind);
@@ -25,7 +26,7 @@ function fill(field, kind, requested, span, inactive, keepOther = false) {
     field.value = String(keep || choices.includes(requested) ? requested : 0);
 }
 
-export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate = () => undefined, setBounds = () => {} }) {
+export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate = () => undefined, kiwiClient = () => null, setBounds = () => {} }) {
     const receiver = $('hardware-bandwidth'), menu = $('plot-hardware-bandwidth');
     const rate = $('sample-rate'), choice = $('sample-rate-choice'), auto = $('rate-auto');
     const software = $('bandwidth');
@@ -36,12 +37,15 @@ export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate 
     const savedRate = () => $(kind() === 'sdrplay' ? 'rsp-sample-rate' : 'rtl-sample-rate');
     const bypass = () => !usb() || (kind() === 'rtl' && state.hz < 28800000 && $('direct-sampling').value !== 'off');
     const automatic = () => usb() && !digital() && auto.checked;
-    // Ein Ratenwechsel darf den gezoomten Frequenzausschnitt nicht nochmals skalieren.
-    const reference = () => automatic() ? Number(rates().at(-1)) : Number(rate.value);
+    const kiwi = () => $('source').value.startsWith('kiwi:');
+    // Beim Kiwi hat der Wasserfall eine feste Untergrenze. Die Audioabtastrate
+    // begrenzt nur den Filter. USB bleibt um die Abstimmfrequenz zentriert.
+    const lowerEdge = () => kiwi() ? kiwiClient()?.frequencyOffset ?? 0 : undefined;
+    const reference = () => kiwi() ? kiwiClient()?.maxFrequency ?? KIWI_WATERFALL_HZ
+        : automatic() ? Number(rates().at(-1)) : Number(rate.value);
     const maxFactor = () => maxRfZoom(reference());
     const channel = (mode = state.mode, width = filterWidth(software), hz = state.hz) =>
         channelSpan(mode === 'HFDL' ? 'USB' : mode === 'APRS' ? aprsScheme(hz) : mode === 'SSTV' ? sstvScheme(hz) : mode, width || 0);
-    const kiwi = () => $('source').value.startsWith('kiwi:');
     function capacity(mode = state.mode) {
         if (kiwi()) return kiwiFilterSpan(mode, kiwiRate(), Number($('cw-tone').value));
         const sample = automatic() ? Number(rates().at(-1)) : Number(rate.value);
@@ -145,10 +149,20 @@ export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate 
         if (pending) pending.again = true;
         timer = setTimeout(apply, 360);
     }
+    // Bei der ersten Auswahl die ganze Kiwi-Breite zeigen. Beim Wechsel
+    // zwischen lokalem IQ und Kiwi den jeweiligen Ausschnitt wiederherstellen.
+    let remoteView, previousView = { zoom: 1, frequencyOffset: 0 };
     function refresh(requested = Number(receiver.value)) {
+        const remote = kiwi();
+        if (remoteView !== undefined && remote !== remoteView) {
+            const current = { zoom: state.zoom, frequencyOffset: state.frequencyOffset || 0 };
+            Object.assign(state, previousView);
+            previousView = current;
+        }
+        remoteView = remote;
         if (state.zoom > maxFactor()) {
             state.zoom = maxFactor();
-            const limit = .5 - .5/state.zoom;
+            const limit = (remote ? 1 : .5) - .5/state.zoom;
             state.frequencyOffset = Math.min(limit, Math.max(-limit, state.frequencyOffset || 0));
         }
         display(requested);
@@ -193,5 +207,5 @@ export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate 
             Math.max(visible(),channel(mode,Number($('favorite-bandwidth').value),hz)), false, true);
     }
     $('favorite-bandwidth').addEventListener('change', () => favorite());
-    return { select, refresh, width, favorite, capacity, reference, maxFactor, required, followRate, automatic, offset, showRate };
+    return { select, refresh, width, favorite, capacity, reference, lowerEdge, maxFactor, required, followRate, automatic, offset, showRate };
 }

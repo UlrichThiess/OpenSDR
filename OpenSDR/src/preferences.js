@@ -4,7 +4,7 @@ import { hardwareWidths, maxRfZoom } from './hardware-bandwidth.js';
 import { MIN_HZ, MAX_HZ } from './frequency.js';
 import { rc28Settings } from './rc28.js';
 import { normalizeKiwiSelection } from './kiwi-countries.js';
-import { normalizeKiwiProfiles } from './kiwi-profiles.js';
+import { KIWI_WATERFALL_HZ, normalizeKiwiProfiles } from './kiwi-profiles.js';
 import { normalizeKiwiReceivers } from './kiwi-directory.js';
 import { normalizeReceiverProfiles, receiverBandwidths, validFilterWidth } from './receiver-profiles.js';
 import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
@@ -113,12 +113,15 @@ export function normalizePreferences(value, now = new Date()) {
     controls['rsp-gr'] = range(input['rsp-gr'], 20, 59, 40);
     controls['rsp-device-serial'] = typeof input['rsp-device-serial'] === 'string' ? input['rsp-device-serial'].slice(0, 128) : '';
     const autoZoom = controls.source === 'usb' && controls['rate-auto'] && !['DAB','DVB','ADS-B','AIS'].includes(mode) && input['hardware-bandwidth'] != null;
-    const reference = controls.source.startsWith('kiwi:') ? 96000 : ['ADS-B','AIS'].includes(mode) ? 2400000 : mode === 'DAB' ? 2048000 : mode === 'DVB' ? 8000000
+    const kiwi = controls.source.startsWith('kiwi:');
+    const reference = kiwi ? range(config.kiwiWaterfallHz, 1000, MAX_HZ, KIWI_WATERFALL_HZ) : ['ADS-B','AIS'].includes(mode) ? 2400000 : mode === 'DAB' ? 2048000 : mode === 'DVB' ? 8000000
         : Number(autoZoom ? (rsp ? RSP_RATES : RTL_RATES).at(-1) : controls['sample-rate']);
+    // Vor 2.9.0.3 bezogen sich Kiwi-Zoom und Versatz auf 96 kHz.
+    const scale = kiwi && config.kiwiWaterfallHz == null && Number.isFinite(input.zoom) ? reference / 96000 : 1;
     const zoomLimit = Math.log2(maxRfZoom(reference));
-    controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(zoomLimit, input.zoom)) : controls.zoom;
-    const frequencyLimit = .5 - .5 / 2 ** controls.zoom;
-    const frequencyOffset = Number.isFinite(scope.frequencyOffset) ? Math.max(-frequencyLimit, Math.min(frequencyLimit, scope.frequencyOffset)) : 0;
+    controls.zoom = Number.isFinite(input.zoom) ? Math.max(0, Math.min(zoomLimit, input.zoom + Math.log2(scale))) : controls.zoom;
+    const frequencyLimit = (kiwi && controls.zoom > 0 ? 1 : .5) - .5 / 2 ** controls.zoom;
+    const frequencyOffset = Number.isFinite(scope.frequencyOffset) ? Math.max(-frequencyLimit, Math.min(frequencyLimit, scope.frequencyOffset / scale)) : 0;
     controls['dab-service'] = /^\d{1,5}$/.test(input['dab-service']) && Number(input['dab-service']) <= 65535 ? String(input['dab-service']) : '';
     controls['dvb-service'] = /^\d{1,5}$/.test(input['dvb-service']) && Number(input['dvb-service']) <= 65535 ? String(input['dvb-service']) : '';
     if (mode === 'DVB' && (rsp || controls.source === 'demo')) { controls['sample-rate'] = '8000000'; controls['direct-sampling'] = 'off'; }
@@ -137,6 +140,7 @@ export function normalizePreferences(value, now = new Date()) {
         rc28: rc28Settings(config.rc28),
         step: choice(config.step, Array.from({ length: 10 }, (_, i) => 10 ** i), 10000),
         kiwiProfiles: normalizeKiwiProfiles(config.kiwiProfiles, kiwiReceivers),
+        ...(kiwi ? { kiwiWaterfallHz: reference } : {}),
         followNow, controls, kiwiReceivers, kiwiSelection: normalizeKiwiSelection(config.kiwiSelection), muted: bool(config.muted, false), adMuteEnabled: bool(config.adMuteEnabled, false),
         trafficFilter: normalizeTrafficFilter(config.trafficFilter),
         ...(Number.isInteger(config.autoFilterHz) && config.autoFilterHz > 0 && config.autoFilterHz <= 8000000

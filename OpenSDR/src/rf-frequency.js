@@ -4,16 +4,16 @@ import { wirePointerDrag } from './pointer-drag.js';
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 // Ausschnitt relativ zum empfangenen IQ-Band; die Abstimmung bleibt unveraendert.
-export function rfFrequencyBounds(center, rate, zoom = 1, offset = 0, maxFactor = 32) {
+export function rfFrequencyBounds(center, rate, zoom = 1, offset = 0, maxFactor = 32, lower = center - rate / 2) {
     const span = rate / clamp(zoom, 1, maxFactor);
-    const middle = center + clamp(offset, -.5 + span / rate / 2, .5 - span / rate / 2) * rate;
+    const middle = clamp(center + offset * rate, lower + span / 2, lower + rate - span / 2);
     return { min: middle - span / 2, max: middle + span / 2 };
 }
 
-export function rfFrequencyViewport(bounds, center, rate, maxFactor = 32) {
+export function rfFrequencyViewport(bounds, center, rate, maxFactor = 32, lower = center - rate / 2) {
     const span = clamp(bounds.max - bounds.min, rate / maxFactor, rate);
-    const min = clamp(bounds.min, center - rate / 2, center + rate / 2 - span);
-    return { zoom: rate / span, frequencyOffset: (min + span / 2 - center) / rate };
+    const min = clamp(bounds.min, lower, lower + rate - span);
+    return { zoom: rate / span, frequencyOffset: span === rate ? 0 : (min + span / 2 - center) / rate };
 }
 
 export function adjustRfFrequency(initial, part, shift, limits) {
