@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { contourField, stationField, contourSource, fof2Source, fof2Levels, mufSource, mufBandState, mufObservations, fetchMuf, cachedMuf, mufFeed } from '../src/muf.js';
 import { mufReading, mufStatus, mufTime } from '../src/muf-text.js';
-import { mapView, zoomAt, stationGrid, drawRoute, solarPosition, drawDayNight, mufRenderer } from '../src/muf-map.js';
+import { mapView, trafficOverview, zoomAt, stationGrid, drawRoute, solarPosition, drawDayNight, mufRenderer } from '../src/muf-map.js';
 import { locatorCenter, greatCircleRoute, distanceKm } from '../src/locator.js';
 import { initBandMuf, wheelZoomFactor, drawMufPaths } from '../src/muf-ui.js';
 import { wireBandPicker } from '../src/band-picker.js';
 import { matchingBands } from '../src/bands.js';
-import { aircraftMarkers, aircraftOverview } from '../src/adsb/map.js';
+import { aircraftMarkers } from '../src/adsb/map.js';
 
 const now = Date.parse('2026-12-20T13:30:00Z');
 const line = (level, coordinates) => ({
@@ -599,6 +599,7 @@ function mapCanvasFixture() {
 }
 
 test('Fluguebersicht zeigt die kuerzeste Laengenspanne und laesst Platz am Rand',()=>{
+    const aircraftOverview=rows=>trafficOverview(rows,64);
     assert.equal(aircraftOverview([]),null);
     assert.equal(aircraftOverview([{lat:null,lon:7},{lat:22},{lat:NaN,lon:0},{lat:92,lon:23}]),null);
     assert.deepEqual(aircraftOverview([{lat:0,lon:0}]),{lat:0,lon:0,zoom:64});
@@ -620,35 +621,49 @@ test('Fluguebersicht zeigt die kuerzeste Laengenspanne und laesst Platz am Rand'
     }
 });
 
-test('Flugfunk passt beim Oeffnen alle Positionen ein, Zeilenklick zentriert einzeln, ohne Position ganze Erde',()=>{
-    const {map,dialog,canvas,$,frame}=mapCanvasFixture();
-    const aircraft=$('.muf-adsb').getContext('2d'), points=[];
-    aircraft.clearRect=()=>{points.length=0;};
-    aircraft.translate=(x,y)=>points.push([Math.round(x),Math.round(y)]);
-    const rows=[{id:'A',lat:50,lon:170},{id:'B',lat:50,lon:-170},{id:'C'}];
-    map.setBand(band('air-hfdl'));
-    map.updateAircraft(rows,true);
-    map.openAircraft();
-    frame();
-    assert.deepEqual(points,[[864,240],[96,240]]);
-    map.openAircraft(rows[0]);
-    frame();
-    assert.deepEqual(points,[[480,240]]);
-    map.updateAircraft(rows,true);
-    assert.deepEqual(points,[[480,240]]);
-    dialog.close();
-    map.open();
-    frame();
-    assert.deepEqual(points,[[864,240],[96,240]]);
-    const widths=[];
-    canvas.getContext('2d').drawImage=(_image,_x,_y,width)=>widths.push(width);
-    map.updateAircraft([{id:'C'}],true);
-    map.openAircraft();
-    frame();
-    assert.ok($('.muf-adsb').hidden);
-    assert.ok(widths.includes(canvas.clientWidth));
-    dialog.close();
-});
+for (const [service,layer,update,show,zoom] of [
+    ['Flugfunk','.muf-adsb','updateAircraft','openAircraft',64],
+    ['AIS','.muf-ships','updateShips','openShips',1024],
+    ['APRS','.muf-aprs','updateAprs','openAprs',256]
+]) {
+    test(service+' passt beim Oeffnen alle Positionen ein, Zeilenklick zentriert einzeln, ohne Position ganze Erde',()=>{
+        const {map,dialog,canvas,$,frame}=mapCanvasFixture();
+        const traffic=$(layer).getContext('2d'), points=[];
+        traffic.clearRect=()=>{points.length=0;};
+        traffic.translate=(x,y)=>points.push([Math.round(x),Math.round(y)]);
+        const rows=[{id:'A',lat:50,lon:170},{id:'B',lat:50,lon:-170},{id:'C'}];
+        if (service==='Flugfunk') map.setBand(band('air-hfdl'));
+        map[update](rows,true);
+        map[show]();
+        frame();
+        assert.deepEqual(points,[[864,240],[96,240]]);
+        if (service==='APRS') assert.equal($('.muf-layer').value,'muf');
+        map[show](rows[0]);
+        frame();
+        assert.deepEqual(points,[[480,240]]);
+        map[update](rows,true);
+        assert.deepEqual(points,[[480,240]]);
+        dialog.close();
+        map.open();
+        frame();
+        assert.deepEqual(points,[[864,240],[96,240]]);
+        if (service==='AIS') assert.ok($('#muf-water').checked);
+        map[update]([rows[0]],true);
+        map[show]();
+        frame();
+        assert.deepEqual(points,[[480,240]]);
+        map[update]([rows[0],{id:'D',lat:50,lon:170+90/zoom}],true);
+        assert.deepEqual(points,[[720,240],[480,240]],'Empfang laesst Einzelzoom bestehen');
+        const widths=[];
+        canvas.getContext('2d').drawImage=(_image,_x,_y,width)=>widths.push(width);
+        map[update]([{id:'C'}],true);
+        map[show]();
+        frame();
+        assert.ok($(layer).hidden);
+        assert.ok(widths.includes(canvas.clientWidth));
+        dialog.close();
+    });
+}
 
 test('Gewässer schaltet Flüsse und Seen, getrennt für Schiffsfunk und andere Bereiche',()=>{
     const {map,dialog,canvas,$,frame}=mapCanvasFixture();
@@ -701,7 +716,7 @@ test('Gewässer schaltet Flüsse und Seen, getrennt für Schiffsfunk und andere 
     dialog.close();
 });
 
-test('Metropolen und Regionen sind unabhaengig schaltbar und laden ihre Daten nur einmal bei Bedarf',()=>{
+test('Städte und Regionen sind unabhaengig schaltbar und laden ihre Daten nur einmal bei Bedarf',()=>{
     const {map,dialog,canvas,$,frame}=mapCanvasFixture();
     const doc=canvas.ownerDocument,ctx=canvas.getContext('2d'),scripts=[],texts=[];
     doc.head={append:script=>scripts.push(script)};
@@ -716,11 +731,12 @@ test('Metropolen und Regionen sind unabhaengig schaltbar und laden ihre Daten nu
     map.openAircraft({id:'XX',lat:48,lon:7});
     frame();
     assert.equal(scripts.length,0);
+    assert.equal($('.muf-cities-label').textContent,'Städte');
     change('cities',true);
     change('cities',true);
     assert.equal(scripts.length,1);
-    assert.match(scripts[0].src,/assets\/metropolises\.js\?v=/);
-    doc.defaultView.OpenSDRMetropolises=[[7,48,'Stadt',1,200000]];
+    assert.match(scripts[0].src,/assets\/cities\.js\?v=/);
+    doc.defaultView.OpenSDRCities=[[7,48,'Stadt',1,200000]];
     scripts[0].remove=()=>{};
     scripts[0].onload();
     frame();
@@ -728,7 +744,7 @@ test('Metropolen und Regionen sind unabhaengig schaltbar und laden ihre Daten nu
     change('regions',true);
     assert.equal(scripts.length,2);
     assert.match(scripts[1].src,/assets\/regions\.js\?v=/);
-    doc.defaultView.OpenSDRRegions={lines:[],districts:[],labels:[[7,47,'Region',0],[8,48,'Bezirk',1]]};
+    doc.defaultView.OpenSDRRegions={lines:[],provinces:[],districts:[],labels:[[7,47,'Region',0],[8,48,'Bezirk',1]]};
     scripts[1].remove=()=>{};
     scripts[1].onload();
     frame();

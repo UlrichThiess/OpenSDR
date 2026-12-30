@@ -3,12 +3,12 @@ import { detachAtPointer } from './desktop.js';
 import { workspaceFrame, workspaceOn } from './workspace.js';
 import { locatorCenter, locatorAt, greatCircleRoute } from './locator.js';
 import { mufFeed, cachedMuf, mufBandState } from './muf.js';
-import { mapView, zoomAt, mufRenderer, drawRoute } from './muf-map.js';
+import { mapView, trafficOverview, zoomAt, mufRenderer, drawRoute } from './muf-map.js';
 import { noaaCurrent } from './muf-noaa.js';
 import { mapWspr } from './muf-wspr.js';
 import { shipInfo } from './ais/text.js';
 import { mapDetails } from './map-details.js';
-import { aircraftOverview, mapAircraft, mapTraffic } from './adsb/map.js';
+import { mapAircraft, mapTraffic } from './adsb/map.js';
 import { mapFt } from './muf-ft.js';
 import { mapSpots } from './muf-dx.js';
 import { locatorLevel } from './muf-locators.js';
@@ -153,6 +153,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     function setTrafficLayer(toggle,enabled,syncLayer = true) {
         toggle.checked = enabled;
         if (syncLayer && toggle !== toggleAprs) syncTrafficMode();
+        else if (toggle === toggleShips) syncWater();
         if (toggleAprs.checked || toggleShips.checked || toggleAir.checked) {
             // Nur beim Einschalten ausblenden. Die manuelle Wahl bleibt
             // auch beim Wechsel zwischen einzelnen Flugzeugen erhalten.
@@ -253,14 +254,17 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         feeds.muf.setActive((open && layer.value === 'muf') || Boolean(!dot.ownerDocument.hidden && visible && home));
         feeds.fof2.setActive(open && layer.value === 'fof2');
     }
-    function syncTrafficMode() {
-        // Nur beim Wechsel umschalten. Eine manuelle Wahl waehrend des
-        // Schiffs- oder Flugfunks bleibt auch bei neuen Positionen erhalten.
+    function syncWater() {
         const shipping = currentArea === 'marine' || !!toggleShips.checked;
         if (marine !== shipping) {
             marine = shipping;
             water.checked = marine ? choices.marine !== false : !!choices.water;
         }
+    }
+    function syncTrafficMode() {
+        // Nur beim Wechsel umschalten. Eine manuelle Wahl waehrend des
+        // Schiffs- oder Flugfunks bleibt auch bei neuen Positionen erhalten.
+        syncWater();
         const traffic = restoreLayerOnClose || marine || currentArea === 'air' || toggleAir.checked;
         if (traffic && layerBeforeTraffic == null) {
             layerBeforeTraffic = layer.value;
@@ -320,20 +324,29 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         if (!event) return desktop.resume('map',dialog,mt('title'),changed);
         return desktop.open('map',dialog,mt('title'),event,rect,320,changed,grab);
     }
-    function open(trigger = dot, restore = false, target, flight = trigger !== ftButton && (receivingAir || toggleAir.checked || currentArea === 'air')) {
+    function activeTraffic() {
+        if (receivingShips) return toggleShips;
+        if (receivingAprs) return toggleAprs;
+        if (receivingAir) return toggleAir;
+        if (toggleShips.checked || currentBand?.mode === 'AIS') return toggleShips;
+        if (toggleAprs.checked || currentBand?.mode === 'APRS') return toggleAprs;
+        if (toggleAir.checked || currentArea === 'air') return toggleAir;
+    }
+    function open(trigger = dot, restore = false, row, toggle = trigger === ftButton ? null : activeTraffic()) {
         returnFocus = trigger;
         ftCall = trigger === ftButton ? ftSearch?.value.trim().toUpperCase() : undefined;
-        selectedAprs = target?.aprs ? target.id : undefined;
-        selectedPlane = target?.vessel || target?.aprs ? undefined : target?.id;
-        selectedShip = target?.vessel ? target.id : undefined;
+        selectedAprs = toggle === toggleAprs ? row?.id : undefined;
+        selectedPlane = toggle === toggleAir ? row?.id : undefined;
+        selectedShip = toggle === toggleShips ? row?.id : undefined;
         // Nur beim Oeffnen einpassen. Neue Meldungen sollen den vom
         // Benutzer gewaehlten Ausschnitt nicht wieder veraendern.
-        initialView = flight && !target ? aircraftOverview(planes) : null;
-        // Beim erneuten Oeffnen mit W bleibt die wiederhergestellte MUF-Wahl bestehen.
-        if (initialView && !toggleAir.checked) setTrafficLayer(toggleAir,true,false);
-        if (target) {
-            const zoom = target.aprs ? (selectedAprs ? 256 : 32) : target.vessel ? (selectedShip ? 1024 : 256) : 64;
-            initialView = {lat:target.lat,lon:target.lon,zoom};
+        initialView = null;
+        if (toggle) {
+            const rows = toggle === toggleShips ? ships : toggle === toggleAprs ? packets : planes;
+            const zoom = toggle === toggleShips ? 1024 : toggle === toggleAprs ? 256 : 64;
+            initialView = trafficOverview(row ? [row] : rows,zoom);
+            // Bei W bleibt die wiederhergestellte MUF-Wahl bestehen.
+            if (initialView && !toggle.checked) setTrafficLayer(toggle,true,false);
         }
         centered = !initialView;
         view = drag = cursor = null;
@@ -560,27 +573,22 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         if (desktop?.shouldRestore('map') && !dialog.open) open(dot,true);
     }
     function openTrafficMap(toggle,row) {
-        // Nur der Globus startet jedes Mal ohne MUF. Bei weiteren Klicks
+        // Nur der Flugfunk- und AIS-Globus starten ohne MUF. Bei weiteren Klicks
         // bleibt die urspruengliche Auswahl bis zum Schliessen erhalten.
-        if (!row) {
+        if (!row && toggle !== toggleAprs) {
             layerBeforeTraffic ??= layer.value;
             restoreLayerOnClose = true;
             layer.value = 'off';
         }
         setTrafficLayer(toggle,true);
-        const vessel = toggle === toggleShips;
-        const first = row || (vessel && ships.find(item=>item.lat!=null));
-        const center = first && {lat:first.lat,lon:first.lon,id:row?.id,vessel};
-        open((vessel ? aisButton : adsbButton) || dot,true,center,!vessel);
+        const button = toggle === toggleShips ? aisButton : toggle === toggleAprs ? aprsButton : adsbButton;
+        open(button || dot,true,row,toggle);
     }
     if (desktop) win.addEventListener('pageshow',event=>{ if (event.persisted) restoreWindow(); });
     return {
         open, decorate, restoreWindow,
         openAprs(row) {
-            setTrafficLayer(toggleAprs,true);
-            const first=row || packets[0];
-            const center=first && {lat:first.lat,lon:first.lon,id:row?.id,aprs:true};
-            open(aprsButton || dot,true,center,false);
+            openTrafficMap(toggleAprs,row);
         },
         updateAprs(rows,receiving) {
             packets=rows;

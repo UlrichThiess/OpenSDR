@@ -142,6 +142,29 @@ function drawDetail(ctx, view, x, overlay, opacity) {
     ctx.restore();
 }
 
+// Der kuerzeste Laengenbogen liegt gegenueber der groessten Luecke.
+// Damit bleiben auch Positionen beiderseits der Datumsgrenze zusammen.
+export function trafficOverview(rows, maxZoom) {
+    let south=90, north=-90;
+    const longitudes=[];
+    for (const {lat,lon} of rows) {
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat)>90 || Math.abs(lon)>180) continue;
+        south=Math.min(south,lat);
+        north=Math.max(north,lat);
+        longitudes.push(lon);
+    }
+    if (!longitudes.length) return null;
+    longitudes.sort((a,b)=>a-b);
+    let west=longitudes[0], span=longitudes.at(-1)-west;
+    for (let i=1;i<longitudes.length;i++) {
+        const arc=360-(longitudes[i]-longitudes[i-1]);
+        if (arc<span) { span=arc; west=longitudes[i]; }
+    }
+    // Platz fuer die Beschriftung lassen. Einzelpositionen wie beim Zeilenklick.
+    const zoom=Math.max(1,Math.min(maxZoom,360*.8/span,180*.8/(north-south)));
+    return {lat:(south+north)/2,lon:wrapLongitude(west+span/2),zoom};
+}
+
 export function mapView(width, height, center, zoom = 1) {
     // Die ganze Erde beim Oeffnen, der Locator auf dem Mittelmeridian.
     // Beim Vergroessern auch die Breite zentrieren, ohne ueber die Pole zu schieben.

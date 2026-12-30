@@ -325,13 +325,13 @@ Unter **Einstellungen** den eigenen Maidenhead-Locator eintragen. Im Fenster **B
 
 Punkt und Bandname zeigen dasselbe Erklärungsfenster mit den Banddaten. Der leere Ring bei Bändern außerhalb des MUF-Bereichs hat keine Klickfunktion. Die Weltkarte öffnet sich per Klick auf einen aktiven Punkt oder über **Einstellungen → Weltkarte…** direkt unter **Umkreis (km)**. Bei aktiver MUF- oder foF2-Anzeige steht der Datenstand in UTC in der Kopfzeile. Die Kartenauswahl befindet sich rechts über dem Regler für die Deckkraft. **MUF(3000)** zeigt die geschätzte höchste nutzbare Frequenz für einen 3.000-km-Sprung. **foF2** zeigt die kritische Frequenz der F2-Schicht bei senkrechtem Einfall. **Aus** blendet Farbflächen, Frequenzlinien und Messstationen der Ionosphärenkarte aus. Tag/Nacht, Locator und die anderen Kartenebenen bleiben unabhängig davon schaltbar.
 
-Beim Öffnen im **Flugfunk** zeigt die Karte alle Flugzeuge mit empfangener Position. Ohne Positionsdaten ist die ganze Erde sichtbar. Ein Klick auf eine Zeile der Flugzeugliste zentriert die Karte auf dieses Flugzeug. Weitere Meldungen ändern den gewählten Ausschnitt erst beim erneuten Öffnen der Übersicht.
+Im **Flugfunk**, bei **AIS** und bei **APRS** passt die Weltkarte beim Öffnen den Ausschnitt an alle gemeldeten Positionen der jeweiligen Liste an. Das gilt auch für das Globussymbol im Decoderfenster. Ohne Positionsdaten ist die ganze Erde sichtbar. Ein Klick auf eine Zeile mit Position zentriert die Karte auf den einzelnen Eintrag. Neue Meldungen lassen den gewählten Ausschnitt unverändert.
 
 Die drei zusätzlichen Kartenebenen lassen sich einzeln schalten. OpenSDR lädt die Daten aus der lokalen Installation und speichert die Auswahl.
 
 - **Gewässer** zeigt Flüsse, Kanäle und große Seen. Für Schiffsfunk einschließlich AIS gilt eine eigene Einstellung, anfangs **Ja**. In anderen Bereichen ist die Voreinstellung **Nein**.
-- **Metropolen** kennzeichnet Hauptstädte in Gold und weitere Städte mit mehr als einer Million Einwohnern in Weiß. Beim Vergrößern erscheinen mehr Namen.
-- **Regionen** zeigt Verwaltungsgrenzen, etwa Bundesländer, Kantone und Départements. Beim Hineinzoomen erscheinen die Namen und in Frankreich auch die Grenzen der Arrondissements.
+- **Städte** zeigt in der Weltansicht nur die goldfarbenen Hauptstädte. Ab vierfacher Vergrößerung erscheinen auch Städte ab 500.000 Einwohnern, ab 24-facher Vergrößerung bereits ab 250.000. Ein Kreis markiert Städte unter 500.000 Einwohnern, ein Quadrat Städte ab 500.000 und eine Raute Millionenstädte.
+- **Regionen** zeigt ab vierfacher Vergrößerung Bundesländer, Kantone und vergleichbare Regionen. Ab 24-facher Vergrößerung folgen je nach Land Provinzen oder Départements. Ab 48-facher Vergrößerung kommen in Deutschland die Kreise und kreisfreien Städte, in Österreich und der Schweiz die Bezirke und in Frankreich die Arrondissements hinzu.
 
 Bei **See- und Binnenfunk** und **Flugfunk** sowie beim Einschalten von **AIS** oder **ADS-B / HFDL** wechselt die Auswahl automatisch auf **Aus**. Die Ebene lässt sich jederzeit von Hand einschalten. Nach Verlassen dieser Bereiche und Ausschalten der beiden Verkehrsebenen gilt wieder die vorherige Auswahl. Diese Grundeinstellung bleibt auch nach einem Neustart erhalten.
 

@@ -2,7 +2,7 @@ import { language, locale } from './i18n.js';
 
 const labels = {
     water:['Gewässer','Waterways','Hydrographie','Acque','Aguas','Wateren','Wody','Águas'],
-    cities:['Metropolen','Cities','Métropoles','Metropoli','Metrópolis','Metropolen','Metropolie','Metrópoles'],
+    cities:['Städte','Cities','Villes','Città','Ciudades','Steden','Miasta','Cidades'],
     regions:['Regionen','Regions','Régions','Regioni','Regiones','Regio’s','Regiony','Regiões'],
     waterHelp:[
         'Flüsse, Kanäle und große Seen. Für Schiffsfunk und andere Bereiche wird die Auswahl getrennt gespeichert.',
@@ -15,24 +15,24 @@ const labels = {
         'Rios, canais e grandes lagos. Definição separada para a rádio marítima e os outros serviços.'
     ],
     citiesHelp:[
-        'Hauptstädte und Städte mit mehr als einer Million Einwohnern. Beim Vergrößern erscheinen weitere Namen.',
-        'Capitals and cities with over one million inhabitants. More names appear at higher zoom levels.',
-        'Capitales et villes de plus d’un million d’habitants. Le zoom affiche plus de noms.',
-        'Capitali e città con oltre un milione di abitanti. Ingrandendo la mappa compaiono altri nomi.',
-        'Capitales y ciudades de más de un millón de habitantes. Al ampliar aparecen más nombres.',
-        'Hoofdsteden en steden met meer dan een miljoen inwoners. Bij inzoomen verschijnen meer namen.',
-        'Stolice i miasta powyżej miliona mieszkańców. Po powiększeniu widać więcej nazw.',
-        'Capitais e cidades com mais de um milhão de habitantes. A ampliação mostra mais nomes.'
+        'Hauptstädte sind goldfarben. Beim Hineinzoomen erscheinen weitere Städte ab 500.000, dann ab 250.000 Einwohnern. ● unter 500.000 · ■ ab 500.000 · ◆ ab 1 Million',
+        'Capitals are gold. Zoom in to see cities with at least 500,000, then 250,000 residents. ● under 500,000 · ■ 500,000+ · ◆ 1 million+',
+        'Capitales en doré. Le zoom ajoute les villes de 500 000 habitants et plus, puis de 250 000 et plus. ● moins de 500 000 · ■ dès 500 000 · ◆ dès 1 million',
+        'Capitali in oro. Con lo zoom appaiono le città da 500.000, poi da 250.000 abitanti. ● meno di 500.000 · ■ da 500.000 · ◆ da 1 milione',
+        'Capitales en dorado. Al ampliar aparecen ciudades desde 500.000 y después desde 250.000 habitantes. ● menos de 500.000 · ■ desde 500.000 · ◆ desde 1 millón',
+        'Hoofdsteden zijn goudkleurig. Bij inzoomen verschijnen steden vanaf 500.000 en daarna vanaf 250.000 inwoners. ● onder 500.000 · ■ vanaf 500.000 · ◆ vanaf 1 miljoen',
+        'Stolice są złote. Po przybliżeniu widać miasta od 500 tys., następnie od 250 tys. mieszkańców. ● poniżej 500 tys. · ■ od 500 tys. · ◆ od 1 mln',
+        'Capitais a dourado. Ao ampliar aparecem cidades a partir de 500 000 e depois de 250 000 habitantes. ● abaixo de 500 000 · ■ desde 500 000 · ◆ desde 1 milhão'
     ],
     regionsHelp:[
-        'Grenzen und Namen von Bundesländern, Kantonen, Départements und weiteren Regionen. In Frankreich erscheinen beim Vergrößern auch Arrondissements.',
-        'State, canton, department and other regional boundaries and names. French arrondissements appear at higher zoom levels.',
-        'Limites et noms des régions, cantons et départements. Les arrondissements français apparaissent en zoomant.',
-        'Confini e nomi di regioni, cantoni e dipartimenti. Ingrandendo la mappa appaiono anche gli arrondissement francesi.',
-        'Límites y nombres de estados, cantones y departamentos. Al ampliar aparecen los distritos franceses.',
-        'Grenzen en namen van deelstaten, kantons en departementen. Bij inzoomen verschijnen ook Franse arrondissementen.',
-        'Granice i nazwy krajów związkowych, kantonów i departamentów. Po powiększeniu widać też francuskie okręgi.',
-        'Limites e nomes de estados, cantões e departamentos. Ao ampliar aparecem também os distritos franceses.'
+        'Zunächst erscheinen Bundesländer, Kantone und vergleichbare Regionen. Beim Hineinzoomen folgen je nach Land Provinzen, Kreise, Bezirke oder Arrondissements.',
+        'States, cantons and equivalent regions appear first. Zoom in for provinces, counties and districts where available.',
+        'Les régions, États fédérés et cantons apparaissent en premier. Le zoom révèle les départements, arrondissements ou districts selon le pays.',
+        'Prima appaiono regioni, stati federati e cantoni. Ingrandendo la mappa seguono province e distretti dove disponibili.',
+        'Primero aparecen estados, cantones y regiones equivalentes. Al ampliar se añaden provincias y distritos según el país.',
+        'Eerst verschijnen deelstaten, kantons en vergelijkbare regio’s. Bij inzoomen volgen provincies en districten waar beschikbaar.',
+        'Najpierw widać kraje związkowe, kantony i podobne regiony. Po przybliżeniu pojawiają się prowincje, powiaty lub okręgi zależnie od kraju.',
+        'Primeiro aparecem estados, cantões e regiões equivalentes. Ao ampliar surgem províncias e distritos conforme o país.'
     ],
     off:['Aus','Off','Désactivé','Disattivato','Desactivado','Uit','Wyłączone','Desativado'],
     title:['Weltkarte','World map','Carte du monde','Mappa mondiale','Mapa mundial','Wereldkaart','Mapa świata','Mapa mundial'],
