@@ -444,6 +444,79 @@ function mapTestDocument() {
     return { doc, Element };
 }
 
+test('Weltkarte ohne Ionosphaere laesst keine MUF-Meldungen stehen und behaelt die Auswahl ausserhalb von See- und Flugfunk', async ()=>{
+    const {doc,Element}=mapTestDocument();
+    doc.defaultView=Object.assign(new EventTarget(),{
+        focus(){}, requestAnimationFrame:()=>1,
+        IntersectionObserver:class {observe(){}}, ResizeObserver:class {observe(){}}
+    });
+    const dot=new Element(),locator=new Element();
+    locator.value='JN37SV';
+    let requests=0, finish;
+    const map=initBandMuf({dot,locator,clock:()=>now,
+        load:()=>{ requests++; return new Promise(resolve=>{finish=resolve;}); },
+        loadFoF2:async()=>stationField(rows,now,'fof2')});
+    const dialog=doc.body.children[0], $=key=>dialog.querySelector(key);
+    const layer=$('.muf-layer'), opacity=$('input[type=range]');
+    const choose=value=>{layer.value=value; layer.dispatchEvent(new Event('change'));};
+    function checkOff() {
+        assert.equal(layer.value,'off');
+        assert.ok(opacity.disabled && $('.muf-refresh').hidden && $('.muf-refresh').disabled);
+        assert.ok($('.muf-time').hidden && $('.muf-model').hidden && $('.muf-status').hidden);
+        assert.equal($('.muf-status').textContent,'');
+    }
+    try {
+        assert.match(dialog.innerHTML,/<option value="off">Aus<\/option>/);
+        map.setBand(null,'marine');
+        map.open();
+        checkOff();
+        $('.muf-refresh').click();
+        assert.equal(requests,0);
+        map.setBand(band('ham-20'));
+        assert.equal(layer.value,'muf');
+        assert.equal(requests,1);
+        choose('off');
+        finish({...field,model:true});
+        await Promise.resolve();
+        checkOff();
+        dialog.close();
+        map.open();
+        checkOff();
+        choose('fof2');
+        await Promise.resolve();
+        assert.ok(!opacity.disabled && !$('.muf-refresh').hidden && !$('.muf-time').hidden);
+        for (const id of ['marine-navtex','marine-vhf','air-vhf','air-hfdl']) {
+            map.setBand(band(id));
+            checkOff();
+            map.setBand(band('ham-20'));
+            assert.equal(layer.value,'fof2');
+        }
+        map.openShips();
+        checkOff();
+        map.openAircraft();
+        checkOff();
+        map.updateAircraft([],true);
+        map.updateAircraft([],false);
+        checkOff();
+        dialog.close();
+        assert.equal(layer.value,'fof2');
+        map.openAircraft();
+        checkOff();
+        choose('muf');
+        map.openAircraft();
+        assert.equal(layer.value,'muf');
+        assert.ok(!$('.muf-model').hidden);
+        dialog.close();
+        assert.equal(layer.value,'fof2');
+        map.openAprs();
+        assert.equal(layer.value,'fof2');
+        choose('off');
+        map.updateShips([],true);
+        map.updateShips([],false);
+        checkOff();
+    } finally { dialog.close(); }
+});
+
 test('Pfad schaltet SP und LP gemeinsam und kehrt nach ADS-B zur vorherigen Wahl zurueck',()=>{
     const {doc,Element}=mapTestDocument();
     let frame;
@@ -493,6 +566,7 @@ test('Pfad schaltet SP und LP gemeinsam und kehrt nach ADS-B zur vorherigen Wahl
     assert.match(position.textContent,/\nSP: .*\nLP: /);
     assert.equal(strokes,4);
     change(air,true);
+    assert.equal($('.muf-layer').value,'off');
     assert.ok(!path.disabled);
     assert.equal(path.checked,false);
     assert.equal(strokes,0);
@@ -506,6 +580,7 @@ test('Pfad schaltet SP und LP gemeinsam und kehrt nach ADS-B zur vorherigen Wahl
     assert.match(position.textContent,/^[A-Za-z0-9]+$/);
     assert.equal(strokes,0);
     change(air,false);
+    assert.equal($('.muf-layer').value,'muf');
     assert.equal(path.checked,true);
     assert.ok(!path.disabled);
     assert.equal(strokes,4);
@@ -526,9 +601,11 @@ test('Pfad schaltet SP und LP gemeinsam und kehrt nach ADS-B zur vorherigen Wahl
     const ships=$('#muf-ais');
     map.updateShips([],true);
     assert.equal(ships.checked,true);
+    assert.equal($('.muf-layer').value,'off');
     assert.equal(path.checked,false);
     change(air,true);
     change(ships,false);
+    assert.equal($('.muf-layer').value,'off');
     assert.equal(path.checked,false,'ADS-B bleibt aktiv');
     map.updateShips([],true);
     assert.equal(ships.checked,false,'Neue Schiffsdaten erhalten die manuelle Wahl');
@@ -670,6 +747,12 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
             assert.equal(dot.dataset.muf,'below');
         }
         assert.equal(requests,1);
+        layer.value='off';
+        layer.dispatchEvent(new Event('change'));
+        assert.equal(dot.dataset.muf,'below');
+        assert.equal(dialog.querySelector('.muf-time').hidden,true);
+        layer.value='muf';
+        layer.dispatchEvent(new Event('change'));
         frame();
         dx.checked = true;
         dx.dispatchEvent(new Event('change'));

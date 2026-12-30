@@ -1313,6 +1313,7 @@ button.adsb-row:is(:hover,:focus-visible) { background: #2a4258; }
 .muf-dialog .kiwi-heading { gap: 8px; margin-bottom: 8px; }
 .muf-dialog .kiwi-heading button { min-width: 32px; min-height: 30px; }
 .muf-dialog .kiwi-heading .muf-size { display: grid; place-items: center; padding: 0; }
+.muf-dialog .muf-refresh[hidden] + .muf-size { margin-left: auto; }
 body:has(> .muf-dialog[open][data-maximized=true]) .topbar {
     position: sticky; top: 0; z-index: 1000; background: #0b111c;
 }
@@ -1387,6 +1388,7 @@ body:has(> .muf-dialog[open][data-maximized=true]) .topbar {
 .muf-toolbar label { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px solid #34495c; cursor: pointer; }
 .muf-toolbar label:first-of-type { flex-direction: column; align-items: stretch; gap: 8px; }
 .muf-toolbar input[type=range] { width: 100%; margin: 0; height: 16px; padding: 0; }
+.muf-toolbar label:has(input[type=range]:disabled) { opacity: .5; cursor: default; }
 .muf-toolbar .muf-ft8, #ft8-text .ft-mode8 { color: #ffde7f; }
 .muf-toolbar .muf-ft4, #ft8-text .ft-mode4 { color: #d4b0ff; }
 /* Platz fuer Locator, SP und LP reservieren, damit die Karte beim Peilen ruhig bleibt. */

@@ -1,6 +1,7 @@
 import { language, locale } from './i18n.js';
 
 const labels = {
+    off:['Aus','Off','Désactivé','Disattivato','Desactivado','Uit','Wyłączone','Desativado'],
     title:['Weltkarte','World map','Carte du monde','Mappa mondiale','Mapa mundial','Wereldkaart','Mapa świata','Mapa mundial'],
     maximize:['Maximieren','Maximize','Agrandir','Ingrandisci','Maximizar','Maximaliseren','Maksymalizuj','Maximizar'],
     restore:['Wiederherstellen','Restore','Restaurer','Ripristina','Restaurar','Herstellen','Przywróć','Restaurar'],

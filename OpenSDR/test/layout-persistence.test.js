@@ -1466,6 +1466,8 @@ test('Separierte Weltkarte behaelt eigene Groesse und Position unabhaengig vom M
     fixture(storage,state=>{
         const opened=desktopFixture(state), desktop=state.layout.desktop;
         desktop.mapMaximized=true;
+        assert.equal(desktop.mapLayer,'muf');
+        desktop.mapLayer='off';
         desktop.open('map',map(state),'Weltkarte',{},{width:960,height:540},320,()=>{});
         desktop.mapDetached=true;
         Object.assign(opened[0].child,{innerWidth:1110,innerHeight:700,screenX:-90,screenY:45});
@@ -1474,6 +1476,7 @@ test('Separierte Weltkarte behaelt eigene Groesse und Position unabhaengig vom M
     await fixture(storage,async state=>{
         const opened=desktopFixture(state), desktop=state.layout.desktop;
         assert.ok(desktop.mapMaximized && desktop.mapDetached && desktop.shouldRestore('map'));
+        assert.equal(desktop.mapLayer,'off');
         const dialog=map(state);
         await desktop.resume('map',dialog,'Weltkarte',()=>{});
         assert.match(opened[0].features,/width=1110,height=700,left=-90,top=45/);
@@ -1486,6 +1489,7 @@ test('Separierte Weltkarte behaelt eigene Groesse und Position unabhaengig vom M
         assert.match(opened[1].features,/width=990,height=650,/);
         state.layout.reset();
         assert.ok(!desktop.mapDetached && !desktop.mapMaximized);
+        assert.equal(desktop.mapLayer,'muf');
     });
 });
 

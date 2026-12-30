@@ -1446,7 +1446,7 @@ function displayStationBand() {
     field.textContent = band ? stationBandName(band) : all ? t('Alle') :
         t(!pending && isCatalog(stationSelection.area) ? 'Alle Bänder' : 'Band wählen …');
     field.parentElement.dataset.help = band ? stationBandHelp(band) : '';
-    bandMuf?.setBand(band);
+    bandMuf?.setBand(band, $('station-area').value);
 }
 
 function setStationBands(area, id) {

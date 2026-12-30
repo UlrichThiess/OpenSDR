@@ -88,6 +88,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             <select class="muf-layer" aria-labelledby="muf-title">
                 <option value="muf">MUF(3000)</option>
                 <option value="fof2">foF2</option>
+                <option value="off">${mt('off')}</option>
             </select>
             <label><span class="muf-opacity-label"></span><input type="range" min="0" max="95" value="45"></label>
             <label><span class="muf-path-label"></span><input id="muf-path" class="settings-switch" type="checkbox" role="switch" checked></label>
@@ -132,6 +133,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     let planes=[],selectedPlane,receivingAir=false,pathBeforeTraffic;
     function setTrafficLayer(toggle,enabled) {
         toggle.checked = enabled;
+        if (toggle !== toggleAprs) syncTrafficMode();
         if (toggleAprs.checked || toggleShips.checked || toggleAir.checked) {
             // Nur beim Einschalten ausblenden. Die manuelle Wahl bleibt
             // auch beim Wechsel zwischen einzelnen Flugzeugen erhalten.
@@ -176,9 +178,10 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     refresh.dataset.help = mt('refresh');
     canvas.setAttribute('aria-label', mt('title'));
 
-    let visible = false, currentBand, home, reading, mode = 'muf';
+    let visible = false, currentBand, home, reading, trafficBand = false, layerBeforeTraffic;
     let render, view, initialView, drag, frame, updateMenu, centered, cursor, daylightTimer;
-    const states = { muf:{}, fof2:{} };
+    layer.value = desktop?.mapLayer ?? 'muf';
+    const states = { muf:{}, fof2:{}, off:{} };
     const feeds = {
         muf: mufFeed(data => { states.muf = data; update(); },
             load ?? cachedMuf('muf', clock, fetch, undefined, noaaCurrent({ clock })), clock),
@@ -200,14 +203,17 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         decorate(dot, currentBand);
         updateMenu?.();
         if (!dialog.open) return;
-        const state = states[mode];
+        const state = states[layer.value];
+        const off = layer.value === 'off';
+        opacity.disabled = off;
+        refresh.hidden = off;
         model.hidden = !state.field?.model;
         model.dataset.help = mt(state.field?.plot ? 'modelPlot' : 'modelHelp');
         time.textContent = mufTime(state.field);
         time.hidden = !state.field;
         time.dataset.stale = String(Boolean(state.stale));
         if (state.field) time.dateTime = new Date(state.field.time).toISOString();
-        status.textContent = mufStatus(state) || (!home && togglePath.checked ? mt('missing') : '');
+        status.textContent = (!off && mufStatus(state)) || (!home && togglePath.checked ? mt('missing') : '');
         status.hidden = !status.textContent;
         refresh.disabled = !state.canRefresh;
         draw();
@@ -224,11 +230,24 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             clearInterval(daylightTimer);
             daylightTimer = null;
         }
-        feeds.muf.setActive((open && mode === 'muf') || Boolean(!dot.ownerDocument.hidden && visible && home));
-        feeds.fof2.setActive(open && mode === 'fof2');
+        feeds.muf.setActive((open && layer.value === 'muf') || Boolean(!dot.ownerDocument.hidden && visible && home));
+        feeds.fof2.setActive(open && layer.value === 'fof2');
+    }
+    function syncTrafficMode() {
+        // Nur beim Wechsel umschalten. Eine manuelle Wahl waehrend des
+        // Schiffs- oder Flugfunks bleibt auch bei neuen Positionen erhalten.
+        const traffic = trafficBand || toggleShips.checked || toggleAir.checked;
+        if (traffic && layerBeforeTraffic == null) {
+            layerBeforeTraffic = layer.value;
+            layer.value = 'off';
+        } else if (!traffic && layerBeforeTraffic != null) {
+            layer.value = layerBeforeTraffic;
+            layerBeforeTraffic = undefined;
+        }
+        sync();
     }
     layer.addEventListener('change', () => {
-        mode = layer.value;
+        if (desktop && layerBeforeTraffic == null) desktop.mapLayer = layer.value;
         sync();
         update();
     });
@@ -250,7 +269,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             const ctx = canvas.getContext('2d');
             ctx.setTransform(ratio,0,0,ratio,0,0);
             render ??= mufRenderer(() => doc.createElement('canvas'));
-            render(ctx, view, states[mode].field, home, Number(opacity.value)/100, daylight.checked ? clock() : null, locators.checked, water, toggleShips.checked);
+            render(ctx, view, states[layer.value].field, home, Number(opacity.value)/100, daylight.checked ? clock() : null, locators.checked, water, toggleShips.checked);
             wspr.draw(view,ratio);
             drawSpots();
             drawFt();
@@ -417,7 +436,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         sync();
         draw();
     });
-    refresh.addEventListener('click', () => feeds[mode].refresh(true));
+    refresh.addEventListener('click', () => feeds[layer.value]?.refresh(true));
     dialog.addEventListener('keydown', event => {
         if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
         if (!event.repeat && !ftSearch?.value) return;
@@ -562,7 +581,12 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             spots.update(rows,error,last);
             if (dialog.open && dx.checked) drawSpots();
         },
-        setBand(band) { currentBand = band; update(); sync(); },
+        setBand(band,area = band?.group) {
+            currentBand = band;
+            trafficBand = area === 'marine' || area === 'air';
+            syncTrafficMode();
+            update();
+        },
         onRefresh(fn) { updateMenu = fn; }
     };
 }

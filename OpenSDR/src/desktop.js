@@ -339,6 +339,7 @@ export function createDesktop({ report, canSave }) {
     }
     if (stored?.mapDetached === true) sizes.mapDetached = true;
     if (stored?.mapMaximized === true) sizes.mapMaximized = true;
+    if (['fof2','off'].includes(stored?.mapLayer)) sizes.mapLayer = stored.mapLayer;
     let pointer;
     workspaceOn(window,'pointermove',event=>{
         if (sizes.mapDetached && !windows.has('map') && event.pointerType==='mouse') {
@@ -635,6 +636,12 @@ export function createDesktop({ report, canSave }) {
     window.addEventListener('pageshow',()=>{ closing = false; });
     return {
         open, dock, suspend, resume, closeAll, shouldRestore, has:id=>windows.has(id),
+        get mapLayer() { return sizes.mapLayer ?? 'muf'; },
+        set mapLayer(value) {
+            if (value === this.mapLayer || !['muf','fof2','off'].includes(value)) return;
+            sizes.mapLayer = value;
+            save();
+        },
         get mapMaximized() { return !!sizes.mapMaximized; },
         set mapMaximized(value) {
             if (value===!!sizes.mapMaximized) return;
