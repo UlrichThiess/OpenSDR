@@ -52,6 +52,7 @@ const passband = (name, lower, upper, slope = 96) => ({ name: `${name} (${lower}
         highpass: { frequency: lower, slope, attenuation: 96 },
         lowpass: { frequency: upper, slope, attenuation: 96 }, bands: [] }) });
 
+export const stanagPassband = () => passband('STANAG 4285', 200, 3400);
 export const hfdlPassband = () => passband('HFDL', 120, 2850);
 export const aprsPassband = () => passband('APRS', 300, 3200);
 export const navtexPassband = () => passband('NAVTEX / SITOR-B', 1400, 2000);

@@ -1,21 +1,13 @@
 // Copyright (c) 2026 Ulrich Thiess. MIT (siehe LICENSE-MIT.txt).
 import { measureTracks } from './signal-analysis.js';
 
-// STANAG 4285, Anhang A. 80 BPSK-Synchronzeichen, danach vier
-// Datenbloecke zu 32 Symbolen mit drei bekannten 8-PSK-Referenzbloecken.
-const baud = 2400, frame = 256, preamble = 80, minFrames = 5;
-const sync = new Int8Array(preamble-1);
-for (let i=0, state=0b11010;i<sync.length;i++) {
-    // x^5 + x^2 + 1, niederwertigstes Bit zuerst. Nur Phasenspruenge vergleichen.
-    const next = (state>>1) | (((state^(state>>2))&1)<<4);
-    sync[i] = (state^next)&1 ? -1 : 1;
-    state = next;
-}
-// Phasen der drei festen Referenzfolgen in Schritten von 45 Grad.
-const probes = ['3455270134010014','1135413003415031','2500542715370074'].map((phases,k) =>
-    Array.from(phases.slice(1),(value,i)=>{
-        const angle = (value-phases[i])*Math.PI/4;
-        return {offset:2*(112+48*k+i),r:Math.cos(angle),j:Math.sin(angle)};
+import { baud, frame, preamble, phase, sync } from './stanag/frame.js';
+
+const minFrames = 5;
+const probes = [112,160,208].map(start =>
+    Array.from({length:15},(_,i)=>{
+        const angle = (phase[start+i+1]-phase[start+i])*Math.PI/4;
+        return {offset:2*(start+i),r:Math.cos(angle),j:Math.sin(angle)};
     }));
 
 // Auf die Traegermitte mischen und ueber jeweils ein Symbol integrieren.

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.1.2 – STANAG 4285 · 30. Dezember 2026
+
+Die Betriebsart **STANAG** öffnet ein eigenes Empfangsfenster mit Qualitätsbalken. OpenSDR erkennt die Datenrate und die Länge der Verschachtelung bei zwölf Varianten mit Fehlerkorrektur. Drei Varianten ohne Fehlerkorrektur sind manuell wählbar. Die Ausgabe wechselt automatisch zwischen ASCII und HEX. Das integrierte Testsignal liefert den Text „OPENSDR 4285“.
+
 ## 2.9.1.1 – STANAG 4285 in der Signalanalyse · 30. Dezember 2026
 
 Die Signalanalyse erkennt STANAG 4285 an der Synchronfolge und den drei Referenzblöcken. Die Abschlussmeldung zeigt Betriebsart und Symbolrate. Das Erklärungsfenster und die ZIP-Datei enthalten die Anzahl der erkannten Rahmen.

@@ -282,6 +282,18 @@ Zum Testen ohne Empfänger unter **Einstellungen → Quelle** das **Testsignal**
 
 ![RTTY-Testsignal mit 50 Baud, 85 Hz Shift und den gemessenen Tonfrequenzen](../screenshots/rtty.jpg)
 
+## STANAG 4285
+
+Die gewünschte USB-Frequenz einstellen und **STANAG** wählen oder **Umschalt+S** drücken. OpenSDR stellt eine Filterbreite von 3,3 kHz ein. Der Decoder verarbeitet das gefilterte Audiosignal mit 1.800 Hz Tonmitte. Das Fenster öffnet sich beim Empfang.
+
+**Datenrate → Auto** prüft 75, 150, 300, 600, 1.200 und 2.400 bit/s mit kurzer oder langer Verschachtelung. Bei langer Verschachtelung erscheint die erste Ausgabe nach etwa zehn Sekunden ununterbrochenem Empfang. Die Varianten ohne Fehlerkorrektur mit 1.200, 2.400 oder 3.600 bit/s lassen sich von Hand einstellen.
+
+Der **Qualitätsbalken** zeigt die Übereinstimmung der empfangenen Synchron- und Referenzzeichen mit den erwarteten Zeichen. Aus dem Prozentwert lässt sich keine Bitfehlerrate ableiten. Das Erklärungsfenster zeigt die gemessene Tonmitte und die Anzahl der Rahmen.
+
+**Ausgabe → Auto** zeigt lesbaren Text als ASCII und Binärdaten als HEX. Beide Ansichten lassen sich auch direkt wählen. Ein Rechtsklick in die Ausgabe öffnet **Kopieren** und **Leeren**. Der Decoder liefert die Nutzdaten des Modems. Ob sich daraus Text lesen lässt, hängt vom übertragenen Datenformat ab.
+
+Zum Testen unter **Einstellungen → Quelle** das **Testsignal** wählen, **STANAG** einschalten und den Empfang starten. Bei beiden Auswahlfeldern auf **Auto** erscheint der Text „OPENSDR 4285“ mit 1.200 bit/s und kurzer Verschachtelung.
+
 ## Signalanalyse
 
 Während des Empfangs das unbekannte Signal abstimmen und in der Kopfzeile **Signalanalyse** wählen. Die Prozentanzeige folgt den tatsächlich erfassten Abtastwerten. Ein zweiter Klick auf die Prozentanzeige speichert die bisherige Aufnahme als ZIP-Datei. Der Empfang läuft weiter. Auch **Empfang stoppen** speichert die laufende Aufnahme, bevor der Empfänger abgeschaltet wird. Ohne empfangene Daten erscheint ein Hinweis. Ein Frequenzwechsel bricht eine laufende Aufnahme ab.

@@ -15,13 +15,13 @@ const labels = new Map();
 for (const [name,widths] of [
     ['DCF77',[dcfWidth]], ['NAVTEX',[navtexWidth]], ['RTTY / DGNSS',[dgnssWidth]], ['CW',[600]],
     ['SSB',receiverBandwidths.USB], ['AM',receiverBandwidths.AM], ['FT4/FT8 / SSTV / WFAX / HFDL',[3000]],
-    ['NFM',[12500]], ['AIS',[100000]], ['WFM',[150000]], ['DAB',[1536000]], ['ADS-B',[2400000]], ['DVB',[8000000]]
+    ['STANAG 4285',[3300]], ['NFM',[12500]], ['AIS',[100000]], ['WFM',[150000]], ['DAB',[1536000]], ['ADS-B',[2400000]], ['DVB',[8000000]]
 ]) {
     for (const width of widths) labels.set(width, labels.has(width) ? labels.get(width)+' / '+name : name);
 }
 const presets = [...labels].sort(([a],[b])=>a-b);
 const defaults = { WBFM:150000, NBFM:12500, AM:6000, USB:receiverBandwidths.USB.at(-1), LSB:receiverBandwidths.LSB.at(-1), CW:600,
-    HFDL:3000, WFAX:faxSignalWidth, NAVTEX:navtexWidth, DCF77:dcfWidth, DGNSS:dgnssWidth, AIS:100000, 'ADS-B':2400000, DAB:1536000, DVB:8000000 };
+    STANAG:3300, HFDL:3000, WFAX:faxSignalWidth, NAVTEX:navtexWidth, DCF77:dcfWidth, DGNSS:dgnssWidth, AIS:100000, 'ADS-B':2400000, DAB:1536000, DVB:8000000 };
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits:6 });
 
 export function bandwidthLabel(hz) {
@@ -53,7 +53,7 @@ export function kiwiFilterSpan(mode, rate = 12000, cw = 600) {
 export function selectBandwidth(field, mode, hz, requested, kiwi = false, capacity = Infinity, preferred) {
     const widths = receiverBandwidths[mode];
     const menu = field.id === 'bandwidth';
-    const scheme = mode === 'HFDL' ? 'USB' : mode === 'APRS' ? aprsScheme(hz) : mode === 'SSTV' ? sstvScheme(hz) : mode;
+    const scheme = mode === 'HFDL' || mode === 'STANAG' ? 'USB' : mode === 'APRS' ? aprsScheme(hz) : mode === 'SSTV' ? sstvScheme(hz) : mode;
     if (kiwi && !Number.isFinite(capacity)) capacity = kiwiFilterSpan(mode);
     const min = 1;
     const max = filterMaximum(scheme, capacity);

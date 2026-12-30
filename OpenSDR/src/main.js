@@ -4,6 +4,7 @@ import HfdlWorker from './hfdl/worker.js?worker&inline';
 import { hfdlFrequencies, hfdlRows, withHfdl } from './hfdl/stations.js';
 import { initAprs } from './aprs/view.js';
 import { aprsScheme, aprsChannels } from './aprs/channels.js';
+import { initStanag } from './stanag/view.js';
 import { initNavtex } from './navtex/view.js';
 import { withNavtex } from './navtex/stations.js';
 import { byId, cancelWorkspaceFrame, workspaceFrame, workspaceOn, workspaceVisible } from './workspace.js';
@@ -338,6 +339,7 @@ audioPlayer.onFiltered = (samples,rate,gaps) => {
     if (state.mode === 'RTTY') rtty.receive(samples,rate,gaps);
     if (state.mode === 'DCF77') dcf77.receive(samples,rate,gaps);
     if (state.mode === 'NAVTEX') navtex.receive(samples,rate,gaps);
+    if (state.mode === 'STANAG') stanag.receive(samples,rate,gaps);
     if (state.mode === 'HFDL') adsb.receiveAudio(samples,rate,gaps);
     if (state.mode === 'APRS') aprs.receive(samples,rate,gaps);
     if (state.mode === 'DGNSS') dgnss.receive(samples,rate,gaps);
@@ -434,6 +436,7 @@ function status(label, kind = '') {
     if (state.mode === 'ADS-B' || state.mode === 'HFDL') adsb.sync(state,kind === 'connected');
     if (state.mode === 'DGNSS') dgnss.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'NAVTEX') navtex.sync(state,receiverSource(),kind === 'connected');
+    if (state.mode === 'STANAG') stanag.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'APRS') aprs.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'SSTV') sstv.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'WFAX') wfax.sync(state,receiverSource(),kind === 'connected');
@@ -605,6 +608,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     if (state.mode === 'DCF77') dcf77.sync(state,receiverSource());
     if (state.mode === 'DGNSS') dgnss.sync(state,receiverSource());
     if (state.mode === 'NAVTEX') navtex.sync(state,receiverSource());
+    if (state.mode === 'STANAG') stanag.sync(state,receiverSource());
     if (state.mode === 'APRS') aprs.sync(state,receiverSource());
     if (state.mode === 'AIS') ais.sync(state);
     if (state.mode === 'ADS-B' || state.mode === 'HFDL') adsb.sync(state);
@@ -664,7 +668,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     if (isKiwi()) kiwi?.configure(); else await tuner.set(state.hz);
 }
 
-const autoPassband = mode => isFtMode(mode) || mode === 'HFDL' || mode === 'APRS' || mode === 'SSTV' || mode === 'WFAX' || mode === 'DCF77' || mode === 'DGNSS' || mode === 'NAVTEX';
+const autoPassband = mode => mode === 'STANAG' || isFtMode(mode) || mode === 'HFDL' || mode === 'APRS' || mode === 'SSTV' || mode === 'WFAX' || mode === 'DCF77' || mode === 'DGNSS' || mode === 'NAVTEX';
 
 function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFilterHz) {
     if (isKiwi() && !KIWI_MODES.includes(mode)) { showMessage(kt('mode'), true); return; }
@@ -726,7 +730,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     $('direct-sampling').disabled = digital || receiverSource() === 'sdrplay';
     // Schmalbanddecoder verwenden den CW-Demodulator mit festem Hoerton.
     const useCw = mode === 'RTTY' || mode === 'DCF77' || mode === 'DGNSS' || mode === 'NAVTEX';
-    const scheme = mode === 'HFDL' ? 'USB' : mode === 'APRS' ? aprsScheme(hz) : mode === 'SSTV' ? sstvScheme(hz) : mode === 'WFAX' || isFtMode(mode) ? 'USB' : mode;
+    const scheme = mode === 'STANAG' || mode === 'HFDL' ? 'USB' : mode === 'APRS' ? aprsScheme(hz) : mode === 'SSTV' ? sstvScheme(hz) : mode === 'WFAX' || isFtMode(mode) ? 'USB' : mode;
     const params = modeParameters(getMode(digital ? 'WBFM' : useCw ? 'CW' : scheme));
     if (mode === 'WFAX') params.mode.wfax = true;
     if (mode === 'NAVTEX') params.mode.navtex = true;
@@ -760,6 +764,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     if (mode === 'AIS' || previousMode === 'AIS') ais.sync({...state,hz});
     if (['ADS-B','HFDL'].includes(mode) || ['ADS-B','HFDL'].includes(previousMode)) adsb.sync({...state,hz});
     if (mode === 'NAVTEX' || previousMode === 'NAVTEX') navtex.sync({...state,hz},receiverSource());
+    if (mode === 'STANAG' || previousMode === 'STANAG') stanag.sync({...state,hz},receiverSource());
     if (mode === 'APRS' || previousMode === 'APRS') aprs.sync({...state,hz},receiverSource());
     if (mode === 'DGNSS' || previousMode === 'DGNSS') dgnss.sync({...state,hz},receiverSource());
     if (mode === 'SSTV' || previousMode === 'SSTV') sstv.sync({...state,hz},receiverSource());
@@ -923,7 +928,7 @@ async function applyUsbDevice(device) {
     $('usb-receiver').value = usbProvider.useDevice(device);
     const saved = receiverProfiles.select(device, usbProvider.kind, previous, state.mode);
     // Vor Empfangsstart eingestellte Breiten und Favoriten haben Vorrang vor dem USB-Profil.
-    if (state.bandwidthSelected || state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'WFAX' || state.mode === 'DCF77' || state.mode === 'DGNSS' || state.mode === 'NAVTEX' || state.mode === 'APRS' || state.mode === 'HFDL') saved.bandwidth = previous.bandwidth;
+    if (state.bandwidthSelected || state.mode === 'STANAG' || state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'WFAX' || state.mode === 'DCF77' || state.mode === 'DGNSS' || state.mode === 'NAVTEX' || state.mode === 'APRS' || state.mode === 'HFDL') saved.bandwidth = previous.bandwidth;
     if (state.selectedRate != null) {
         const requested = String(state.selectedRate);
         const rates = usbProvider.kind === 'sdrplay' ? RSP_RATES : RTL_RATES;
@@ -2768,6 +2773,7 @@ const adsb = initAdsb({ $, onSquitter: (item,hz,now) => {
     updateMap: (rows,receiving) => bandMuf?.updateAircraft(rows,receiving),
     openMap: row => bandMuf?.openAircraft(row) });
 const navtex = initNavtex({ $, onCopy:onDecoderCopy, reveal: () => layout.showPanel('navtex',true) });
+const stanag = initStanag({ $, onCopy:onDecoderCopy, reveal: () => layout.showPanel('stanag',true) });
 const dgnss = initDgnss({ $, reveal: () => layout.showPanel('dgnss',true) });
 const dcf77 = initDcf77({ $, reveal: () => layout.showPanel('dcf77',true) });
 const sstv = initSstv({ $, makeWorker: () => new SstvWorker(), reveal: () => layout.showPanel('sstv',true) });

@@ -32,7 +32,11 @@ OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR l�
 
 **WFAX** empfängt Wetterkarten auf Kurzwelle, auch über KiwiSDR. In der Senderliste nach **WFAX** suchen und einen Sender wählen. Das [WFAX-Fenster](screenshots/panel-wfax.jpg) zeigt die laut Plan laufende Karte oder den nächsten Start in UTC. Der Decoder erkennt Bildanfang und Bildende, korrigiert Schräglauf und speichert auf Wunsch als PNG.
 
-Alle fünf Decoder lassen sich unter **Einstellungen → Quelle → Testsignal** ohne Hardware ausprobieren. Die Signalanalyse erkennt STANAG 4285 und misst bei Zweiton-FSK Baudrate und Frequenzabstand.
+### STANAG 4285
+
+**[STANAG](OpenSDR/README.md#stanag-4285)** oder **Umschalt+S** öffnet den Kurzwellen-Decoder mit Qualitätsbalken, automatischer Datenratenerkennung und Ausgabe in ASCII oder HEX. Die Signalanalyse erkennt STANAG 4285 und misst bei Zweiton-FSK Baudrate und Frequenzabstand.
+
+Alle sechs Decoder lassen sich unter **Einstellungen → Quelle → Testsignal** ohne Hardware ausprobieren.
 
 ### ADS-B und Flugspuren auf der Weltkarte
 

@@ -1,3 +1,4 @@
+import { StanagDemo } from './stanag/demo.js';
 import { HfdlDemo } from './hfdl/demo.js';
 import { AprsDemo } from './aprs/demo.js';
 import { NavtexDemo } from './navtex/demo.js';
@@ -77,7 +78,7 @@ export class DemoSource {
 
     async setSampleRate(rate) { this.rate = rate; return rate; }
     async setCenterFrequency(frequency) {
-        if (frequency !== this.frequency) this.hfdl = this.aprs = this.navtex = this.ais = this.wfax = this.sstv = this.dcf77 = this.dgnss = null;
+        if (frequency !== this.frequency) this.stanag = this.hfdl = this.aprs = this.navtex = this.ais = this.wfax = this.sstv = this.dcf77 = this.dgnss = null;
         this.frequency = frequency;
         // An bekannten Einstiegen das zugehoerige Testsignal, sonst beide.
         const modes = ftWindows.filter(w => w.hz === frequency).map(w => w.mode);
@@ -85,7 +86,7 @@ export class DemoSource {
         return frequency;
     }
     async setParameter(name, value) { return value; }
-    async startReceiving() { this.hfdl = this.aprs = this.navtex = this.ais = this.wfax = this.sstv = this.dcf77 = this.dgnss = null; this.closed = false; this.nextAt = performance.now(); }
+    async startReceiving() { this.stanag = this.hfdl = this.aprs = this.navtex = this.ais = this.wfax = this.sstv = this.dcf77 = this.dgnss = null; this.closed = false; this.nextAt = performance.now(); }
     async close() { this.closed = true; this.dabDemo.close(); }
 
     async readSamples(length) {
@@ -126,6 +127,12 @@ export class DemoSource {
             return { I,Q,frequency:this.frequency };
         }
         this.adsb=null;
+        if (mode === 'STANAG') {
+            this.stanag ??= new StanagDemo();
+            this.stanag.read(I,Q,this.rate);
+            return { I,Q,frequency:this.frequency };
+        }
+        this.stanag = null;
         if (mode === 'HFDL') {
             this.hfdl ??= new HfdlDemo();
             this.hfdl.read(I,Q,this.rate);

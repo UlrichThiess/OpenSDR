@@ -37,7 +37,7 @@ export function normalizeFavorites(value) {
     if (!Array.isArray(value)) return [];
     return value.filter((row) => row && Number.isFinite(row.hz) && row.hz >= MIN_HZ && row.hz <= MAX_HZ && typeof row.name === 'string' && row.name.trim())
         .map(row => {
-            const mode = ['WBFM', 'NBFM', 'AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'WFAX', 'NAVTEX', 'APRS', 'HFDL', 'DCF77', 'DGNSS', 'ADS-B', 'AIS', 'FT4/FT8', 'FT4', 'FT8', 'DAB', 'DVB'].includes(row.mode) ? row.mode : 'AM';
+            const mode = ['WBFM', 'NBFM', 'AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'WFAX', 'NAVTEX', 'STANAG', 'APRS', 'HFDL', 'DCF77', 'DGNSS', 'ADS-B', 'AIS', 'FT4/FT8', 'FT4', 'FT8', 'DAB', 'DVB'].includes(row.mode) ? row.mode : 'AM';
             const preset = { name:row.name.trim().slice(0,32), hz:Math.round(row.hz), mode };
             if (validHardwareWidth(row.hardwareBandwidth)) preset.hardwareBandwidth = row.hardwareBandwidth;
             if (validFilterWidth(mode,row.rxBandwidth)) preset.rxBandwidth = row.rxBandwidth;

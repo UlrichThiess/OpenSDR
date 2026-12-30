@@ -493,6 +493,15 @@ export const modeHelp = [
         }
     },
     {
+        mode: 'STANAG', selector: '.mode[data-mode="STANAG"]',
+        text: {
+            de: 'STANAG 4285 auf Kurzwelle mit 2.400 Baud. USB mit 1.800 Hz Tonmitte. Empfangsfilter {bandwidth}.',
+            en: 'STANAG 4285 on HF at 2,400 baud. USB with an audio centre of 1,800 Hz. Filter {bandwidth}.',
+            fr: 'STANAG 4285 en ondes courtes à 2 400 bauds. USB centré à 1 800 Hz audio. Filtre {bandwidth}.',
+            it: 'STANAG 4285 in onde corte a 2.400 baud. USB con centro audio a 1.800 Hz. Filtro {bandwidth}.'
+        }
+    },
+    {
         mode: 'HFDL', selector: '.mode[data-mode="HFDL"]',
         text: {
             de: 'Flugfunkdaten auf Kurzwelle mit 300 bis 1800 bit/s. USB-Filter {bandwidth}. Empfangene Flugzeugpositionen erscheinen auf der Weltkarte.',
