@@ -32,6 +32,16 @@ const labels={
         'Wszystkie komunikaty przypisane do tego samolotu, także te bez czytelnej treści.',
         'Todas as mensagens associadas a esta aeronave, incluindo as que não têm texto legível.'
     ],
+    direction:[
+        '↓ Vom Flugzeug zur Bodenstation\n↑ Von der Bodenstation zum Flugzeug',
+        '↓ Aircraft to ground station\n↑ Ground station to aircraft',
+        '↓ De l’avion à la station au sol\n↑ De la station au sol à l’avion',
+        '↓ Dall’aereo alla stazione di terra\n↑ Dalla stazione di terra all’aereo',
+        '↓ Del avión a la estación terrestre\n↑ De la estación terrestre al avión',
+        '↓ Van vliegtuig naar grondstation\n↑ Van grondstation naar vliegtuig',
+        '↓ Z samolotu do stacji naziemnej\n↑ Ze stacji naziemnej do samolotu',
+        '↓ Do avião para a estação terrestre\n↑ Da estação terrestre para o avião'
+    ],
     messages:['Meldungen','Messages','Messages','Messaggi','Mensajes','Berichten','Komunikaty','Mensagens'],
     waiting:['Warte auf Flugzeuge…','Waiting for aircraft…','En attente d’avions…','In attesa di aerei…','Esperando aeronaves…','Wachten op vliegtuigen…','Oczekiwanie na samoloty…','A aguardar aeronaves…'],
     altitude:['Höhe','Altitude','Altitude','Quota','Altitud','Hoogte','Wysokość','Altitude'],
@@ -198,6 +208,7 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker
             stop(keepFlights);
             hfdl=hf;
             $('adsb-table').classList.toggle('hfdl',hf);
+            $('adsb-messages').dataset.help=text('messageCount')+(hf ? '\n'+text('direction') : '');
             demoChannel=demo;
             if (!keepFlights) model=hf ? new HfdlAircraft() : new Aircraft();
             meter.setAttribute('aria-label',hf ? text('quality').replace('ADS-B','HFDL') : text('quality'));

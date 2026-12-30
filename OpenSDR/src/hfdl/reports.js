@@ -79,11 +79,14 @@ export function appendReport(row,item,now) {
     const channel=item.performance?.channel;
     const title=join([reportTitle(item,body),station && stationName(station),channel!=null && text('channel')+' '+channel]);
     const content=body ? title+'\n'+body : title;
-    if (body && row.lastReport===content && now-row.reportAt<30000) return;
-    row.lastReport=content;
+    // Nur das Richtungsbit des empfangenen Pakets auswerten.
+    const direction=item.down===true ? '↓ ' : item.down===false ? '↑ ' : '';
+    const key=direction+content;
+    if (body && row.lastReport===key && now-row.reportAt<30000) return;
+    row.lastReport=key;
     row.reportAt=now;
     const date=new Date(now).toISOString().slice(0,10).split('-').reverse().join('.');
-    const message=date+' '+time(now)+' · '+content;
+    const message=direction+date+' '+time(now)+' · '+content;
     const reports=row.reports ??= [];
     reports.push(message);
     if (reports.length>200) reports.shift();

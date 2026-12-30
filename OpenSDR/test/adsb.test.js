@@ -656,7 +656,8 @@ test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
     const [summary,first,second]=button.dataset.help.split('\n\n');
     assert.doesNotMatch(summary,/HFDL|Shannon|bit\/s/);
     assert.equal(summary.split('\n').at(-1),'50.00000°, 7.00000°');
-    assert.match(first,/Performance · Shannon/);
+    assert.match(first,/^↓ .*Performance · Shannon/);
+    assert.match($('adsb-messages').dataset.help,/↓ Vom Flugzeug zur Bodenstation\n↑ Von der Bodenstation zum Flugzeug/);
     assert.match(second,/Performance · Reykjavík.*\n.*50\.00000°/);
     assert.doesNotMatch(second,/≈/);
     workers[1].onmessage({data:[{...data[0],gs:3,ac:5,kind:'ADS-C',lat:51,utcSeconds:1800,altitude:36000,speed:470,track:354}]});
@@ -665,9 +666,9 @@ test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
     assert.match(button.dataset.help,/36000 ft · 10973 m\n470 kn · 870 km\/h\n354°/);
     assert.ok(!button.dataset.help.split('\n\n')[0].includes('≈'));
     assert.match(button.dataset.help,/36000 ft · 470 kn · 354°$/);
-    workers[1].onmessage({data:[{gs:3,ac:5,link:'DATA',kind:'ACARS H1',message:'CALL OPS',bitRate:600,quality:96}]});
+    workers[1].onmessage({data:[{gs:3,ac:5,link:'DATA',kind:'ACARS H1',down:false,message:'CALL OPS',bitRate:600,quality:96}]});
     t.mock.timers.tick(500);
-    assert.match(button.dataset.help,/ACARS H1 · Reykjavík\nCALL OPS$/);
+    assert.match(button.dataset.help,/\n\n↑ .*ACARS H1 · Reykjavík\nCALL OPS$/);
     assert.equal(button.dataset.help,aircraftInfo(layer[0]));
     assert.equal(button.children[4].textContent,'4');
     const empty={gs:3,ac:10,link:'DATA',kind:'ACARS Q0',call:'TK021Y',registration:'TC-LGA',message:''};
@@ -685,6 +686,7 @@ test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
     assert.equal(tkRow.dataset.help.match(/ACARS Q0 · Verbindungstest/g).length,6);
     assert.equal($('adsb-list').firstElementChild,button);
     panel.sync({...state,hz:1090e6,mode:'ADS-B'});
+    assert.doesNotMatch($('adsb-messages').dataset.help,/[↓↑]/);
     assert.deepEqual(layer,[]);
     assert.ok(workers[1].closed);
     panel.sync({...state,playing:false});
