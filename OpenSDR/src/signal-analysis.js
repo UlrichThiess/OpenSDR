@@ -93,3 +93,27 @@ export function signalSpectrum({ I, Q, plan }) {
     for (let i=0;i<width;i++) rows.push((startHz+i*binHz)+','+average[i].toFixed(3));
     return { width, height, levels, startHz, binHz, strongest, csv:rows.join('\n')+'\n' };
 }
+
+// Luecken veraendern die Taktphase. Nur den laengsten zusammenhaengenden
+// Teil der Aufnahme auswerten, ohne Daten in der ZIP-Datei zu kuerzen.
+export function measureTracks({plan,config,I,Q,count,audio,audioCount,gaps},analyze) {
+    if (plan.digital) return null;
+    try {
+        let start = 0, end = 0, last = 0;
+        for (const pos of [...gaps,count]) {
+            if (pos-last>end-start) { start = last; end = pos; }
+            last = pos;
+        }
+        if (audioCount) {
+            const ratio = config.audioHz/plan.rate;
+            const part = audio.subarray(Math.round(start*ratio),gaps.length ? Math.min(audioCount,Math.round(end*ratio)) : audioCount);
+            const result = analyze(part,config.audioHz);
+            if (result) return result;
+        }
+        return analyze(I.subarray(start,end),plan.rate,Q?.subarray(start,end));
+    } catch (error) {
+        // Optionale Messung darf den Download nicht verhindern.
+        console.warn('OpenSDR',analyze.name,error);
+        return null;
+    }
+}

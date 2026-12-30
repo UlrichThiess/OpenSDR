@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Ulrich Thiess. MIT (siehe LICENSE-MIT.txt).
+import { measureTracks } from './signal-analysis.js';
 import { FFT } from '@jtarrio/signals/dsp/fft.js';
 
 const tau = 2*Math.PI;
@@ -172,26 +173,4 @@ export function analyzeFsk(I,rate,Q=null) {
         shiftHz:tenth(tonesHz[1]-tonesHz[0]),tonesHz};
 }
 
-// Luecken veraendern die Taktphase. Nur den laengsten zusammenhaengenden
-// Teil der Aufnahme auswerten, ohne Daten in der ZIP-Datei zu kuerzen.
-export function measureFsk({plan,config,I,Q,count,audio,audioCount,gaps}) {
-    if (plan.digital) return null;
-    try {
-        let start = 0, end = 0, last = 0;
-        for (const pos of [...gaps,count]) {
-            if (pos-last>end-start) { start = last; end = pos; }
-            last = pos;
-        }
-        if (audioCount) {
-            const ratio = config.audioHz/plan.rate;
-            const part = audio.subarray(Math.round(start*ratio),gaps.length ? Math.round(end*ratio) : audioCount);
-            const result = analyzeFsk(part,config.audioHz);
-            if (result) return result;
-        }
-        return analyzeFsk(I.subarray(start,end),plan.rate,Q?.subarray(start,end));
-    } catch (error) {
-        // Optionale Messung darf den Download nicht verhindern.
-        console.warn('OpenSDR FSK',error);
-        return null;
-    }
-}
+export const measureFsk = recording=>measureTracks(recording,analyzeFsk);

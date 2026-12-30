@@ -1,6 +1,5 @@
-import { measureFsk } from './signal-fsk.js';
 import { SignalRecording } from './signal-analysis.js';
-import { makeSignalReport } from './signal-report.js';
+import { analyzeRecording, makeSignalReport } from './signal-report.js';
 
 let recording, finished = false;
 self.onmessage = async ({ data }) => {
@@ -19,9 +18,9 @@ self.onmessage = async ({ data }) => {
         // waehrend des PNG-Exports weitere Daten oder der Stopp eintreffen.
         finished = true;
         if (recording.count || recording.audioCount) {
-            const fsk = measureFsk(recording);
-            const zip = await makeSignalReport(recording,fsk);
-            self.postMessage({ zip, fsk });
+            const analysis = analyzeRecording(recording);
+            const zip = await makeSignalReport(recording,analysis);
+            self.postMessage({ zip, ...analysis });
         } else self.postMessage({ empty:true });
         recording = null;
     } catch (error) {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { capturePlan, SignalRecording, signalSpectrum } from '../src/signal-analysis.js';
+import { analyzeStanag4285, measureStanag4285 } from '../src/signal-stanag.js';
 import { analyzeFsk, measureFsk } from '../src/signal-fsk.js';
 import { signalWav, makeSignalReport } from '../src/signal-report.js';
 import { initSignalCapture } from '../src/signal-capture.js';
@@ -389,5 +390,91 @@ test('Keine Baudrate aus kurzen Aufnahmen, Rauschen, Dauertoenen oder einem fest
         wave(t=>Math.sin(600*t)),wave(t=>Math.cos(515*t)+Math.cos(685*t)),
         wave((t,i)=>Math.sin((Math.floor(i/240)%2 ? 750 : 1050)*t))]) {
         assert.equal(analyzeFsk(samples,rate),null);
+        assert.equal(analyzeStanag4285(samples,rate),null);
     }
+});
+
+// Synthetische PSK mit beliebigen Daten. Referenzzeichen unabhaengig vom
+// Detektor mit der 511er-Folge erzeugen. Das erste Symbol kann angeschnitten sein.
+function stanagSignal(rate,{frames=20,hz=1800,complex=false,omit=-1,offset=37,reverse=false}={}) {
+    const preamble = '0101100111110001101110101000010';
+    const symbols = new Float64Array(256*frames);
+    let seed = 752;
+    const random = ()=>((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    for (let base=0;base<symbols.length;base+=256) {
+        let state = 511;
+        for (let k=0;k<256;k++) {
+            let code = Math.floor(random()*8);
+            if (k<80) {
+                if (omit!==0) code = 4*Number(preamble[k%31]);
+            } else {
+                const probe = [112,160,208].findIndex(start=>k>=start && k<start+16)+1;
+                if (probe && probe!==omit) code = state&7;
+                for (let i=0;i<3;i++) state = (state>>1)|(((state^(state>>4))&1)<<8);
+            }
+            symbols[base+k] = (reverse ? -1 : 1)*Math.PI*code/4;
+        }
+    }
+    const I = new Float32Array(Math.floor((symbols.length-offset)*rate/2400));
+    const Q = complex ? new Float32Array(I.length) : null;
+    for (let i=0;i<I.length;i++) {
+        const phase = .79+2*Math.PI*hz*i/rate+symbols[Math.floor(offset+2400*i/rate)];
+        I[i] = Math.cos(phase)+.35*(random()-.5);
+        if (Q) Q[i] = Math.sin(phase)+.35*(random()-.5);
+    }
+    return {I,Q};
+}
+
+test('STANAG 4285 mit Kiwi-Takt und Verstimmung im Worker, in der Anzeige und im ZIP',async t=>{
+    const {ui,workers,current,capture,downloads,notices} = control();
+    const inputHz = 11998.942177;
+    Object.assign(current,{playing:true,source:'kiwi',inputHz,mode:'AM'});
+    ui.click();
+    capture.kiwi(new Float32Array(512));
+    const {I} = stanagSignal(inputHz,{hz:1875});
+    capture.kiwi(I,true);
+    ui.click();
+    const {zip,stanag4285,fsk} = (await processCapture(t,workers[0])).at(-1);
+    assert.equal(fsk,null);
+    assert.equal(stanag4285.input,'audio.wav');
+    assert.equal(stanag4285.baud,2400);
+    assert.ok(stanag4285.matchedFrames>=15 && stanag4285.matchedFrames<=19);
+    const files = await entries(zip);
+    const info = JSON.parse(new TextDecoder().decode(files['signal.json']));
+    assert.deepEqual(info.stanag4285,stanag4285);
+    assert.equal(info.fsk,null);
+    assert.equal(info.mode,'AM');
+    assert.equal(info.tracks['audio.wav'].samples,I.length+512);
+    assert.equal(downloads.length,1);
+    assert.match(notices.at(-1),/STANAG 4285 · PSK · 2\.400 Bd · ZIP erstellt/);
+    assert.match(ui.dataset.help,/Audio · Rahmen · \d+ × 106,67 ms/);
+    ui.click();
+    workers[1].onmessage({data:{zip:true,stanag4285:null,fsk:null}});
+    assert.doesNotMatch(ui.dataset.help,/Letzte Analyse/);
+});
+
+test('STANAG 4285 findet gespiegelte Signale, Audio und beide I/Q-Seitenbaender',()=>{
+    for (const hz of [-1800,0,1800]) {
+        const s = new SignalRecording({...config,inputHz:48000});
+        s.append(stanagSignal(48000,{hz,complex:true,reverse:hz<0}));
+        s.append({audio:new Float32Array(96000)});
+        assert.equal(measureStanag4285(s)?.input,'iq.wav');
+    }
+    for (const rate of [8000,12000,44100,48000]) {
+        const {I} = stanagSignal(rate,{reverse:true,hz:1725});
+        assert.equal(analyzeStanag4285(I,rate)?.input,'audio.wav');
+    }
+});
+
+test('Kein STANAG 4285 aus Zweiton-FSK, kurzen Folgen, fehlender Synchronisation oder fehlenden Referenzbloecken',()=>{
+    const rate = 12000;
+    for (const options of [{frames:4,offset:0},{omit:0},{omit:1},{omit:2},{omit:3}]) {
+        assert.equal(analyzeStanag4285(stanagSignal(rate,options).I,rate),null);
+    }
+    assert.equal(analyzeStanag4285(testFsk(rate,220,337,1800,5).I,rate),null);
+    const s = new SignalRecording({...config,source:'kiwi',inputHz:rate});
+    const {I} = stanagSignal(rate,{frames:4,offset:0});
+    s.append({I});
+    s.append({I,gap:true});
+    assert.equal(measureStanag4285(s),null);
 });

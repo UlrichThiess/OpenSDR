@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.1.1 – STANAG 4285 in der Signalanalyse · 30. Dezember 2026
+
+Die Signalanalyse erkennt STANAG 4285 an der Synchronfolge und den drei Referenzblöcken. Die Abschlussmeldung zeigt Betriebsart und Symbolrate. Das Erklärungsfenster und die ZIP-Datei enthalten die Anzahl der erkannten Rahmen.
+
 ## 2.9.1 – Sender auf der Weltkarte, KiwiSDR-Spektrum und RC-28 · 30. Dezember 2026
 
 ### Senderliste auf der Weltkarte
