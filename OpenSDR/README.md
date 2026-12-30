@@ -119,7 +119,9 @@ Ohne angeschlossenen Empfänger zeigen **Einstellungen → Quelle → Testsignal
 
 **Bandwahl / Senderliste → Flugfunk → HFDL** zeigt die Bodenstationen nach Frequenz. Die Suche **HFDL Shannon** grenzt die Auswahl auf Irland ein. **H** wählt den Kanal unter der eingestellten Frequenz oder standardmäßig **8,942 MHz**. Die USB-Abstimmung und der 3-kHz-Filter werden automatisch gesetzt. Die belegten Kanäle wechseln mit der Kurzwellenausbreitung.
 
-Das Fenster **ADS-B / HFDL** zeigt die Flugzeuge. Beim Überfahren eines Eintrags oder seines Symbols in der Weltkarte erscheinen darunter die zugehörigen Performance- und ACARS-Meldungen. Datum und Uhrzeit vor jeder Meldung geben den Empfang in UTC an. Neue Texte kommen unten hinzu. Das Mausrad blättert durch längere Verläufe, solange der Zeiger auf dem Flugzeug steht. Pro Flugzeug bleiben die letzten 200 Meldungen bis zum Entfernen des Eintrags verfügbar.
+Das Fenster **ADS-B / HFDL** zeigt die Flugzeuge. Die sortierbare Spalte **Meldungen** zählt alle dem Flugzeug zugeordneten Meldungen, auch Wiederholungen und Meldungen ohne Klartext. Bei HFDL bleiben die Zähler bekannter Flugzeuge über einen Kanalwechsel erhalten. Eindeutige zweistellige IATA-Kürzel werden bei der Zuordnung zur Fluggesellschaft berücksichtigt.
+
+Beim Überfahren eines Eintrags oder seines Symbols in der Weltkarte erscheinen darunter die zugehörigen Performance- und ACARS-Meldungen. Datum und Uhrzeit vor jeder Meldung geben den Empfang in UTC an. Neue Texte kommen unten hinzu. Das Mausrad blättert durch längere Verläufe, solange der Zeiger auf dem Flugzeug steht. Pro Flugzeug bleiben die letzten 200 Meldungen bis zum Entfernen des Eintrags verfügbar.
 
 Ein **Performance-Bericht** enthält Position und Bordzeit sowie Angaben zum Funkverkehr, etwa Paketfehler und Frequenzsuchen. **ACARS** zeigt den empfangenen Nachrichtentext oder den dekodierten Inhalt, etwa einen ADS-C-Positionsbericht. **SPDU** ist eine Aussendung der Bodenstation. Der Qualitätsbalken zeigt den Anteil richtig empfangener Trainingsbits im letzten gültigen Rahmen und erlischt nach 35 Sekunden. Das Globussymbol öffnet die Weltkarte, ein Klick auf eine Zeile mit Position zentriert die Karte auf dem Flugzeug. Die Ebene **ADS-B / HFDL** zeigt nur empfangene Positionen. Einträge und Positionsdaten verfallen nach 30 Minuten ohne Aktualisierung.
 
@@ -139,7 +141,7 @@ Der Decoder verarbeitet jeweils einen USB-Kanal nach dem Audiofilter. Die WebAss
 
 Mit **B** oder dem Button **ADS-B** wird in Europa üblicherweise auf **1090 MHz** abgestimmt. Im gemeinsamen Band **Flugfunk → ADS-B** stehen **ADS-B 1090ES** und **ADS-B UAT (USA)** auf **978 MHz** zur Wahl. Die Senderliste und die Radioskala schalten den Decoder direkt um. Es wird jeweils ein Kanal mit 2,4 MS/s empfangen. Geeignet sind RTL-SDR und RSPduo mit passender Antenne. KiwiSDR unterstützt diese Frequenzen nicht.
 
-Das Fenster **ADS-B** zeigt pro Flugzeug die Flugkennung oder Adresse, Höhe in Fuß, Geschwindigkeit über Grund in Knoten, Kurs und Alter der letzten Meldung. Die Werte stammen aus den empfangenen Funksignalen. Felder ohne Daten bleiben mit einem Strich gekennzeichnet. Ein Klick auf eine Spaltenüberschrift sortiert die Liste, ein zweiter kehrt die Richtung um. Fehlende Werte bleiben unten.
+Das Fenster **ADS-B** zeigt pro Flugzeug die Flugkennung oder Adresse, Höhe in Fuß, Geschwindigkeit über Grund in Knoten, Kurs, Anzahl der Meldungen und Alter der letzten Meldung. Die Werte stammen aus den empfangenen Funksignalen. Felder ohne Daten bleiben mit einem Strich gekennzeichnet. Ein Klick auf eine Spaltenüberschrift sortiert die Liste, ein zweiter kehrt die Richtung um. Fehlende Werte bleiben unten.
 
 Beim ADS-B-Empfang leert OpenSDR Audiospektrum und Audiowasserfall und klappt das Audiofenster zu. Nach Empfangsstopp oder Betriebsartwechsel kehrt es in den vorherigen Zustand zurück.
 

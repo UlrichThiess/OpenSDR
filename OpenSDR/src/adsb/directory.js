@@ -4,10 +4,25 @@ import { language, locale, t } from '../i18n.js';
 
 const lang=['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const title=['Fluggesellschaften','Airlines','Compagnies aériennes','Compagnie aeree','Aerolíneas','Luchtvaartmaatschappijen','Linie lotnicze','Companhias aéreas'][lang];
+// HFDL verwendet auch zweistellige IATA-Codes. Mehrdeutige Zuordnungen auslassen.
+let byIata;
+function iataAirline(call) {
+    const prefix=/^([A-Z0-9]{2}) *[0-9][A-Z0-9]{0,3}$/.exec(call)?.[1];
+    if (!prefix || /^N\d|^\d\d/.test(prefix)) return;
+    if (!byIata) {
+        byIata=new Map();
+        for (const airline of Object.values(airlines)) {
+            const code=airline[0];
+            if (code) byIata.set(code,byIata.has(code) ? null : airline);
+        }
+    }
+    return byIata.get(prefix);
+}
+
 // Eine Flugkennung kann auch eine Registrierung oder ein taktisches Rufzeichen sein.
-export function airlineLabel(call='') {
+export function airlineLabel(call='',allowIata=false) {
     const match=/^([A-Z]{3}) *[0-9][A-Z0-9]{0,3}$/.exec(call);
-    const airline=match && airlines[match[1]];
+    const airline=match ? airlines[match[1]] : allowIata && iataAirline(call);
     if (airline) return labelFor(airline[1],countryName(airline[2]));
 }
 

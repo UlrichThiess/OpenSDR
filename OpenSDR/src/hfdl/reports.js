@@ -8,10 +8,10 @@ const labels={
     received:['empfangen','received','reçus','ricevuti','recibidos','ontvangen','odebrano','recebidos'],
     errors:['fehlerhaft','with errors','erronés','con errori','con errores','met fouten','z błędami','com erros'],
     sent:['gesendet','sent','envoyés','inviati','enviados','verzonden','wysłano','enviados'],
-    delivered:['zugestellt','delivered','livrés','consegnati','entregados','afgeleverd','dostarczono','entregues'],
-    missed:['verpasst','missed','manqués','persi','perdidos','gemist','pominięto','perdidos'],
-    searches:['Frequenzsuchen','Frequency searches','Recherches de fréquence','Ricerche di frequenza','Búsquedas de frecuencia','Frequentiezoekacties','Wyszukiwania częstotliwości','Pesquisas de frequência'],
-    disabled:['Funk inaktiv','Radio disabled','Radio désactivée','Radio disattivata','Radio desactivada','Radio uit','Radio wyłączone','Rádio desligado']
+    delivered:['beim ersten Versuch bestätigt','acknowledged on first attempt','confirmés au premier essai','confermati al primo tentativo','confirmados al primer intento','bij de eerste poging bevestigd','potwierdzono za pierwszym razem','confirmados na primeira tentativa'],
+    missed:['fehlerhaft oder verpasst','corrupt or missed','erronés ou manqués','errati o persi','con errores o perdidos','met fouten of gemist','błędne lub pominięte','com erros ou perdidos'],
+    searches:['Frequenzwechsel','Frequency changes','Changements de fréquence','Cambi di frequenza','Cambios de frecuencia','Frequentiewisselingen','Zmiany częstotliwości','Mudanças de frequência'],
+    disabled:['HFDL deaktiviert','HFDL disabled','HFDL désactivé','HFDL disattivato','HFDL desactivado','HFDL uit','HFDL wyłączone','HFDL desligado']
 };
 const text=key=>labels[key][lang] ?? labels[key][1];
 const join=values=>values.filter(Boolean).join(' · ');

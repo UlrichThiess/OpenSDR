@@ -22,6 +22,16 @@ const labels={
         'Rozróżnialność symboli w poprawnych komunikatach z ostatnich 5 s. Kontrast impulsów dla 1090ES, odchylenie od tonów dla UAT.',
         'Separação de símbolos em mensagens válidas nos últimos 5 s. Contraste de pulsos em 1090ES, desvio dos tons em UAT.'
     ],
+    messageCount:[
+        'Alle diesem Flugzeug zugeordneten Meldungen, auch solche ohne Klartext.',
+        'All messages assigned to this aircraft, including those without readable text.',
+        'Tous les messages associés à cet avion, y compris ceux sans texte lisible.',
+        'Tutti i messaggi associati a questo aereo, anche quelli senza testo leggibile.',
+        'Todos los mensajes asociados a esta aeronave, incluidos los que no tienen texto legible.',
+        'Alle berichten voor dit vliegtuig, ook berichten zonder leesbare tekst.',
+        'Wszystkie komunikaty przypisane do tego samolotu, także te bez czytelnej treści.',
+        'Todas as mensagens associadas a esta aeronave, incluindo as que não têm texto legível.'
+    ],
     messages:['Meldungen','Messages','Messages','Messaggi','Mensajes','Berichten','Komunikaty','Mensagens'],
     waiting:['Warte auf Flugzeuge…','Waiting for aircraft…','En attente d’avions…','In attesa di aerei…','Esperando aeronaves…','Wachten op vliegtuigen…','Oczekiwanie na samoloty…','A aguardar aeronaves…'],
     altitude:['Höhe','Altitude','Altitude','Quota','Altitud','Hoogte','Wysokość','Altitude'],
@@ -48,7 +58,7 @@ export function aircraftInfo(row) {
     const lines=[
         row.hfdl ? [row.call,row.icao,row.registration].filter(Boolean).join(' · ') || row.id :
             [row.call,row.id,row.details?.registration].filter(Boolean).join(' · '),
-        airlineLabel(row.call) || '—',
+        airlineLabel(row.call,row.hfdl && row.call!==row.registration) || '—',
         row.ground ? text('ground') : pair(row.altitude,' ft',.3048,' m'),
         pair(row.speed,' kn',1.852,' km/h',row.estimatedSpeed),
         track(row)+' · '+distance,
@@ -65,7 +75,7 @@ export function aircraftInfo(row) {
 
 const columns={
     flight:r=>r.call || r.id, altitude:r=>r.ground ? 0 : r.altitude,
-    speed:r=>r.speed, track:r=>r.track, age:r=>-r.last
+    speed:r=>r.speed, track:r=>r.track, messages:r=>r.count, age:r=>-r.last
 };
 export function compareFlights(a,b,key,direction) {
     const x=columns[key](a), y=columns[key](b);
@@ -91,7 +101,8 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker
     jump.setAttribute('aria-label',caption);
     jump.addEventListener('click',()=>openMap());
     wireAdsbSort($,'flights',sort,render,persist);
-    for (const [id,key] of [['adsb-flight','flight'],['adsb-track','track'],['adsb-altitude','altitude'],['adsb-age','age']]) {
+    $('adsb-messages').dataset.help=text('messageCount');
+    for (const [id,key] of [['adsb-flight','flight'],['adsb-track','track'],['adsb-altitude','altitude'],['adsb-messages','messages'],['adsb-age','age']]) {
         $(id).textContent=text(key);
     }
     function render() {
@@ -129,13 +140,15 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker
         // Neue Flugzeuge unten anfuegen, damit die Zeile unter der Maus stabil bleibt.
         let previous=null;
         for (const row of rows) {
+            const values=[row.call || row.id,altitude(row),value(row.speed,'',row.estimatedSpeed),
+                track(row),String(row.count),Math.floor((now-row.last)/1000)+' s'];
             let button=elements.get(row.id);
             if (!button) {
                 button=list.ownerDocument.createElement('button');
                 button.type='button';
                 button.className='adsb-row';
                 button.dataset.aircraft=row.id;
-                for (let i=0;i<5;i++) button.append(list.ownerDocument.createElement('span'));
+                for (let i=0;i<values.length;i++) button.append(list.ownerDocument.createElement('span'));
                 button.addEventListener('click',()=>{
                     const item=rows.find(item=>item.id===row.id);
                     if (item?.lat!=null) openMap(item);
@@ -143,7 +156,6 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker
                 elements.set(row.id,button);
                 list.append(button);
             }
-            const values=[row.call || row.id,altitude(row),value(row.speed,'',row.estimatedSpeed),track(row),Math.floor((now-row.last)/1000)+' s'];
             values.forEach((v,i)=>{ if (button.children[i].textContent!==v) button.children[i].textContent=v; });
             const help=aircraftInfo(row);
             if (button.dataset.help!==help) button.dataset.help=help;

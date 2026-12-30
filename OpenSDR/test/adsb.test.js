@@ -353,6 +353,12 @@ test('ADS-B-Fenster und Karte wechseln gemeinsam den Kanal und verwerfen verspae
     assert.deepEqual(order(),['40621D','485020','KLM1023']);
     $('adsb-flight').dispatchEvent(new Event('click'));
     assert.deepEqual(order(),['KLM1023','485020','40621D']);
+    $('adsb-messages').dispatchEvent(new Event('click'));
+    assert.equal($('adsb-messages').textContent,'Meldungen');
+    assert.deepEqual(list.children.map(row=>row.children[4].textContent),['1','1','2']);
+    $('adsb-messages').dispatchEvent(new Event('click'));
+    assert.equal(order()[0],'40621D');
+    assert.equal($('adsb-messages').dataset.sort,'desc');
     $('adsb-speed').dispatchEvent(new Event('click'));
     assert.equal(order()[0],'485020');
     t.mock.timers.tick(5000);
@@ -401,6 +407,11 @@ test('Flugdaten trennen Rufzeichen und Betreiber, Entfernung folgt dem Kurs',()=
     assert.equal(registered.split('\n').length,7);
     assert.equal(registered.split('G-TEST').length,2);
     assert.doesNotMatch(registered,/ICAO|Kennzeichen/);
+    const tk={id:'TC-LGA',call:'TK021Y',registration:'TC-LGA',hfdl:true};
+    assert.deepEqual(aircraftInfo(tk).split('\n').slice(0,2),['TK021Y · TC-LGA','Turkish Airlines · Türkei']);
+    assert.equal(airlineLabel('TK021Y'),undefined);
+    assert.equal(airlineLabel('ZP1234',true),undefined);
+    assert.equal(airlineLabel('N123AB',true),undefined);
     assert.equal(airlineLabel('SWR31K'),'Swiss International Air Lines · Schweiz');
     assert.equal(airlineLabel('BAW 123'),'British Airways · Vereinigtes Königreich');
     assert.equal(airlineLabel('EJU123'),'easyJet Europe · Österreich');
@@ -420,9 +431,9 @@ test('Flugdaten trennen Rufzeichen und Betreiber, Entfernung folgt dem Kurs',()=
 });
 
 test('Sortierung aller Flugspalten ist numerisch oder alphabetisch, Unbekanntes bleibt unten',()=>{
-    const a={id:'A',call:'DLH1',altitude:800,speed:9,track:5,last:1200};
-    const b={id:'B',call:'SWR1',altitude:10000,speed:127,track:275,last:999};
-    for (const key of ['flight','altitude','speed','track','age']) {
+    const a={id:'A',call:'DLH1',altitude:800,speed:9,track:5,count:9,last:1200};
+    const b={id:'B',call:'SWR1',altitude:10000,speed:127,track:275,count:100,last:999};
+    for (const key of ['flight','altitude','speed','track','messages','age']) {
         assert.ok(compareFlights(a,b,key,1)<0);
         assert.ok(compareFlights(a,b,key,-1)>0);
         if (key==='flight' || key==='age') continue;
@@ -580,6 +591,9 @@ test('ADS-B und Fluggesellschaften merken getrennte Spalten und Richtungen bis z
     $('adsb-company-country').dispatchEvent(new Event('click'));
     assert.equal(saved.companies.direction,1);
     assert.equal(saved.flights.direction,-1);
+    $('adsb-messages').dispatchEvent(new Event('click'));
+    $('adsb-messages').dispatchEvent(new Event('click'));
+    assert.deepEqual(normalizePreferences({adsbSort:saved}).adsbSort.flights,{key:'messages',direction:-1});
     assert.deepEqual(normalizePreferences({adsbSort:{companies:{key:'age'},flights:{key:'constructor'}}}).adsbSort,{});
 });
 
@@ -655,6 +669,20 @@ test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
     t.mock.timers.tick(500);
     assert.match(button.dataset.help,/ACARS H1 · Reykjavík\nCALL OPS$/);
     assert.equal(button.dataset.help,aircraftInfo(layer[0]));
+    assert.equal(button.children[4].textContent,'4');
+    const empty={gs:3,ac:10,link:'DATA',kind:'ACARS Q0',call:'TK021Y',registration:'TC-LGA',message:''};
+    workers[1].onmessage({data:[empty]});
+    t.mock.timers.tick(500);
+    $('adsb-messages').dispatchEvent(new Event('click'));
+    const tkRow=$('adsb-list').firstElementChild;
+    assert.equal(tkRow.children[0].textContent,'TK021Y');
+    assert.equal(tkRow.children[4].textContent,'1');
+    assert.match(tkRow.dataset.help,/Turkish Airlines/);
+    assert.doesNotMatch(tkRow.dataset.help,/UTC/);
+    workers[1].onmessage({data:Array(5).fill(empty)});
+    t.mock.timers.tick(500);
+    assert.equal(tkRow.children[4].textContent,'6');
+    assert.equal($('adsb-list').firstElementChild,button);
     panel.sync({...state,hz:1090e6,mode:'ADS-B'});
     assert.deepEqual(layer,[]);
     assert.ok(workers[1].closed);

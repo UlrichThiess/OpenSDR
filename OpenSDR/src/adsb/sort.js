@@ -1,7 +1,7 @@
 // Gemeinsame Sortierlogik fuer die drei unabhaengigen Verkehrstabellen.
 const columns = {
     ships: ['ship','speed','track','distance','age'],
-    flights: ['flight','altitude','speed','track','age'],
+    flights: ['flight','altitude','speed','track','messages','age'],
     companies: ['icao','iata','name','country']
 };
 

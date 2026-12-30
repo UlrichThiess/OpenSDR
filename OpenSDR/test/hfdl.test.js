@@ -215,12 +215,14 @@ test('Performance und ACARS bleiben mit Empfangszeit beim Flugzeug, auch nach Ka
     const [row]=model.snapshot(now+2);
     assert.equal(row.reports.length,1);
     assert.match(row.reportText,/30\.12\.2026 23:59:58 UTC · Performance · Shannon · Kanal-ID 2\n23:59:40 UTC/);
-    assert.match(row.reportText,/10 empfangen, 2 fehlerhaft, 3 gesendet, 2 zugestellt/);
-    assert.match(row.reportText,/259 empfangen, 5 verpasst/);
-    assert.match(row.reportText,/Frequenzsuchen 259 .*6 s/);
+    assert.match(row.reportText,/10 empfangen, 2 fehlerhaft, 3 gesendet, 2 beim ersten Versuch bestätigt/);
+    assert.match(row.reportText,/259 empfangen, 5 fehlerhaft oder verpasst/);
+    assert.match(row.reportText,/Frequenzwechsel 259 .*HFDL deaktiviert 6 s/);
     const acars={gs:7,ac:42,link:'DATA',kind:'ACARS H1',message:'GATE 14\nCALL OPS'};
     model.receive(acars,now+3000);
     model.receive({...acars,message:''},now+3100);
+    assert.equal(row.count,4);
+    assert.equal(row.reports.length,2);
     model.receive({...acars,call:'ABC333',ac:12,message:'OTHER'},now+3200);
     model.changeChannel();
     model.receive({...acars,message:'UNKNOWN'},now+3300);

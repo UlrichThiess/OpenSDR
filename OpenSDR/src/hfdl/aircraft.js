@@ -64,9 +64,9 @@ export class HfdlAircraft {
         if (!scoped && !icao && !registration && !call) return;
         const previous=scoped && this.links.get(key);
         let row=previous && this.rows.get(previous);
-        // Manche ACARS-Folgepakete tragen nur die lokale Flugzeugnummer.
+        // Auch textlose Pakete mit gueltiger lokaler Flugzeugnummer zaehlen.
         if (!icao && !call && !registration && item.lat==null &&
-            !(row && now-row.last<=lifetime && item.message)) return;
+            !(row && now-row.last<=lifetime)) return;
         // Bei einer Neuzuteilung darf der Flugweg des vorigen Flugzeugs
         // nicht auf das neue Flugzeug uebergehen.
         if (row && (now-row.last>lifetime || (link==='CONFIRM' && row.icao!==icao) ||

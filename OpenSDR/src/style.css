@@ -628,8 +628,12 @@ main { padding: 6px 0; min-width: 0; }
 #adsb-companies .adsb-company span, .adsb-company.adsb-head button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 #adsb-companies .adsb-company:hover { background: #2a4258; }
 .adsb-table { min-height: 0; overflow: auto; scrollbar-width: thin; }
-.adsb-row { display: grid; grid-template-columns: minmax(62px,1fr) 55px 28px 33px 30px; gap: 3px; min-width: 230px; width: 100%; padding: 6px 5px; font-size: 11px; line-height: 1.4; text-align: right; }
-#adsb-table.hfdl .adsb-row { grid-template-columns: minmax(62px,1fr) 55px 35px 37px 38px; min-width: 249px; }
+.adsb-row { display: grid; grid-template-columns: minmax(62px,1fr) 55px 28px 33px var(--message-width,66px) 30px; gap: 3px; min-width: calc(233px + var(--message-width,66px)); width: 100%; padding: 6px 5px; font-size: 11px; line-height: 1.4; text-align: right; }
+#adsb-table.hfdl .adsb-row { grid-template-columns: minmax(62px,1fr) 55px 35px 37px var(--message-width,66px) 38px; min-width: calc(252px + var(--message-width,66px)); }
+@container (max-width: 327px) {
+    #adsb-table { --message-width: 40px; }
+    #adsb-messages { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
 #aprs-list { min-height: 0; overflow: auto; font-size: 12px; }
 #aprs-list > * { display: grid; width: 100%; gap: 7px; grid-template-columns: 8ch 10ch minmax(0,1fr); align-items: center;
     background: transparent; padding: 6px 8px; border: 0; border-top: 1px solid #253a4a; color: inherit; text-align: left; font: inherit; }
