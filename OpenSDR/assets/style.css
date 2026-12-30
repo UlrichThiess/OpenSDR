@@ -627,12 +627,9 @@ main { padding: 6px 0; min-width: 0; }
 #adsb-companies .adsb-company { color: #ddeaf5; border-bottom: 1px solid #253747; }
 #adsb-companies .adsb-company span, .adsb-company.adsb-head button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 #adsb-companies .adsb-company:hover { background: #2a4258; }
-#hfdl-log:not([hidden]) { flex: 1 1 38%; min-height: 36px; overflow: auto; overflow-wrap: anywhere; padding: 4px 10px; border-top: 1px solid #394d60; font: 11px/1.5 monospace; scrollbar-width: thin; }
-#hfdl-log > :last-child { color: #8df0dc; }
-#adsb-directory:not([hidden]) ~ #hfdl-log { display: none; }
 .adsb-table { min-height: 0; overflow: auto; scrollbar-width: thin; }
 .adsb-row { display: grid; grid-template-columns: minmax(62px,1fr) 55px 28px 33px 30px; gap: 3px; min-width: 230px; width: 100%; padding: 6px 5px; font-size: 11px; line-height: 1.4; text-align: right; }
-#adsb-table:has(+ #hfdl-log:not([hidden])) .adsb-row { grid-template-columns: minmax(62px,1fr) 55px 35px 37px 38px; min-width: 249px; }
+#adsb-table.hfdl .adsb-row { grid-template-columns: minmax(62px,1fr) 55px 35px 37px 38px; min-width: 249px; }
 #aprs-list { min-height: 0; overflow: auto; font-size: 12px; }
 #aprs-list > * { display: grid; width: 100%; gap: 7px; grid-template-columns: 8ch 10ch minmax(0,1fr); align-items: center;
     background: transparent; padding: 6px 8px; border: 0; border-top: 1px solid #253a4a; color: inherit; text-align: left; font: inherit; }
@@ -1147,6 +1144,13 @@ button.adsb-row:is(:hover,:focus-visible) { background: #2a4258; }
 .receiver-help-popup { position: fixed; z-index: 1200; max-width: min(360px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 12px 14px; border: 1px solid #618d99; border-radius: 7px; color: #dcecf2; background: #132431; box-shadow: 0 8px 26px #0008; font: 13px/1.5 system-ui, sans-serif; white-space: pre-wrap; pointer-events: none; }
 .receiver-help-popup[data-station="true"] { max-width: min(620px, calc(100vw - 16px)); }
 .receiver-help-popup[hidden] { display: none; }
+.receiver-help-popup:has(.flight-reports) { max-width: min(510px, calc(100vw - 16px)); }
+:is(.receiver-help-popup,.adsb-info):not([hidden]):has(.flight-reports) {
+    display: flex; flex-direction: column; width: max-content; overflow-wrap: anywhere;
+}
+.flight-reports { min-height: 0; overflow-y: auto; scrollbar-width: thin; white-space: pre-wrap; margin-top: .5lh; }
+.flight-reports > div + div { margin-top: .5lh; }
+.flight-reports strong { color: #8df0dc; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .kiwi-unavailable { display: none !important; }
 .kiwi-remove { margin-left: 5px; padding: 3px 8px; font-size: 19px; color: #e2ebf1; background: #23384a; border: 1px solid #617282; border-radius: 5px; }

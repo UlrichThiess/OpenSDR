@@ -1,4 +1,4 @@
-import { HfdlAircraft, logLine } from '../hfdl/aircraft.js';
+import { HfdlAircraft } from '../hfdl/aircraft.js';
 import { wireAdsbSort } from './sort.js';
 import { language, locale, t } from '../i18n.js';
 import { distanceKm } from '../locator.js';
@@ -54,7 +54,7 @@ export function aircraftInfo(row) {
         track(row)+' · '+distance,
         position
     ];
-    if (row.message) lines.push(row.message);
+    if (row.reportText) lines.push('\n'+row.reportText);
     if (row.details) {
         const {manufacturer,type,code}=row.details;
         const model=[manufacturer,type].filter(Boolean).join(' ');
@@ -84,18 +84,7 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker
     meter.setAttribute('aria-label',text('quality'));
     let quality=new SymbolQuality();
     const closeDirectory=initDirectory($,sort,persist);
-    const log=$('hfdl-log');
     let model=new Aircraft(), hfdl=false, demoChannel=false, lastSignal, messages=0;
-    function record(item,now,score) {
-        lastSignal={at:now,percent:score,bitRate:item.bitRate};
-        messages++;
-        const follow=log.scrollHeight-log.scrollTop-log.clientHeight<24;
-        const line=log.ownerDocument.createElement('div');
-        line.textContent=logLine(item,now);
-        log.append(line);
-        if (log.childElementCount>200) log.firstElementChild.remove();
-        if (follow) log.scrollTop=log.scrollHeight;
-    }
     let worker,timer,frequency,pending=0,gap=false,lastGap,failed=false,rows=[];
     const caption=mt('title')+' · ADS-B / HFDL';
     jump.dataset.help=caption;
@@ -196,12 +185,9 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker
             const keepFlights=Boolean(hz && worker && hf && hfdl && !demoChannel && !demo);
             stop(keepFlights);
             hfdl=hf;
+            $('adsb-table').classList.toggle('hfdl',hf);
             demoChannel=demo;
             if (!keepFlights) model=hf ? new HfdlAircraft() : new Aircraft();
-            if (log) {
-                log.hidden=!hf || !hz;
-                log.textContent='';
-            }
             meter.setAttribute('aria-label',hf ? text('quality').replace('ADS-B','HFDL') : text('quality'));
             if (hz && !frequency) reveal();
             if (!hz) closeDirectory();
@@ -220,7 +206,9 @@ export function initAdsb({$, sort={}, persist=()=>{}, makeWorker, makeHfdlWorker
                     for (const {quality:score,...item} of data) {
                         if (hf) {
                             if (!demo && item.kind==='SPDU') onSquitter?.(item,hz,now);
-                            record(model.receive(item,now) ?? item,now,score);
+                            lastSignal={at:now,percent:score,bitRate:item.bitRate};
+                            messages++;
+                            model.receive(item,now);
                         } else {
                             quality.add(score,now);
                             model.receive(item,now,center);

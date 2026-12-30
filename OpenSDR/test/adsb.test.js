@@ -602,7 +602,7 @@ test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
     panel.sync(state);
     const [worker]=workers;
     assert.equal(receiving,true);
-    assert.equal($('hfdl-log').hidden,false);
+
     const block=new Float32Array(512);
     panel.receiveAudio(block,48000,0);
     assert.notEqual(worker.block.samples,block);
@@ -610,7 +610,7 @@ test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
     worker.onmessage({data:[{gs:7,kind:'SPDU',quality:98,bitRate:300}]});
     t.mock.timers.tick(500);
     assert.equal(layer.length,0);
-    assert.match($('hfdl-log').firstElementChild.textContent,/Shannon.*SPDU/);
+    assert.match($('adsb-quality').dataset.help,/Meldungen · 1/);
     assert.deepEqual(reports,[[7,8942000]]);
     panel.receiveAudio(block,48000,1);
     assert.equal(worker.block.gap,true);
@@ -639,18 +639,24 @@ test('HFDL im Flugzeugfenster, Kartenaufruf, Lücken und Wechsel zu ADS-B',t=>{
     assert.equal(button.dataset.help,aircraftInfo(layer[0]));
     assert.equal(button.dataset.help.split('\n')[2],'—');
     assert.match(button.dataset.help,/≈360 kn · ≈667 km\/h\n≈0°/);
-    assert.doesNotMatch(button.dataset.help,/HFDL|Shannon|bit\/s/);
-    assert.equal(button.dataset.help.split('\n').at(-1),'50.00000°, 7.00000°');
-    assert.match($('hfdl-log').children.at(-1).textContent,/≈360 kn · ≈0°/);
+    const [summary,first,second]=button.dataset.help.split('\n\n');
+    assert.doesNotMatch(summary,/HFDL|Shannon|bit\/s/);
+    assert.equal(summary.split('\n').at(-1),'50.00000°, 7.00000°');
+    assert.match(first,/Performance · Shannon/);
+    assert.match(second,/Performance · Reykjavík.*\n.*50\.00000°/);
+    assert.doesNotMatch(second,/≈/);
     workers[1].onmessage({data:[{...data[0],gs:3,ac:5,kind:'ADS-C',lat:51,utcSeconds:1800,altitude:36000,speed:470,track:354}]});
     t.mock.timers.tick(500);
     assert.deepEqual(values(),['36000 ft','470','354°']);
     assert.match(button.dataset.help,/36000 ft · 10973 m\n470 kn · 870 km\/h\n354°/);
-    assert.ok(!button.dataset.help.includes('≈'));
-    assert.match($('hfdl-log').children.at(-1).textContent,/36000 ft · 470 kn · 354°/);
+    assert.ok(!button.dataset.help.split('\n\n')[0].includes('≈'));
+    assert.match(button.dataset.help,/36000 ft · 470 kn · 354°$/);
+    workers[1].onmessage({data:[{gs:3,ac:5,link:'DATA',kind:'ACARS H1',message:'CALL OPS',bitRate:600,quality:96}]});
+    t.mock.timers.tick(500);
+    assert.match(button.dataset.help,/ACARS H1 · Reykjavík\nCALL OPS$/);
+    assert.equal(button.dataset.help,aircraftInfo(layer[0]));
     panel.sync({...state,hz:1090e6,mode:'ADS-B'});
     assert.deepEqual(layer,[]);
-    assert.equal($('hfdl-log').hidden,true);
     assert.ok(workers[1].closed);
     panel.sync({...state,playing:false});
     assert.equal(receiving,false);

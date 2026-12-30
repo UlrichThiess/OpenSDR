@@ -1,5 +1,5 @@
 import { bearingDegrees, distanceKm } from '../locator.js';
-import { stationName as groundName } from './stations.js';
+import { appendReport } from './reports.js';
 
 const lifetime=30*60*1000;
 const fields=['call','registration','icao'];
@@ -43,18 +43,6 @@ function updatePosition(row,item,now) {
     return item;
 }
 
-export function logLine(item,now) {
-    const station=groundName(item.gs);
-    const header=[new Date(now).toISOString().slice(11,19)+' UTC',station,item.bitRate+' bit/s'];
-    const aircraft=item.call || item.registration || item.icao || (item.ac!=null ? 'AC '+item.ac : '');
-    if (aircraft) header.push((item.down ? '← ' : '→ ')+aircraft);
-    const fix=item.lat==null ? '' : item.lat.toFixed(4)+'°, '+item.lon.toFixed(4)+'°';
-    const altitude=item.altitude!=null ? Math.round(item.altitude)+' ft' : '';
-    const speed=item.speed!=null ? (item.estimatedSpeed?'≈':'')+Math.round(item.speed)+' kn' : '';
-    const track=item.track!=null ? (item.estimatedTrack?'≈':'')+Math.round(item.track)%360+'°' : '';
-    return [...header,item.kind,item.version!=null ? 'v'+item.version : '',fix,altitude,speed,track,item.message].filter(Boolean).join(' · ');
-}
-
 // Eine AC-ID ist nur auf diesem Kanal bei dieser Bodenstation gueltig.
 // Die Instanz lebt bis zum Kanalwechsel. Keine Korrelation ueber GS-Grenzen
 // hinweg anhand der kurzen Nummer und keine Position aus der Bodenstation.
@@ -70,12 +58,15 @@ export class HfdlAircraft {
     }
     receive(item,now) {
         const {gs,ac,link,call,registration,icao}=item;
-        if (!link || !(icao || call || registration || item.lat!=null)) return;
+        if (!link) return;
         const key=gs+':'+ac;
         const scoped=ac>0 && ac<255 && !['LOGON','RESUME','DENIED','LOGOFF'].includes(link);
         if (!scoped && !icao && !registration && !call) return;
         const previous=scoped && this.links.get(key);
         let row=previous && this.rows.get(previous);
+        // Manche ACARS-Folgepakete tragen nur die lokale Flugzeugnummer.
+        if (!icao && !call && !registration && item.lat==null &&
+            !(row && now-row.last<=lifetime && item.message)) return;
         // Bei einer Neuzuteilung darf der Flugweg des vorigen Flugzeugs
         // nicht auf das neue Flugzeug uebergehen.
         if (row && (now-row.last>lifetime || (link==='CONFIRM' && row.icao!==icao) ||
@@ -109,7 +100,8 @@ export class HfdlAircraft {
         if (report?.track!=null) Object.assign(row,{track:report.track,trackAt:now,estimatedTrack:report.estimatedTrack});
         row.last=now;
         row.count++;
-        if (item.message) row.message=item.message;
+        // Im Klartext nur den empfangenen Inhalt zeigen. Berechnete Werte stehen oben.
+        appendReport(row,item,now);
         return report;
     }
     remove(id) {

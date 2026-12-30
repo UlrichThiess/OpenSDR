@@ -1,3 +1,4 @@
+import { showFlightTip, scrollReports } from './adsb/flight-tip.js';
 import { moveOverlay, workspaceOn } from './workspace.js';
 import { language } from './i18n.js';
 import { receiverHelp, settingsHelp, interfaceHelp, modeHelp } from './receiver-help-text.js';
@@ -34,7 +35,8 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
         setting.dataset.help = explanationText(entry); controls.set(setting, control);
     }
     let active = null, hovered = null, pending = null, point = null, timer = null, description = null, keyboard = false;
-    let width = 0, height = 0;
+    let width = 0, height = 0, flightTip;
+    const wheel = event => scrollReports(flightTip?.list, event);
     // Live-Werte auch bei stillstehendem Mauszeiger nachfuehren.
     const observer = window.MutationObserver && new window.MutationObserver(() => {
         if (!active || !pending) return;
@@ -43,6 +45,8 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
     });
     const hide = () => {
         observer?.disconnect();
+        if (flightTip) pending.removeEventListener('wheel',wheel);
+        flightTip = undefined;
         window.clearTimeout(timer); timer = null; popup.hidden = true;
         if (active) {
             if (description === null) active.removeAttribute('aria-describedby');
@@ -58,8 +62,10 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
     const content = (setting, control) => setting.dataset.help + (control.dataset.helpDetail ? '\n\n' + control.dataset.helpDetail : '');
     const refresh = setting => {
         const text = content(setting, active);
-        if (popup.textContent !== text) {
-            popup.textContent = text; width = popup.offsetWidth; height = popup.offsetHeight;
+        if ((flightTip?.text ?? popup.textContent) !== text) {
+            if (flightTip) flightTip = showFlightTip(popup,text,flightTip);
+            else popup.textContent = text;
+            width = popup.offsetWidth; height = popup.offsetHeight;
         }
         position();
     };
@@ -79,7 +85,12 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
         const host = pending.closest('dialog[open]') || (pending.ownerDocument || document).body;
         if (popup.parentElement !== host) host.append(popup);
         popup.dataset.station = pending.classList?.contains('station-row') ? 'true' : 'false';
-        popup.textContent = content(pending, active); popup.hidden = false;
+        popup.hidden = false;
+        const text = content(pending, active);
+        if (pending.dataset.aircraft) {
+            flightTip = showFlightTip(popup,text);
+            pending.addEventListener('wheel',wheel,{passive:false});
+        } else popup.textContent = text;
         active.setAttribute('aria-describedby', [description, popup.id].filter(Boolean).join(' '));
         width = popup.offsetWidth; height = popup.offsetHeight; refresh(pending);
     };
@@ -115,6 +126,9 @@ export function initReceiverHelp(root, settingsRoot, { applicationRoot = root.ow
     }, true);
     workspaceOn(document,'focusout', hide, true);
     workspaceOn(document,'close', hide, true);
-    for (const event of ['blur', 'scroll', 'resize', 'pointercancel']) workspaceOn(window,event, hide, true);
+    workspaceOn(window,'scroll',event => {
+        if (!flightTip?.list || event.target !== flightTip.list) hide();
+    },true);
+    for (const event of ['blur', 'resize', 'pointercancel']) workspaceOn(window,event, hide, true);
     return { hide, setEnabled(value) { enabled = Boolean(value); if (!enabled) hide(); } };
 }

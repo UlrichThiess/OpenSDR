@@ -78,6 +78,7 @@ subprocess.run(
         "-Wl,--export=init",
         "-Wl,--export=feed",
         "-Wl,--export=decode_acars",
+        "-Wl,--export=acars_text",
         "-o",
         "hfdl.wasm",
     ]

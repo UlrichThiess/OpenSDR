@@ -25,16 +25,26 @@ function aircraftMessage(item,msg) {
     item.kind='ACARS '+(msg.label || '');
     item.registration=identifier(msg.reg);
     item.call=identifier(msg.flight);
-    item.message=(msg.msg_text || '').replace(/[\x00-\x20]+/g,' ').trim().slice(0,1000);
+    // Lesbare Zeilen erhalten. Binaere ARINC-Nutzdaten ueber libacars ausgeben.
+    const arinc=msg.arinc622;
+    if (msg.reassembly!=='duplicate' && (!arinc || arinc.crc_ok)) {
+        const content=msg.plain || (!arinc ? msg.msg_text : '');
+        item.message=(content || '').replace(/\r\n?/g,'\n').replace(/[\x00-\x09\x0b-\x1f\x7f]+/g,' ')
+            .replace(/\n\s*\n/g,'\n').trim().slice(0,16384);
+        if (msg.more && item.message) item.message+='…';
+    }
     // Nur das beschriftete Istfeld dieses Reiseflugberichts auswerten.
     // Mach ist keine Geschwindigkeit ueber Grund.
-    if (item.down && msg.label==='H1' && /^STABLE CRUISE REPORT /.test(item.message)) {
-        const match=item.message.match(/\bALT: *(\d{4,5}) MACH:/);
+    if (item.down && msg.label==='H1' && /^STABLE CRUISE REPORT\b/.test(item.message)) {
+        const match=item.message.match(/\bALT:\s*(\d{4,5})\s+MACH:/);
         if (match && Number(match[1])<=65000) item.altitude=Number(match[1]);
     }
-    const arinc=msg.arinc622;
     if (!arinc?.crc_ok) return true;
-    if (arinc.cpdlc) item.kind='CPDLC';
+    if (arinc.cpdlc) {
+        item.kind='CPDLC';
+        if (arinc.cpdlc.err) delete item.message;
+    }
+    if (arinc.adsc?.err) delete item.message;
     if (!item.down || !arinc.adsc || arinc.adsc.err) return true;
     item.kind='ADS-C';
     // Nur aktuelle Istpositionen, keine Wegpunkte oder Prognosen.
@@ -79,7 +89,17 @@ function link(bytes,gs,ac,down,decodeAcars) {
         item.kind=p[1]===0xd1 ? 'Performance' : 'Frequency';
         const call=identifier(String.fromCharCode(...p.slice(2,8).map(x=>x&127)));
         if (/^[A-Z0-9-]+$/.test(call)) item.call=call;
-        const utc=2*(p[13]|p[14]<<8);
+        // Funkstatistik der gemeldeten Sitzung, getrennt von der lokalen Empfangsqualitaet.
+        const word=i=>p[i]|p[i+1]<<8;
+        if (p[1]===0xd1) {
+            const total=i=>p[i]+p[i+1]+p[i+2]+p[i+3]; // 1800, 1200, 600, 300 bit/s
+            item.performance={
+                gs:p[17]&127,channel:p[18],searches:word(21),disabled:word(25),
+                received:total(27),errors:total(31),squitters:word(35),missed:p[37],
+                sent:total(38),delivered:total(42)
+            };
+        }
+        const utc=2*word(13);
         if (utc<86400) item.utcSeconds=utc;
         position(item,coordinate(p[8]|p[9]<<8|(p[10]&15)<<16),coordinate(p[10]>>4|p[11]<<4|p[12]<<12));
     } else {

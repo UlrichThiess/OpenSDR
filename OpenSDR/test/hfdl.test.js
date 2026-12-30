@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { HfdlDecoder } from '../src/hfdl/decoder.js';
 import { parseFrame } from '../src/hfdl/packet.js';
-import { HfdlAircraft, logLine } from '../src/hfdl/aircraft.js';
+import { HfdlAircraft } from '../src/hfdl/aircraft.js';
 import { HfdlDemo, demoPacket, withFcs } from '../src/hfdl/demo.js';
 import { groundStations, hfdlRows, hfdlFrequencies, withHfdl } from '../src/hfdl/stations.js';
 import { AnalogCore } from '../src/analog-core.js';
@@ -59,7 +59,12 @@ test('HFDL-Testsignal durch I/Q, USB, Audiofilter, WASM und Paketprüfung',()=>{
     const [item]=result;
     assert.equal(item.bitRate,600);
     assert.deepEqual([item.kind,item.altitude,item.speed,item.track,item.hourSeconds],['ADS-C',35000,480,90,0]);
-    assert.match(logLine(item,0),/35000 ft · 480 kn · 90°/);
+    const model=new HfdlAircraft();
+    model.receive(item,0);
+    const [row]=model.snapshot(0);
+    assert.match(row.reportText,/01\.01\.1970 00:00:00 UTC · ADS-C · Shannon/);
+    assert.match(row.reportText,/35000 ft · 480 kn · 90°/);
+    assert.doesNotMatch(row.reportText,/TEST\.ADS/);
     assert.equal(item.call,'TST001');
     assert.equal(item.gs,7);
     assert.ok(item.quality>95);
@@ -119,6 +124,10 @@ test('libacars liest synthetischen ADS-C-Basisbericht und prüft beide inneren P
     const [r]=report(body);
     assert.deepEqual([r.kind,r.call,r.registration,r.lat,r.lon,r.altitude],['ADS-C','TST001','D-TEST',45,11.25,35000]);
     assert.equal(report(body.slice(0,-1)+'3')[0]?.lat,undefined);
+    assert.equal(report(body.slice(0,-1)+'3')[0]?.message,undefined);
+    assert.match(r.message,/Basic report/);
+    const [text]=report('GATE 14\r\nCALL OPS',0,'H1');
+    assert.equal(text.message,'GATE 14\nCALL OPS');
     assert.deepEqual(report(body,1),[]);
     assert.equal(r.hourSeconds,0);
     const cruise='STABLE CRUISE REPORT AID:000000 TAT: -88 SAT: -385 ALT: 34004 MACH:0795';
@@ -146,7 +155,8 @@ test('HFDL berechnet über Mitternacht aus der Bordzeit, übermittelte Werte hab
     assert.equal(row.track,90);
     assert.ok(row.estimatedSpeed && row.estimatedTrack);
     assert.equal(row.altitude,undefined);
-    assert.match(logLine(update,100),/≈360 kn · ≈90°/);
+    assert.equal(update.estimatedSpeed,true);
+    assert.equal(row.reports.length,1);
     assert.equal(b.track,undefined);
     model.receive({...b,utcSeconds:200,lat:12,altitude:30000},101);
     assert.equal(row.lat,0);
@@ -188,6 +198,41 @@ test('Gemischte ADS-C- und HFDL-Berichte über den Stundenwechsel, Duplikate und
     model.receive({...bad,lat:a.lat+.1},6);
     assert.equal(row.speed,undefined);
     assert.equal(row.altitude,28000);
+});
+
+test('Performance und ACARS bleiben mit Empfangszeit beim Flugzeug, auch nach Kanalwechsel',()=>{
+    const now=Date.UTC(2026,11,30,23,59,58);
+    const bytes=demoPacket(48,7,86380).slice(9,-2);
+    bytes.set([7,2],18);
+    bytes.set([3,1],22);
+    bytes.set([6,0],26);
+    bytes.set([1,2,3,4,0,1,1,0,3,1,5,0,0,1,2,0,0,0,2],28);
+    const packet=withFcs(bytes);
+    const [item]=parseFrame(Uint8Array.from([...withFcs([7,0x87,42,0,3,0,packet.length-1]),...packet]));
+    const model=new HfdlAircraft();
+    model.receive(item,now);
+    model.receive(item,now+1);
+    const [row]=model.snapshot(now+2);
+    assert.equal(row.reports.length,1);
+    assert.match(row.reportText,/30\.12\.2026 23:59:58 UTC · Performance · Shannon · Kanal-ID 2\n23:59:40 UTC/);
+    assert.match(row.reportText,/10 empfangen, 2 fehlerhaft, 3 gesendet, 2 zugestellt/);
+    assert.match(row.reportText,/259 empfangen, 5 verpasst/);
+    assert.match(row.reportText,/Frequenzsuchen 259 .*6 s/);
+    const acars={gs:7,ac:42,link:'DATA',kind:'ACARS H1',message:'GATE 14\nCALL OPS'};
+    model.receive(acars,now+3000);
+    model.receive({...acars,message:''},now+3100);
+    model.receive({...acars,call:'ABC333',ac:12,message:'OTHER'},now+3200);
+    model.changeChannel();
+    model.receive({...acars,message:'UNKNOWN'},now+3300);
+    model.receive({...acars,call:item.call,gs:3,message:'FINAL'},now+4000);
+    assert.equal(row.reports.length,3);
+    assert.match(row.reportText,/\n\n31\.12\.2026 00:00:01 UTC · ACARS H1 · Shannon\nGATE 14\nCALL OPS\n\n31\.12\.2026 00:00:02 UTC · ACARS H1 · Reykjavík\nFINAL$/);
+    assert.doesNotMatch(row.reportText,/OTHER|UNKNOWN/);
+    assert.equal(model.snapshot(now+4000).length,2);
+    for(let i=0;i<210;i++) model.receive({...acars,gs:3,message:String(i)},now+5000+i);
+    assert.equal(row.reports.length,200);
+    assert.ok(row.reportText.endsWith('\n209'));
+    assert.equal(model.snapshot(now+31*60*1000).length,0);
 });
 
 test('Temporäre IDs gelten pro Bodenstation, Positionsverlauf enthält nur empfangene Punkte',()=>{

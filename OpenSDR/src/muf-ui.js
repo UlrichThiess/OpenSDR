@@ -71,7 +71,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             <canvas class="muf-spots" aria-hidden="true" hidden></canvas>
             <canvas class="muf-ft" aria-hidden="true" hidden></canvas>
             <canvas class="muf-adsb" aria-hidden="true" hidden></canvas>
-            <span class="muf-spot-info adsb-info" hidden></span>
+            <div class="muf-spot-info adsb-info" hidden></div>
             <canvas class="muf-adsb muf-ships" aria-hidden="true" hidden></canvas>
             <canvas class="muf-adsb muf-aprs" aria-hidden="true" hidden></canvas>
             <span class="muf-spot-info ship-info" hidden></span>
@@ -361,6 +361,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, endDrag);
     canvas.addEventListener('pointerleave', () => inspect());
     canvas.addEventListener('wheel', e => {
+        if (air.scroll(e)) return;
         e.preventDefault();
         const factor = wheelZoomFactor(e);
         if (factor === 1) return;

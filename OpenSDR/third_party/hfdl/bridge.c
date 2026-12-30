@@ -14,6 +14,7 @@
 #include <libacars/libacars.h>
 #include <libacars/reassembly.h>
 #include <libacars/acars.h>
+#include <libacars/arinc.h>
 #define SPS 3
 #define HFDL_SYMBOL_RATE 1800
 #define XCALLOC calloc
@@ -32,7 +33,10 @@ extern void frame(const uint8_t *, int, int, float, int, int);
 #include "demod.c"
 
 static la_reasm_ctx *messages;
-static la_vstring *json;
+static la_vstring *json, *plain;
+const char *acars_text(void) {
+    return plain?plain->str:NULL;
+}
 static float samples[8192];
 static int rate, taps, index_in, fraction;
 static double phase;
@@ -92,6 +96,11 @@ const char *decode_acars(int len,int down,int seconds) {
     if(!tree) return NULL;
     if(json) la_vstring_destroy(json,true);
     json=la_proto_tree_format_json(NULL,tree);
+    // Nur den Inhalt der Anwendung ausgeben, ohne ACARS- und ARINC-Kopf.
+    if(plain) la_vstring_destroy(plain,true);
+    const la_proto_node *payload=tree->next;
+    if(payload && payload->td==&la_DEF_arinc_message) payload=payload->next;
+    plain=payload?la_proto_tree_format_text(NULL,payload):NULL;
     la_proto_tree_destroy(tree);
     return json?json->str:NULL;
 }

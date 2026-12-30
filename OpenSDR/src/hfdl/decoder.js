@@ -31,10 +31,16 @@ export class HfdlDecoder {
         const ptr=this.wasm.decode_acars(bytes.length,Number(down),Math.floor(Date.now()/1000));
         if (!ptr) return;
         const mem=new Uint8Array(this.wasm.memory.buffer);
-        const end=mem.indexOf(0,ptr);
-        if (end<=ptr) return;
-        try { return JSON.parse(text.decode(mem.subarray(ptr,end))).acars; }
-        catch { return; }
+        const read=address=>{
+            if (!address) return '';
+            const end=mem.indexOf(0,address);
+            return end>address ? text.decode(mem.subarray(address,end)) : '';
+        };
+        try {
+            const msg=JSON.parse(read(ptr)).acars;
+            if (msg) msg.plain=read(this.wasm.acars_text());
+            return msg;
+        } catch { return; }
     }
     push(samples) {
         const rows=[];

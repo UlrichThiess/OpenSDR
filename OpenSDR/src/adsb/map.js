@@ -1,3 +1,4 @@
+import { showFlightTip, scrollReports } from './flight-tip.js';
 import { bearingDegrees } from '../locator.js';
 import { aircraftInfo } from './view.js';
 import { drawRoute } from '../muf-map.js';
@@ -52,7 +53,7 @@ export function mapAircraft(canvas,tip,onInspect) {
 
 // Gemeinsame Projektion, Messspuren, Beschriftung und Trefferpruefung.
 export function mapTraffic(canvas,tip,{info,label:labelFor,direction=row=>row.track,onInspect,ship=false,aprs=false}) {
-    let markers=[],width,height,hovered,timer;
+    let markers=[],width,height,hovered,timer,flightTip;
     function inspect(cursor) {
         const hit=cursor && markers.find(p=>Math.hypot(p.x-cursor.x,p.y-cursor.y)<10 ||
             (p.box && cursor.x>=p.box.left && cursor.x<=p.box.right && cursor.y>=p.box.top && cursor.y<=p.box.bottom));
@@ -60,11 +61,13 @@ export function mapTraffic(canvas,tip,{info,label:labelFor,direction=row=>row.tr
         if (hovered!==id) {
             clearTimeout(timer);
             hovered=id;
+            flightTip=undefined;
             if (id && onInspect) timer=setTimeout(()=>onInspect(id),250);
         }
         tip.hidden=!hit;
         if (!hit) return false;
-        tip.textContent=info(hit.row);
+        if (hit.row.hfdl) flightTip=showFlightTip(tip,info(hit.row),flightTip);
+        else tip.textContent=info(hit.row);
         tip.style.left=hit.x+'px';
         tip.style.top=hit.y+'px';
         const x=hit.x>width/2 ? 'calc(-100% - 14px)' : '14px';
@@ -156,5 +159,5 @@ export function mapTraffic(canvas,tip,{info,label:labelFor,direction=row=>row.tr
             ctx.restore();
         }
     }
-    return {draw,inspect};
+    return {draw,inspect,scroll:event=>!tip.hidden && scrollReports(flightTip?.list,event)};
 }
