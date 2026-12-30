@@ -14,7 +14,8 @@ import { mapSpots } from './muf-dx.js';
 import { locatorLevel } from './muf-locators.js';
 import { mt, mufReading, mufNumber, mufStatus, mufTime } from './muf-text.js';
 import { kt } from './kiwi-i18n.js';
-import { stationBandName } from './station-view.js';
+import { stationBandName, stationHelp } from './station-view.js';
+import { mapStations } from './muf-stations.js';
 
 // Ein Raster entspricht etwa 100 Pixeln, drei Zeilen oder einer Seite.
 // Kleine Bewegungen auf dem Trackpad nur anteilig anwenden.
@@ -44,7 +45,7 @@ export function drawMufPaths(ctx, view, home, cursor, showLocators = false, show
     return [code, pathLabel('SP', short), pathLabel('LP', long)].filter(Boolean).join('\n');
 }
 
-export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsbButton, inspectAircraft, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
+export function initBandMuf({ desktop, dot, locator, stationButton, refreshStations, stationTime, hfdlActivity, aprsButton, aisButton, adsbButton, inspectAircraft, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
     const schedule = desktop ? workspaceFrame : callback=>win.requestAnimationFrame(callback);
     const pixelRatio = () => Math.min(dialog.ownerDocument?.defaultView?.devicePixelRatio || win.devicePixelRatio || 1, 2);
@@ -77,6 +78,8 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             <span class="muf-spot-info ship-info" hidden></span>
             <span class="muf-spot-info aprs-info" hidden></span>
             <span class="muf-spot-info ft-info" hidden></span>
+            <canvas class="muf-stations" aria-hidden="true" hidden></canvas>
+            <span class="muf-spot-info station-info" hidden></span>
             <canvas class="muf-route" aria-hidden="true"></canvas>
             <span class="muf-spot-info wspr-info" hidden></span>
             <span class="muf-wspr-status" role="status" hidden></span>
@@ -97,6 +100,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             <label><span class="muf-water-label"></span><input id="muf-water" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span class="muf-cities-label"></span><input id="muf-cities" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span class="muf-regions-label"></span><input id="muf-regions" class="settings-switch" type="checkbox" role="switch"></label>
+            <label><span class="muf-stations-label"></span><input id="muf-stations" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>DX-Spots</span><input id="muf-dx" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>WSPR</span><input id="muf-wspr" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span><span class="muf-ft4">FT4</span> / <span class="muf-ft8">FT8</span></span><input id="muf-ft" class="settings-switch" type="checkbox" role="switch"></label>
@@ -126,18 +130,36 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     });
     const details = mapDetails(doc,draw);
     const water = $('#muf-water'), cities = $('#muf-cities'), regions = $('#muf-regions');
-    let marine = false;
+    let marine = false, stationSession, generalView;
+    const toggleStations = $('#muf-stations');
+    const stations = mapStations($('.muf-stations'),$('.station-info'),row=>{
+        const text = row.dab || row.dvb ? stationHelp(row) : stationHelp(row,home,stationTime?.());
+        const activity = row.hfdl && hfdlActivity?.label(row);
+        return activity ? text+'\n'+activity : text;
+    });
+    let stationRows = [], stationFit;
     const choices = {...desktop?.mapDetails};
-    water.checked = !!choices.water;
-    cities.checked = !!choices.cities;
-    regions.checked = !!choices.regions;
-    for (const key of ['water','cities','regions']) {
+    function rememberChoice(key,value) {
+        if (stationSession || (key==='path' && pathBeforeTraffic!=null)) return;
+        choices[key] = value;
+        if (desktop) desktop.mapDetails = choices;
+    }
+    if (choices.opacity!=null) opacity.value = String(choices.opacity);
+    opacity.addEventListener('change',()=>rememberChoice('opacity',Number(opacity.value)));
+    for (const key of ['water','cities','regions','stations','daylight','locators','path','dx','wspr','ft']) {
+        const input = $('#muf-'+key);
+        if (choices[key]!=null) input.checked = choices[key];
+        input.addEventListener('change',()=>rememberChoice(key==='water' && marine ? 'marine' : key,input.checked));
+    }
+    for (const key of ['water','cities','regions','stations']) {
         $('.muf-'+key+'-label').textContent = mt(key);
         const input = $('#muf-'+key);
         input.dataset.help = mt(key+'Help');
         input.addEventListener('change',()=>{
-            choices[key==='water' && marine ? 'marine' : key] = input.checked;
-            if (desktop) desktop.mapDetails = choices;
+            if (key==='stations') {
+                stationFit = undefined;
+                if (input.checked) refreshStations?.();
+            }
             draw();
         });
     }
@@ -191,7 +213,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     size.addEventListener('click', () => {
         cursor = null;
         maximize(dialog.dataset.maximized !== 'true');
-        if (desktop) desktop.mapMaximized = dialog.dataset.maximized === 'true';
+        if (desktop && !stationSession) desktop.mapMaximized = dialog.dataset.maximized === 'true';
         draw();
     });
     refresh.setAttribute('aria-label', mt('refresh'));
@@ -234,10 +256,16 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         time.hidden = !state.field;
         time.dataset.stale = String(Boolean(state.stale));
         if (state.field) time.dateTime = new Date(state.field.time).toISOString();
-        status.textContent = (!off && mufStatus(state)) || (!home && togglePath.checked ? mt('missing') : '');
-        status.hidden = !status.textContent;
+        updateStatus();
         refresh.disabled = !state.canRefresh;
         draw();
+    }
+    function updateStatus() {
+        const missing = stationSession && toggleStations.checked && stations.empty;
+        const message = missing ? mt('noStations') :
+            (layer.value!=='off' && mufStatus(states[layer.value])) || (!home && togglePath.checked ? mt('missing') : '');
+        if (status.textContent!==message) status.textContent = message;
+        status.hidden = !message;
     }
     function sync() {
         const open = !(dialog.ownerDocument || doc).hidden && dialog.open;
@@ -255,6 +283,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         feeds.fof2.setActive(open && layer.value === 'fof2');
     }
     function syncWater() {
+        if (stationSession) return;
         const shipping = currentArea === 'marine' || !!toggleShips.checked;
         if (marine !== shipping) {
             marine = shipping;
@@ -262,6 +291,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         }
     }
     function syncTrafficMode() {
+        if (stationSession) return;
         // Nur beim Wechsel umschalten. Eine manuelle Wahl waehrend des
         // Schiffs- oder Flugfunks bleibt auch bei neuen Positionen erhalten.
         syncWater();
@@ -276,7 +306,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         sync();
     }
     layer.addEventListener('change', () => {
-        if (desktop && layerBeforeTraffic == null) desktop.mapLayer = layer.value;
+        if (desktop && !stationSession && layerBeforeTraffic == null) desktop.mapLayer = layer.value;
         sync();
         update();
     });
@@ -295,17 +325,32 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
                 canvas.width = route.width = Math.round(width * ratio);
                 canvas.height = route.height = Math.round(height * ratio);
             }
+            if (toggleStations.checked) {
+                const fit = stations.update(stationRows);
+                // Bei einer neuen Treffergeometrie einpassen. Reine Zeit- oder
+                // Sortieraenderungen duerfen manuelles Zoomen nicht zuruecksetzen.
+                if (fit !== stationFit) {
+                    if (!stationFit || fit.lat!==stationFit.lat || fit.lon!==stationFit.lon || fit.zoom!==stationFit.zoom) {
+                        centered = false;
+                        view = null;
+                        initialView = fit;
+                    }
+                    stationFit = fit;
+                }
+            }
+            if (stationSession) updateStatus();
             const target = view || initialView || home || {lat:0,lon:0};
             view = mapView(width, height, target, target.zoom);
             initialView = null;
             const ctx = canvas.getContext('2d');
             ctx.setTransform(ratio,0,0,ratio,0,0);
             render ??= mufRenderer(() => doc.createElement('canvas'));
-            render(ctx, view, states[layer.value].field, home, Number(opacity.value)/100, daylight.checked ? clock() : null, locators.checked, drawDetails);
+            render(ctx, view, states[layer.value].field, stationSession && !togglePath.checked ? null : home, Number(opacity.value)/100, daylight.checked ? clock() : null, locators.checked, drawDetails);
             wspr.draw(view,ratio);
             drawSpots();
             drawFt();
             drawTraffic();
+            stations.draw(view,ratio,toggleStations.checked);
             route.getContext('2d').setTransform(ratio,0,0,ratio,0,0);
             inspect(cursor?.x, cursor?.y);
         });
@@ -316,7 +361,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         const maximized = dialog.dataset.maximized==='true';
         const grab = start ? {offsetX:start.clientX-rect.left,offsetY:start.clientY-rect.top} : undefined;
         const changed = detached=>{
-            if (detached) desktop.mapDetached = true;
+            if (detached && !stationSession) desktop.mapDetached = true;
             maximize(detached || maximized);
             sync();
             draw();
@@ -332,7 +377,37 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         if (toggleAprs.checked || currentBand?.mode === 'APRS') return toggleAprs;
         if (toggleAir.checked || currentArea === 'air') return toggleAir;
     }
-    function open(trigger = dot, restore = false, row, toggle = trigger === ftButton ? null : activeTraffic()) {
+    // Die Senderansicht belegt nur voruebergehend dasselbe Kartenfenster.
+    // Auch voruebergehende MUF- und Pfadwerte der Verkehrsfenster erhalten.
+    const switches = [togglePath,daylight,locators,water,cities,regions,toggleStations,dx,toggleWspr,
+        toggleFt,toggleShips,toggleAprs,toggleAir];
+    function openStations() {
+        stationSession ??= {
+            checks:switches.map(input=>input.checked), layer:layer.value, opacity:opacity.value,
+            pathBeforeTraffic,layerBeforeTraffic,restoreLayerOnClose,marine,stationFit,
+            maximized:dialog.dataset.maximized==='true', view:dialog.open ? view : generalView
+        };
+        for (const input of switches) input.checked = input===daylight || input===toggleStations;
+        layer.value = 'off';
+        pathBeforeTraffic = layerBeforeTraffic = stationFit = undefined;
+        restoreLayerOnClose = false;
+        open(stationButton,true,null,null);
+    }
+    function restoreStations() {
+        if (!stationSession) return;
+        switches.forEach((input,i)=>{ input.checked=stationSession.checks[i]; });
+        layer.value = stationSession.layer;
+        opacity.value = stationSession.opacity;
+        ({pathBeforeTraffic,layerBeforeTraffic,restoreLayerOnClose,marine,stationFit} = stationSession);
+        generalView = stationSession.view;
+        maximize(stationSession.maximized);
+        stationSession = null;
+        stations.inspect(null);
+    }
+    function open(trigger = dot, restore = false, row, toggle) {
+        const senderView = trigger===stationButton;
+        if (!senderView) restoreStations();
+        if (toggle===undefined) toggle = trigger===ftButton ? null : activeTraffic();
         returnFocus = trigger;
         ftCall = trigger === ftButton ? ftSearch?.value.trim().toUpperCase() : undefined;
         selectedAprs = toggle === toggleAprs ? row?.id : undefined;
@@ -340,7 +415,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         selectedShip = toggle === toggleShips ? row?.id : undefined;
         // Nur beim Oeffnen einpassen. Neue Meldungen sollen den vom
         // Benutzer gewaehlten Ausschnitt nicht wieder veraendern.
-        initialView = null;
+        initialView = !senderView && restore && !toggle ? generalView : null;
         if (toggle) {
             const rows = toggle === toggleShips ? ships : toggle === toggleAprs ? packets : planes;
             const zoom = toggle === toggleShips ? 1024 : toggle === toggleAprs ? 256 : 64;
@@ -348,6 +423,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             // Bei W bleibt die wiederhergestellte MUF-Wahl bestehen.
             if (initialView && !toggle.checked) setTrafficLayer(toggle,true,false);
         }
+        if (toggleStations.checked && !toggle && !initialView) stationFit = undefined;
         centered = !initialView;
         view = drag = cursor = null;
         position.textContent = '';
@@ -356,8 +432,9 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             if (desktop) maximize(desktop.mapMaximized);
             dialog.showModal();
             if (restore && desktop?.mapDetached) detachMap(desktop.shouldRestore('map') ? null : desktop.mapPointer());
-            else if (desktop) desktop.mapDetached = false;
+            else if (desktop && !senderView) desktop.mapDetached = false;
         }
+        if (toggleStations.checked) refreshStations?.();
         update();
         sync();
     }
@@ -370,7 +447,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     function zoom(factor, x, y) {
         if (!view) return;
         if (x != null) centered = false;
-        view = zoomAt(view,x ?? view.width/2,y ?? view.height/2,factor,{ais:toggleShips.checked || toggleAprs.checked});
+        view = zoomAt(view,x ?? view.width/2,y ?? view.height/2,factor,{ais:toggleShips.checked || toggleAprs.checked || toggleStations.checked});
         if (centered && home) view = mapView(view.width,view.height,home,view.zoom);
         position.textContent = '';
         draw();
@@ -378,11 +455,13 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     function inspect(x,y) {
         cursor = x == null ? null : {x,y};
         if (!view) return;
-        const packetHit = radio.inspect(cursor);
+        const stationHit = toggleStations.checked && stations.inspect(cursor);
+        const packetHit = radio.inspect(stationHit ? null : cursor) || stationHit;
         const vesselHit = sea.inspect(packetHit ? null : cursor) || packetHit;
         const aircraftHit = air.inspect(vesselHit ? null : cursor) || vesselHit;
         const hit = ft.inspect(aircraftHit ? null : cursor) || aircraftHit;
         canvas.toggleAttribute('data-ft-call', !!ft.hoveredCall);
+        canvas.toggleAttribute('data-station-group', !!stations.group);
         spots.inspect(hit ? null : cursor);
         if (toggleWspr.checked) wspr.inspect(!hit && $('.dx-info').hidden ? cursor : null);
         position.textContent = drawMufPaths(route.getContext('2d'), view, togglePath.checked ? home : null,
@@ -392,18 +471,18 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         if (e.button !== 0 || !view || drag) return;
         canvas.setPointerCapture(e.pointerId);
         inspect(e.offsetX,e.offsetY);
-        drag = { view, id:e.pointerId, x:e.clientX, y:e.clientY, call:ft.hoveredCall };
-        if (!drag.call) canvas.dataset.dragging = '';
+        drag = { view, id:e.pointerId, x:e.clientX, y:e.clientY, call:ft.hoveredCall, group:stations.group };
+        if (!drag.call && !drag.group) canvas.dataset.dragging = '';
     });
     // Nach einer echten Verschiebung auch beim Zurueckziehen auf
     // dasselbe Rufzeichen keinen Klick mehr ausloesen.
-    const pressedCall = e => Math.hypot(e.clientX-drag.x, e.clientY-drag.y) < 4 ? drag.call : undefined;
+    const nearStart = e => Math.hypot(e.clientX-drag.x, e.clientY-drag.y) < 4;
     canvas.addEventListener('pointermove', e => {
         if (!view) return;
         if (drag?.id === e.pointerId) {
-            if (drag.call) {
-                if (pressedCall(e)) return;
-                drag.call = undefined;
+            if (drag.call || drag.group) {
+                if (nearStart(e)) return;
+                drag.call = drag.group = undefined;
                 canvas.dataset.dragging = '';
             }
             const { width,height,zoom } = drag.view;
@@ -418,10 +497,13 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     });
     function endDrag(event) {
         if (!drag || (event && drag.id !== event.pointerId)) return;
-        const call = event?.type === 'pointerup' && event.button === 0 && pressedCall(event);
+        const {call,group} = event?.type === 'pointerup' && event.button === 0 && nearStart(event) ? drag : {};
         drag = null;
         delete canvas.dataset.dragging;
-        if (call) {
+        if (group) {
+            group.index = ((group.index || 0)+1)%group.rows.length;
+            draw();
+        } else if (call) {
             inspect(event.offsetX,event.offsetY);
             if (call === ft.hoveredCall) ftCall = selectFtCall(call);
         }
@@ -429,7 +511,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, endDrag);
     canvas.addEventListener('pointerleave', () => inspect());
     canvas.addEventListener('wheel', e => {
-        if (air.scroll(e)) return;
+        if (stations.scroll(e) || air.scroll(e)) return;
         e.preventDefault();
         const factor = wheelZoomFactor(e);
         if (factor === 1) return;
@@ -487,6 +569,17 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     });
     refresh.addEventListener('click', () => feeds[layer.value]?.refresh(true));
     dialog.addEventListener('keydown', event => {
+        if (stationSession && !event.defaultPrevented && !event.isComposing) {
+            const general = event.key?.toUpperCase()==='W' && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey;
+            if (!general && event.key!=='Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) {
+                if (general) open(dot,true);
+                else dialog.close();
+            }
+            return;
+        }
         if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
         if (!event.repeat && !ftSearch?.value) return;
         event.preventDefault();
@@ -539,8 +632,18 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         ft.inspect(null);
         air.inspect(null);
         radio.inspect(null);
-        setTrafficLayer(toggleAprs,false);
         sea.inspect(null);
+        stations.clear();
+        if (stationSession) {
+            restoreStations();
+            sync();
+            returnFocus.focus({preventScroll:true});
+            return;
+        }
+        if (!toggleShips.checked && !toggleAprs.checked && !toggleAir.checked && returnFocus!==ftButton) {
+            generalView = centered && view?.zoom===1 ? null : view;
+        }
+        setTrafficLayer(toggleAprs,false);
         setTrafficLayer(toggleShips,false);
         setTrafficLayer(toggleAir,false);
         if (restoreLayerOnClose) {
@@ -554,10 +657,16 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     });
     new win.ResizeObserver(draw).observe(canvas);
     dot.addEventListener('click', () => { if (!dot.disabled) open(); });
+    if (stationButton) {
+        stationButton.dataset.help = mt('title')+' · '+mt('stations');
+        stationButton.setAttribute('aria-label',stationButton.dataset.help);
+        stationButton.addEventListener('click',openStations);
+    }
     if (ftButton) {
         ftButton.dataset.help = mt('title') + ' · FT4 / FT8';
         ftButton.setAttribute('aria-label', ftButton.dataset.help);
         ftButton.addEventListener('click', () => {
+            restoreStations();
             toggleFt.checked = true;
             open(ftButton);
         });
@@ -573,6 +682,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         if (desktop?.shouldRestore('map') && !dialog.open) open(dot,true);
     }
     function openTrafficMap(toggle,row) {
+        restoreStations();
         // Nur der Flugfunk- und AIS-Globus starten ohne MUF. Bei weiteren Klicks
         // bleibt die urspruengliche Auswahl bis zum Schliessen erhalten.
         if (!row && toggle !== toggleAprs) {
@@ -587,6 +697,11 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     if (desktop) win.addEventListener('pageshow',event=>{ if (event.persisted) restoreWindow(); });
     return {
         open, decorate, restoreWindow,
+        wantsStations: () => Boolean(dialog.open && toggleStations.checked),
+        updateStations(rows) {
+            stationRows = rows;
+            if (dialog.open && toggleStations.checked) draw();
+        },
         openAprs(row) {
             openTrafficMap(toggleAprs,row);
         },
@@ -594,6 +709,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             packets=rows;
             if (receiving!==receivingAprs) {
                 receivingAprs=receiving;
+                if (stationSession) return;
                 setTrafficLayer(toggleAprs,receiving);
                 if (dialog.open) update();
             } else if (toggleAprs.checked) refreshTraffic();
@@ -605,6 +721,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             ships=rows;
             if (receiving!==receivingShips) {
                 receivingShips=receiving;
+                if (stationSession) return;
                 setTrafficLayer(toggleShips,receiving);
                 if (dialog.open) update();
             } else if (toggleShips.checked) refreshTraffic();
@@ -618,6 +735,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             // Eine leere Liste oder ein neuer Datenblock aendert die Wahl nicht.
             if (receiving!==receivingAir) {
                 receivingAir=receiving;
+                if (stationSession) return;
                 setTrafficLayer(toggleAir,receiving);
                 if (dialog.open) update();
             } else if (!toggleAir.checked) return;

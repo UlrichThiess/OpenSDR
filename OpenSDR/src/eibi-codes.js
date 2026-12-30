@@ -364,6 +364,14 @@ const germanTargets = {
     NAO:'Nord-Atlantik', SAO:'Süd-Atlantik'
 };
 
+// ITU-Kuerzel der Sender aufloesen, ohne Zielgebiete als Laender zu behandeln.
+export function stationCountry(code) {
+    if (code==='ATA') return 'AQ';
+    if (/^[A-Z]{2}$/.test(code)) return code;
+    const iso = Object.hasOwn(regions,code) && regions[code];
+    return typeof iso === 'string' && iso.length === 2 ? iso : null;
+}
+
 export function eibiTarget(raw) {
     return decode(raw, targetCache, areas, (code, de, en) => {
         const id = Object.hasOwn(regions, code) && regions[code];

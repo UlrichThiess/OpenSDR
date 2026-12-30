@@ -409,8 +409,9 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     const code = main.slice(main.indexOf('const stationBands ='), main.indexOf('async function loadStations(')) +
         main.slice(main.indexOf('function wireStationBands('), main.indexOf('async function tuneStationBand('));
     const state = {hz:97000000, mode:'WBFM'};
-    let refreshed = 0;
-    const app = runInNewContext(code + '({ wireStationBands, updateStationBands, setStationBands, renderStations, updateStationSchedule, searchStations, tuneStationSearch, selectStationBand, followStationBand, stationBands, displayStationBand })', {
+    let refreshed = 0, mapped;
+    const app = runInNewContext(code + 'bandMuf = map; ({ wireStationBands, updateStationBands, setStationBands, renderStations, updateStationSchedule, searchStations, tuneStationSearch, selectStationBand, followStationBand, stationBands, displayStationBand })', {
+        map:{ setBand(){}, updateStations(rows){ mapped=rows; }, wantsStations:()=>true },
         MIN_HZ, wireBandPicker:()=>()=>{}, radioDial:{refresh(){refreshed++;}}, searchFrequency, dialPlan, modeAtFrequency,
         tune:async (hz, {mode,station}) => {
             if (hz < MIN_HZ || hz > MAX_HZ) return;
@@ -422,7 +423,10 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         bandRegion:()=>'1', bandCountry:()=>country, favoriteBandPlan:()=>matchingBands('all','','1',country),
         Option:class {constructor(text,value) {Object.assign(this,{text,value});}},
         stationDirectory:()=>directory, plotBounds:()=>view, selectedDate:()=>new Date('2026-12-19T13:00:00Z'),
-        createStationList:()=>({show(rows,settings) {result=rows;options=settings;}})
+        createStationList:()=>({show(rows,settings) {
+            assert.equal(mapped,rows,'Weltkarte und Senderliste verwenden dieselben gefilterten Zeilen');
+            result=rows;options=settings;
+        }})
     });
     app.updateStationBands();
     let areaChanged;

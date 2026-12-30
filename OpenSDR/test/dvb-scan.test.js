@@ -503,7 +503,8 @@ test('DVB-Senderliste ersetzt bei Zeitabgleich und Auswahl keine unveraenderten 
     $('station-area').value=$('station-band').value='all';
     const rows=[{id:2001,label:'ZDF HD',video:'HEVC'},{id:2003,label:'zdf_neo HD',video:'HEVC'}];
     let selected=1;
-    const render=runInNewContext(code+'\nrenderStations',{isCatalog,$,t,tr,locale,document:{querySelector:make,createElement:make},
+    let mapRows;
+    const render=runInNewContext(code+'\nrenderStations',{bandMuf:{updateStations:rows=>{mapRows=rows;}},isCatalog,$,t,tr,locale,document:{querySelector:make,createElement:make},
         state:{mode:'DVB',hz:570e6},dvbChannels:channels,formatMHz:hz=>hz/1e6,
         plotBounds:()=>({min:566e6,max:574e6}),inStationRange,sortStations,stationWindow,digitalSources,stationDirectory:()=>directory,
         matchingStations,stationCount,createStationList,stationFocusHz:null,stationLanguageTime:new Date(),stationPlan:'1/DE',stationSelection:{area:'all',band:'all'},stationBands:new Map(),stationAreas:new Map(),dabScanner:{active:false},
@@ -511,6 +512,7 @@ test('DVB-Senderliste ersetzt bei Zeitabgleich und Auswahl keine unveraenderten 
         dvb:{services:()=>rows,station:()=>rows[selected],standard:()=>'DVB-T2'},
         stationMatches:()=>true});
     render();
+    assert.deepEqual(Array.from(mapRows,r=>r.station),['ZDF HD','zdf_neo HD']);
     const list=$('stations'), first=list.children[0], second=list.children[1];
     assert.equal(list.style.paddingBottom,'0px');
     assert.equal($('station-scroll').scrollTop,0);
@@ -530,6 +532,7 @@ test('DVB-Senderliste ersetzt bei Zeitabgleich und Auswahl keine unveraenderten 
     assert.equal(list.style.paddingBottom,'0px');
     rows.pop();
     render();
+    assert.equal(mapRows.length,1);
     assert.equal(list.children.length,1);
     assert.equal(list.style.paddingBottom,'0px');
 });

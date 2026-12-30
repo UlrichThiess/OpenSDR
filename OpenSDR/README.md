@@ -92,6 +92,10 @@ UHF umfasst im Verzeichnis auch Frequenzen außerhalb des Abstimmbereichs. Die E
 
 Die Suche akzeptiert auch Kombinationen wie **VLF MSK**, **LF Zeitzeichen** oder **LF DGNSS**. Mit ausgeschaltetem **Zeitplan** sind auch Sondersendungen wie SAQ Grimeton zu finden.
 
+Die **Weltkugel** rechts neben der Trefferzahl öffnet die Weltkarte mit **Sender** und **Tag/Nacht**. Alle Treffer der Senderliste zählen, auch außerhalb des sichtbaren Scrollbereichs. Suche, Bereich, Band, Spektrum, Umkreis und Zeitplan gelten unverändert. Türkis markiert bekannte Positionen, Grau die Landesmitte bei fehlendem Standort. Einträge ohne zuordenbare Position oder Land bleiben in der Liste. Die Maus über dem Punkt oder Namen zeigt die Senderdetails. Bei mehreren Einträgen am selben Ort wechselt ein Klick zum nächsten Eintrag.
+
+**Esc** schließt die Senderkarte. **W** öffnet die allgemeine Weltkarte mit den vorherigen Einstellungen. Dort lässt sich die Senderliste über **Sender** auch mit anderen Ebenen kombinieren.
+
 Ein Klick in der Liste oder auf der Radioskala stellt Frequenz, Empfangsart und den passenden Filter ein. DCF77, DGNSS und DWD 2 Pinneberg nutzen ihre Decoder. Für andere Datensignale gibt das Erklärungsfenster die Modulation und die Empfangsart zur Hörkontrolle an. Bei MSK oder FSK sind beispielsweise in CW die Tonwechsel hörbar. Ein Verzeichniseintrag bestätigt keinen laufenden Sendebetrieb.
 
 ## CW und NDB-Funkfeuer

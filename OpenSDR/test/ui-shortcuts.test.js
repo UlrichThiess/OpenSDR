@@ -159,6 +159,7 @@ test('Senderliste unter der Maus bekommt Zeichen auch nach einem Senderklick und
         panel.fire('pointerenter',{pointerType:'mouse'});
         assert.equal(doc.activeElement,field);
         assert.ok(!press('w',{target:field}).stopped);
+        assert.ok(!press('w',{target:{id:'station-map'}}).stopped,'W nach Esc geht zur allgemeinen Karte');
         doc.activeElement = panel;
         panel.fire('click',{target:{closest:selector=>selector==='.station-row'}});
         assert.equal(doc.activeElement,field);

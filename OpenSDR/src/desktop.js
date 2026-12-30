@@ -341,9 +341,10 @@ export function createDesktop({ report, canSave }) {
     if (stored?.mapMaximized === true) sizes.mapMaximized = true;
     function mapChoices(values) {
         const result = {};
-        for (const key of ['water','marine','cities','regions']) {
+        for (const key of ['water','marine','cities','regions','stations','daylight','path','locators','dx','wspr','ft']) {
             if (typeof values?.[key] === 'boolean') result[key] = values[key];
         }
+        if (Number.isInteger(values?.opacity) && values.opacity>=0 && values.opacity<=95) result.opacity=values.opacity;
         return result;
     }
     if (stored?.mapDetails) sizes.mapDetails = mapChoices(stored.mapDetails);

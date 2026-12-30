@@ -8,6 +8,8 @@ import { initBandMuf, wheelZoomFactor, drawMufPaths } from '../src/muf-ui.js';
 import { wireBandPicker } from '../src/band-picker.js';
 import { matchingBands } from '../src/bands.js';
 import { aircraftMarkers } from '../src/adsb/map.js';
+import { stationHelp } from '../src/station-view.js';
+import { stationPositions } from '../src/muf-stations.js';
 
 const now = Date.parse('2026-12-20T13:30:00Z');
 const line = (level, coordinates) => ({
@@ -575,7 +577,7 @@ for (const id of ['air-hfdl','adsb','marine-ais']) {
     });
 }
 
-function mapCanvasFixture() {
+function mapCanvasFixture(options={}) {
     const {doc,Element}=mapTestDocument();
     let frame;
     doc.hidden=true; // Nur die lokale Karte zeichnen, keine MUF-Abfragen.
@@ -590,12 +592,13 @@ function mapCanvasFixture() {
     };
     const dot=new Element(),locator=new Element();
     locator.value='JN37SV';
-    const map=initBandMuf({dot,locator});
+    const stationButton=new Element();
+    const map=initBandMuf({dot,locator,stationButton,...options});
     const dialog=doc.body.children[0], $=key=>dialog.querySelector(key);
     const canvas=$('canvas');
     canvas.clientWidth=960;
     canvas.clientHeight=480;
-    return {map,dialog,canvas,$,frame:()=>frame()};
+    return {map,dialog,canvas,stationButton,$,frame:()=>frame()};
 }
 
 test('Fluguebersicht zeigt die kuerzeste Laengenspanne und laesst Platz am Rand',()=>{
@@ -1106,4 +1109,124 @@ test('Punkte in Feld und Bandmenue oeffnen nur die Karte, auch per Tastatur und 
         list.children[0].children[1].click();
         assert.equal(chosen.id,'ham-20');
     } finally { observe([{isIntersecting:false}]); dialog.close(); }
+});
+
+test('Senderstandorte bevorzugen echte Koordinaten aller Quellen und unterscheiden ITU, ISO und Locator',()=>{
+    const site = {lat:47.9,lon:7.6};
+    const merged = {station:'Test',country:'USA',sources:[{country:'DE'}, {sites:[site,site,{lat:48,lon:8}]}]};
+    const rows = [merged,{station:'Radio',country:'D'},{country:'DE'},{country:'USA'},{country:'US,DE'},
+        {country:'G',sites:[{lat:NaN,lon:11}]},{country:'GB'},{country:'XUU'}, {target:'DE'},
+        {grid:'JN37SV'},{band:'dx',operator:'Germany',dxGrid:'JN37SV'}];
+    const points = stationPositions(rows);
+    assert.equal(points.length,6);
+    assert.deepEqual(points[0],{...site,country:false,rows:[merged]});
+    assert.deepEqual(points[1].rows,[merged]);
+    const [de,us,gb,locator]=points.slice(2);
+    assert.ok(de.country && us.country && gb.country && !locator.country);
+    assert.deepEqual(de.rows,[rows[1],rows[2],rows[4]]);
+    assert.ok(de.lat>47 && de.lat<55 && de.lon>6 && de.lon<15);
+    assert.deepEqual(us.rows,[rows[3],rows[4]]);
+    assert.deepEqual(gb.rows,[rows[5],rows[6]]);
+    assert.deepEqual(locator,{...locatorCenter('JN37SV'),country:false,rows:rows.slice(-2)});
+    assert.equal(rows[1].sites,undefined);
+});
+
+test('Listenglobus verwendet nur Sender und Tag/Nacht, Esc und W stellen die allgemeine Karte wieder her',()=>{
+    const ftSearch={value:'DL1ABC'};
+    const {map,dialog,stationButton,$,frame}=mapCanvasFixture({ftSearch});
+    const key=key=>dialog.dispatchEvent(Object.assign(new Event('keydown',{cancelable:true}),{key}));
+    const layer=$('.muf-layer'), opacity=$('input[type=range]');
+    const switches=['path','daylight','locators','water','cities','regions','stations','dx','wspr','ft','ais','aprs','adsb'];
+    const set=ids=>switches.forEach(id=>$('#muf-'+id).checked=ids.includes(id));
+    const active=()=>switches.filter(id=>$('#muf-'+id).checked);
+    const previous=['path','locators','cities','dx','ft'];
+    set(previous);
+    layer.value='fof2';
+    opacity.value='71';
+    map.updateStations([{country:'G',station:'BBC',khz:639}]);
+    for (const k of ['Escape','w']) {
+        stationButton.click();
+        frame();
+        assert.equal(layer.value,'off');
+        assert.equal(map.wantsStations(),true);
+        assert.deepEqual(active(),['daylight','stations']);
+        assert.equal($('.muf-stations').hidden,false);
+        set(['regions','water']);
+        opacity.value='35';
+        layer.value='muf';
+        layer.dispatchEvent(new Event('change'));
+        key(k);
+        assert.equal(dialog.open,k==='w');
+        assert.equal(ftSearch.value,'DL1ABC');
+        if (k==='Escape') map.open(undefined,true);
+        frame();
+        assert.deepEqual(active(),previous);
+        assert.equal(layer.value,'fof2');
+        assert.equal(opacity.value,'71');
+        assert.equal($('.muf-stations').hidden,true);
+        dialog.close();
+    }
+});
+
+test('Senderliste passt Filtertreffer an der Datumsgrenze ein und uebernimmt Namen und Erklaerungen',()=>{
+    const {map,dialog,canvas,stationButton,$,frame}=mapCanvasFixture({hfdlActivity:{label:()=> 'Aktiv gemeldet'}});
+    const ctx=$('.muf-stations').getContext('2d'), points=[], names=[];
+    ctx.clearRect=()=>{points.length=names.length=0;};
+    ctx.arc=(x,y)=>points.push([Math.round(x),Math.round(y)]);
+    ctx.fillText=name=>names.push(name);
+    const rows=[{station:'A (10 kW)',displayName:'A',khz:12000,sites:[{lat:50,lon:170}],country:'US'},
+        {station:'B',khz:13400,sites:[{lat:50,lon:-170}],country:'JP',hfdl:1,mode:'HFDL'}];
+    const tip=$('.station-info');
+    canvas.setPointerCapture=()=>{};
+    const pointer=(type,x)=>canvas.dispatchEvent(Object.assign(new Event(type),{
+        pointerId:1,button:0,offsetX:x,offsetY:240,clientX:x,clientY:240
+    }));
+    map.updateStations(rows);
+    stationButton.click();
+    frame();
+    assert.deepEqual(points,[[96,240],[864,240]]);
+    assert.deepEqual(names,['A (10 kW)','B']);
+    pointer('pointermove',96);
+    assert.equal(tip.textContent,stationHelp(rows[0],locatorCenter('JN37SV')));
+    pointer('pointermove',864);
+    assert.equal(tip.textContent,stationHelp(rows[1],locatorCenter('JN37SV'))+'\nAktiv gemeldet');
+    map.updateStations([rows[1],{...rows[1],station:'C'}]);
+    frame();
+    assert.deepEqual(points,[[480,240]]);
+    assert.deepEqual(names,['B']);
+    assert.ok(tip.hidden);
+    pointer('pointerdown',480);
+    assert.equal(tip.dataset.count,'1 / 2');
+    pointer('pointerup',480);
+    frame();
+    assert.deepEqual(names,['C']);
+    assert.equal(tip.dataset.count,'2 / 2');
+    map.updateStations([]);
+    frame();
+    assert.ok(tip.hidden && $('.muf-stations').hidden);
+    assert.equal($('.muf-status').hidden,false);
+    map.updateStations([rows[0]]);
+    frame();
+    assert.equal($('.muf-status').hidden,true);
+    assert.deepEqual(names,['A (10 kW)']);
+    $('#muf-stations').checked=false;
+    $('#muf-stations').dispatchEvent(new Event('change'));
+    frame();
+    assert.equal(map.wantsStations(),false);
+    assert.ok($('.muf-stations').hidden);
+    dialog.close();
+});
+
+test('Lange Sendernamen am Kartenrand weichen bei belegter Seite nach innen aus',()=>{
+    const {map,stationButton,dialog,$,frame}=mapCanvasFixture();
+    const ctx=$('.muf-stations').getContext('2d'), labels=[];
+    ctx.measureText=()=>({width:210});
+    ctx.fillText=(label,x,y)=>labels.push({label,x,y});
+    map.updateStations([0,8,10].map((lon,i)=>({station:'NAVTEX '+i,sites:[{lat:48,lon}]})));
+    stationButton.click();
+    frame();
+    assert.equal(labels.length,3);
+    assert.ok(labels.every(({x,y})=>x>=0 && x+210<=960 && y>=9 && y<=471));
+    assert.ok(labels[2].y!==labels[1].y);
+    dialog.close();
 });

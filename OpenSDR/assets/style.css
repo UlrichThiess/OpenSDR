@@ -198,7 +198,7 @@ main { padding: 12px 0 20px; }
 .time-field input { width: 100px; }
 .time-field input[type=date] { width: 126px; }
 .filter-reset { border: 1px solid #3b5062; background: #203243; color: #62dfce; border-radius: 6px; padding: 7px 9px; font-size: 11px; }
-.station-summary { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: #90a8bc; font-size: 12px; margin: 9px 0 7px; }
+.station-summary { display: flex; align-items: center; gap: 8px; color: #90a8bc; font-size: 12px; margin: 9px 0 7px; }
 .station-list { max-height: 330px; overflow: auto; border-top: 1px solid #2d3f51; container-type: inline-size; }
 .station-row, .station-columns {
     display: grid; align-items: center; width: 100%; min-width: 280px; gap: 6px; padding: 0 5px;
@@ -596,8 +596,8 @@ main { padding: 6px 0; min-width: 0; }
 .ft-search { display: flex; align-items: center; gap: 8px; }
 #ft8-search { box-sizing: border-box; flex: 1; min-width: 0; height: 32px; border: 1px solid #394d60; border-radius: 6px; background: #1b2b3b; color: #e5f1f8; padding: 6px 9px; font-size: 14px; }
 #ft8-search::placeholder { color: #9cb2c3; }
-#ft8-map, #adsb-map, #ais-map, #aprs-map, #adsb-airlines { display: grid; place-items: center; flex: 0 0 30px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #93d6ff; }
-:is(#ft8-map, #adsb-map, #ais-map, #aprs-map, #adsb-airlines):enabled:is(:hover, :focus-visible), #adsb-airlines[aria-expanded=true] { background: #284653; color: #fff; }
+#station-map, #ft8-map, #adsb-map, #ais-map, #aprs-map, #adsb-airlines { display: grid; place-items: center; flex: 0 0 30px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #93d6ff; }
+:is(#station-map, #ft8-map, #adsb-map, #ais-map, #aprs-map, #adsb-airlines):enabled:is(:hover, :focus-visible), #adsb-airlines[aria-expanded=true] { background: #284653; color: #fff; }
 #ft8-status { white-space: nowrap; color: #a7bdca; font-size: 12px; font-variant-numeric: tabular-nums; }
 #ft8-text { list-style: none; }
 #ft8-text li { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 12px; }
@@ -613,7 +613,8 @@ main { padding: 6px 0; min-width: 0; }
 .adsb-card, .ais-card, .aprs-card { display: flex; flex-direction: column; min-height: 0; flex: 1; background: #101e2b; color: #b7cbdc; font-variant-numeric: tabular-nums; }
 .adsb-bar { display: flex; align-items: center; gap: 7px; padding: 2px 6px 2px 10px; font-size: 11px; }
 #adsb-channel, #ais-channel, #aprs-channel { color: #8df0dc; white-space: nowrap; }
-#adsb-airlines, #ais-map, #aprs-map { margin-left: auto; }
+#adsb-airlines, #ais-map, #aprs-map, #station-map { margin-left: auto; }
+#station-map { min-height: 24px; height: 24px; }
 #adsb-status, #ais-status, #aprs-status { min-width: 0; overflow-wrap: anywhere; }
 #adsb-directory:not([hidden]) { display: flex; flex-direction: column; min-height: 0; flex: 1; font-size: 11px; }
 .adsb-company-filter { display: flex; align-items: center; gap: 8px; margin: 0 6px 5px; }
@@ -1352,6 +1353,11 @@ body:has(> .muf-dialog[open][data-maximized=true]) .topbar {
 }
 .muf-dialog .muf-adsb, .muf-dialog .muf-ft { pointer-events: none; }
 .muf-dialog .muf-adsb[hidden], .muf-dialog .muf-ft[hidden] { display: none; }
+.muf-view .muf-stations { pointer-events: none; }
+.muf-view .muf-stations[hidden] { display: none; }
+.muf-dialog .station-info { width: max-content; max-height: calc(100% - 8px); overflow-y: auto; }
+.muf-dialog .station-info[data-count]::after { content: attr(data-count); display: block; margin-top: 4px; color: #a2b8c9; }
+.muf-dialog .station-info[data-country] { border-color: #a2b8c9; }
 .muf-dialog .aprs-info { border-color: #ffbf63; max-height: calc(100% - 8px); }
 .muf-dialog .ship-info { border-color: #87f5bc; max-height: calc(100% - 8px); }
 .muf-dialog .adsb-info { border-color: #48efff; max-height: calc(100% - 8px); }
@@ -1382,7 +1388,7 @@ body:has(> .muf-dialog[open][data-maximized=true]) .topbar {
     overflow: hidden; border-radius: 7px; background: #091d32; box-shadow: 0 0 0 1px #486077;
 }
 .muf-view canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
-.muf-view canvas[data-ft-call] { cursor: pointer; }
+.muf-view canvas[data-ft-call], .muf-view canvas[data-station-group] { cursor: pointer; }
 .muf-view canvas[data-dragging] { cursor: grabbing; }
 .muf-view:focus-within { outline: 1px solid #91b5d5; }
 .muf-toolbar label { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 3px 0; border-bottom: 1px solid #34495c; cursor: pointer; }

@@ -1,6 +1,18 @@
 import { language, locale } from './i18n.js';
 
 const labels = {
+    stations:['Sender','Stations','Émetteurs','Emittenti','Emisoras','Zenders','Nadajniki','Estações'],
+    stationsHelp:[
+        'Gefilterte Senderliste. Graue Punkte markieren die Landesmitte bei unbekanntem Standort. Ein Klick wechselt zwischen Sendern am selben Ort.',
+        'Filtered station list. Grey dots mark country centres when the site is unknown. Click to cycle through stations at the same location.',
+        'Liste filtrée. Un point gris indique le centre du pays si le site est inconnu. Un clic passe à l’émetteur suivant au même endroit.',
+        'Elenco filtrato. I punti grigi indicano il centro del paese se il sito è sconosciuto. Un clic passa all’emittente successiva nello stesso luogo.',
+        'Lista filtrada. Los puntos grises indican el centro del país si se desconoce la ubicación. Un clic muestra la siguiente emisora en el mismo lugar.',
+        'Gefilterde zenderlijst. Grijze punten geven het midden van het land aan als de locatie onbekend is. Klik voor de volgende zender op dezelfde plek.',
+        'Lista po filtrowaniu. Szare punkty oznaczają środek kraju, gdy lokalizacja jest nieznana. Kliknięcie pokazuje kolejny nadajnik w tym miejscu.',
+        'Lista filtrada. Os pontos cinzentos indicam o centro do país quando o local é desconhecido. Um clique mostra a estação seguinte no mesmo local.'
+    ],
+    noStations:['Keine Sender mit Standort oder Land','No stations with a location or country','Aucun émetteur avec un site ou un pays','Nessuna emittente con posizione o paese','No hay emisoras con ubicación o país','Geen zenders met locatie of land','Brak nadajników z lokalizacją lub krajem','Sem estações com localização ou país'],
     water:['Gewässer','Waterways','Hydrographie','Acque','Aguas','Wateren','Wody','Águas'],
     cities:['Städte','Cities','Villes','Città','Ciudades','Steden','Miasta','Cidades'],
     regions:['Regionen','Regions','Régions','Regioni','Regiones','Regio’s','Regiony','Regiões'],

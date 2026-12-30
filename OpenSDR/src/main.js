@@ -1620,7 +1620,7 @@ const stationList = createStationList($('station-scroll'), $('station-columns'),
     row => row.dab || row.dvb ? digitalStationElement(row) : stationElement(row, stationShowMode));
 let stationFrame = null;
 function scheduleStations() {
-    if (stationFrame !== null || $('panel-content-stations')?.hidden) return;
+    if (stationFrame !== null || !stationListNeeded()) return;
     if (!$('station-spectrum').checked && lastStationHz === state.hz) return;
     stationFrame = workspaceFrame(() => { stationFrame = null; renderStations(); });
 }
@@ -1670,8 +1670,12 @@ function filteredStationRows(directory, services, { query, area, band, bounds, c
     return sortStations(rows, stationSort, date, showMode);
 }
 
+function stationListNeeded() {
+    return !$('panel-content-stations')?.hidden || bandMuf?.wantsStations();
+}
+
 function renderStations({ saved, keepPosition = state.switchingUsb } = {}) {
-    if ($('panel-content-stations')?.hidden) return;
+    if (!stationListNeeded()) return;
     const filters = stationFilters();
     const { query, area, id, band, spectrum, bounds, currentOnly, date } = filters;
     const tv = state.mode === 'DVB' && dvb?.services().some(r => r.video);
@@ -1700,6 +1704,7 @@ function renderStations({ saved, keepPosition = state.switchingUsb } = {}) {
         $('station-country-heading').textContent = dx ? 'UTC' : t('Land');
         $('station-scroll').dataset.catalog = stationShowMode ? 'frequency' : catalog ? area : '';
         $('station-count').textContent = stationCount(stationResults.length, band, bounds);
+        bandMuf?.updateStations(stationResults);
     }
     const dxStatus = state.dxError ? t('DX-Cluster vorübergehend nicht erreichbar') :
         state.dxLast ? new Date(state.dxLast).toISOString().slice(11,19) + ' UTC' : t('DX-Spots werden geladen …');
@@ -2366,8 +2371,11 @@ function wireControls() {
         renderStations();
     });
     bandMuf = initBandMuf({ desktop:layout.desktop, dot:$('station-muf'), locator:$('band-locator'),
+        stationButton:$('station-map'), refreshStations:renderStations,
+        stationTime:()=>stationLanguageTime, hfdlActivity,
         aprsButton:$('aprs-map'), aisButton:$('ais-map'), adsbButton:$('adsb-map'), inspectAircraft:adsb.requestDetails,
         ftButton:$('ft8-map'), ftSearch:$('ft8-search'), selectFtCall:ft8.selectCall });
+    bandMuf.updateStations(stationResults);
     displayStationBand();
     wireStationBands();
     $('station-now').addEventListener('change', () => {
@@ -2881,7 +2889,7 @@ const updateDx = createDxFeed((rows, error, last) => {
     radioDial.refresh();
 });
 function refreshDx() {
-    const active = workspaceVisible() && (bandMuf?.wantsDx() || (!$('panel-content-stations').hidden && stationSelection.area === 'dx') ||
+    const active = workspaceVisible() && (bandMuf?.wantsDx() || (stationListNeeded() && stationSelection.area === 'dx') ||
         ($('radio-dial-enabled').checked && inAmateurBand(plotBounds())));
     updateDx(active).catch(error => console.warn('[OpenSDR] DX-Cluster', error));
 }
@@ -2903,7 +2911,7 @@ const updateClock = () => {
     if (kiwi) renderKiwiThroughput($('kiwi-throughput'), state.playing && isKiwi() ? kiwi : null);
     if ($('radio-dial-enabled').checked || scheduleChanged) radioDial.refresh();
     const languageChanged = !$('station-now').checked && Math.floor(now.getTime()/60000) !== Math.floor(stationLanguageTime.getTime()/60000);
-    if (scheduleChanged || (!$('panel-content-stations').hidden && (languageChanged ||
+    if (scheduleChanged || (stationListNeeded() && (languageChanged ||
         (state.mode !== 'DAB' && lastLiveStation !== radioData().live?.name)))) renderStations();
     const context = audioPlayer.player.context;
     if (state.playing && !audioPlayer.getMuted() && context?.state === 'suspended') {

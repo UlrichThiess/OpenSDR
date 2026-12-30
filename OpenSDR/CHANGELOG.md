@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.0.1 – Senderliste auf der Weltkarte
+
+Das Globussymbol neben der Trefferzahl zeigt die gefilterte Senderliste mit Tag/Nacht und automatisch passendem Kartenausschnitt. Der Schalter **Sender** steht auch auf der allgemeinen Weltkarte zur Verfügung. Beim Schließen der Senderansicht bleiben deren Einstellungen getrennt.
+
 ## 2.9.0 – NAVTEX, APRS und HFDL · 30. Dezember 2026
 
 ### Drei neue Decoder

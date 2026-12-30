@@ -70,6 +70,9 @@ export function wireStationTyping(field, win = window) {
         if (doc.querySelector(openOverlay) || (origin && origin !== doc && origin.querySelector(openOverlay)) ||
             (origin === doc && event.target?.matches?.('input[type=date], input[type=time]'))) return;
         const key = event.key;
+        // Nach Esc liegt der Fokus auf dem Kartensymbol. W muss hier auch
+        // bei unveraenderter Mausposition die allgemeine Karte oeffnen.
+        if (event.target?.id === 'station-map' && !event.shiftKey && key?.toUpperCase() === 'W') return;
         if (key?.length !== 1 && !['Backspace','Delete','Enter','Escape'].includes(key)) return;
         event.preventDefault();
         event.stopImmediatePropagation();
