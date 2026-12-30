@@ -2,7 +2,7 @@ import { MIN_HZ, MAX_HZ, receiverMaximum } from '../src/frequency.js';
 import { filterWidth, setAnalogBandwidth } from '../src/bandwidth.js';
 import { isFtMode } from '../src/ft8/modes.js';
 import { renderKiwiThroughput } from '../src/kiwi-throughput.js';
-import { KIWI_MODES, KIWI_SPAN } from '../src/kiwi-client.js';
+import { KiwiClient, KiwiStart, KIWI_MODES, KIWI_SPAN } from '../src/kiwi-client.js';
 import { normalizeKiwiReceivers, kiwiStatus } from '../src/kiwi-directory.js';
 import { kiwiSourceName } from '../src/source-menu.js';
 import test from 'node:test';
@@ -50,7 +50,7 @@ function ui({ playing = false, demo = false } = {}) {
     const showMessage = Object.assign((text, error) => { if (error) errors.push(text); display(text, error); }, {
         hold(text, detail) { errors.push(text); display.hold(text, detail); }, release: display.release
     });
-    const context = vm.createContext({ MIN_HZ, MAX_HZ, receiverMaximum, isFtMode, $, state, performance, switchStationReceiver() {}, stationProfiles:{value:{devices:{}}}, updateStationBands() {}, refreshFavoriteBands() {}, radioDial:{refresh(){}}, renderStations() {}, renderKiwiThroughput, DVB_RATE: 8000000, dvb: { setRunning() {}, choices() {} }, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
+    const context = vm.createContext({ MIN_HZ, MAX_HZ, receiverMaximum, isFtMode, $, state, performance, switchStationReceiver() {}, stationProfiles:{value:{devices:{}}}, updateStationBands() {}, refreshFavoriteBands() {}, radioDial:{refresh(){}}, renderStations() {}, renderKiwiThroughput, DVB_RATE: 8000000, dvb: { setRunning() {}, choices() {} }, isKiwi: () => $('source').value.startsWith('kiwi:'), selectedKiwi: () => context.kiwiReceivers.find(row => 'kiwi:' + row.url === $('source').value), sourceMenu: null, kiwi: null, kiwiReceivers: [], kiwiStartAbort: null, KiwiStart, KIWI_MODES, KIWI_SPAN, normalizeKiwiReceivers, kiwiStatus, AbortController, AbortSignal,
         kiwiPicker: { setSocketBlocked(value) { events.push('blocked:' + value); } }, kiwiSourceName, kiwiNameDialog: { open: async name => name.slice(0, 20) },
         fetchKiwiStatus: async () => ({ status: 'active', users: 0, users_max: 4, ext_api: 4 }),
         updateReceptionPanels() {}, signalCapture: { finish() {}, cancel() {}, kiwi() {} },
@@ -373,6 +373,79 @@ test('Gespeicherter Kiwi bricht die Statuspruefung nach zwei Sekunden mit techni
     assert.equal(f.context.kiwiConnectionError(new Error('busy')).message, 'busy');
     const nested = new Error('unreachable', { cause: new TypeError('Failed to fetch') });
     assert.equal(f.context.kiwiConnectionError(nested).kiwiDetail, 'TypeError: Failed to fetch');
+});
+
+test('Gespeicherter Kiwi hat ab der Auswahl insgesamt 5 s bis zum Ton und kann sofort neu starten', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+    const f = ui(), row = { url: 'http://receiver.example/', name: 'Kiwi', bands: [0,30000000] };
+    const previous = deferred(), reply = deferred(), sockets = [];
+    const Client = f.context.KiwiClient, stop = f.context.radio.stop, status = f.context.fetchKiwiStatus;
+    f.context.kiwiReceivers = [row];
+    f.context.kt = code => code === 'unreachable' ? 'Nicht erreichbar' : code;
+    f.context.radio.stop = () => previous.promise;
+    f.context.fetchKiwiStatus = () => reply.promise;
+    f.context.KiwiClient = class extends KiwiClient {
+        constructor(options) {
+            super({ ...options, makeSocket(url) {
+                const socket = { url, readyState: 0, close() { this.readyState = 3; } };
+                sockets.push(socket);
+                return socket;
+            } });
+        }
+    };
+    const pending = f.context.switchSource('kiwi:' + row.url, { start:true });
+    t.mock.timers.tick(1000);
+    previous.resolve(); await new Promise(setImmediate);
+    t.mock.timers.tick(1900);
+    reply.resolve({ ...await status(), connectionUrl: row.url }); await new Promise(setImmediate);
+    assert.equal(sockets.length, 1);
+    t.mock.timers.tick(2099);
+    assert.equal(sockets.length, 2); assert.equal(f.state.busy, true);
+    const late = sockets[0].onopen;
+    t.mock.timers.tick(1); await pending;
+    assert.equal(f.errorText.textContent, 'Nicht erreichbar');
+    assert.equal(f.state.busy, false); assert.equal(f.state.playing, false);
+    assert.equal(f.audio(), false); assert.equal(f.context.kiwi, null);
+    assert.ok(sockets.every(s => s.readyState === 3 && !s.onmessage));
+    f.context.KiwiClient = Client; f.context.radio.stop = stop; f.context.fetchKiwiStatus = status;
+    await f.context.toggleReceiver();
+    late(); t.mock.timers.tick(30000);
+    assert.equal(f.state.playing, true); assert.equal(f.errors.length, 1);
+    assert.equal(sockets.length, 2);
+});
+
+test('Bei spaetem Quellenwechsel beendet die Gesamtfrist auch die laufende Statusabfrage', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const f = ui(), row = { url: 'http://receiver.example/', name: 'Kiwi', bands: [0,30000000] };
+    const previous = deferred(), reply = deferred();
+    let statusSignal;
+    f.context.kiwiReceivers = [row];
+    f.context.radio.stop = () => previous.promise;
+    f.context.fetchKiwiStatus = (url, signal) => { statusSignal = signal; return reply.promise; };
+    const pending = f.context.switchSource('kiwi:' + row.url, { start:true });
+    t.mock.timers.tick(4000); previous.resolve(); await new Promise(setImmediate);
+    t.mock.timers.tick(999); assert.equal(statusSignal.aborted, false);
+    t.mock.timers.tick(1); await pending;
+    assert.equal(statusSignal.aborted, true);
+    reply.resolve({ status: 'active', users: 0, users_max: 4, ext_api: 4 });
+    await new Promise(setImmediate);
+    assert.deepEqual(f.errors, ['unreachable']);
+    assert.equal(f.state.busy, false); assert.ok(!f.events.includes('kiwi-start'));
+});
+
+test('Empfang starten begrenzt auch eine haengende Audiofreigabe und ignoriert deren spaete Antwort', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const f = ui(), row = { url: 'http://receiver.example/', name: 'Kiwi', bands: [0,30000000] };
+    const audio = deferred();
+    f.context.kiwiReceivers = [row]; f.$('source').value = 'kiwi:' + row.url;
+    f.context.audioPlayer.start = () => audio.promise;
+    const pending = f.context.toggleReceiver();
+    await new Promise(setImmediate);
+    t.mock.timers.tick(5000); await pending;
+    audio.resolve(); await new Promise(setImmediate);
+    assert.deepEqual(f.errors, ['unreachable']);
+    assert.equal(f.state.busy, false); assert.equal(f.state.playing, false);
+    assert.ok(!f.events.includes('kiwi-start'));
 });
 
 test('Empfangsstart setzt alle Geraeteparameter auch ohne Browseraktivierung', async () => {

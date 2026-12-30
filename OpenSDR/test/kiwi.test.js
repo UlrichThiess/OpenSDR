@@ -175,16 +175,43 @@ test('Kiwi fasst Filterbewegungen zusammen und laesst Tonfolge und Wasserfall we
     assert.equal(commands().length,count+2);
 });
 
-test('Bei ausbleibendem W/F-Aufbau beginnt nach 5 s Audio, danach folgt ein einzelner neuer Versuch', async t => {
+test('Langsamer Wasserfall gibt nach 500 ms den Ton frei und kann sich spaeter noch anmelden', async t => {
     const f = connection(t), wf = f.sockets[0];
-    f.tick(4999); assert.equal(f.sockets.length, 1);
-    f.tick(1); assert.equal(wf.readyState, 3);
+    f.tick(499); assert.equal(f.sockets.length, 1);
+    f.tick(1); assert.equal(f.sockets.length, 2);
+    assert.equal(f.sockets[1].url, wf.url.replace('/W/F', '/SND'));
+    f.tick(4499);
     const snd = await f.play();
+    f.tick(1); assert.equal(wf.readyState, 1);
+    assert.deepEqual(f.notices, ['spectrumMissing']);
+    wf.setup(); wf.push(row()); snd.push(audio(2));
+    assert.equal(f.notices.at(-1), ''); assert.equal(f.client.sampleVersion, 1);
+    assert.equal(f.sockets.length, 2); assert.equal(f.played.length, 2); assert.deepEqual(f.errors, []);
+});
+
+test('Blockierter Wasserfall wird bei laufendem Ton einmal neu verbunden', async t => {
+    const f = connection(t), wf = f.sockets[0];
+    wf.readyState = 0;
+    f.tick(500); const snd = await f.play();
+    f.tick(4500); assert.equal(wf.readyState, 3);
     assert.deepEqual(f.notices, ['spectrumRetry']);
     f.tick(5000); assert.equal(f.sockets.length, 3);
     f.tick(5000); assert.equal(f.notices.at(-1), 'spectrumMissing');
     snd.push(audio(2)); f.tick(6000); snd.push(audio(3));
     assert.equal(f.sockets.length, 3); assert.equal(f.played.length, 3); assert.deepEqual(f.errors, []);
+});
+
+test('Wasserfall und Tonanmeldung ohne Audiopaket verlaengern den Start nicht', async t => {
+    const f = connection(t), wf = f.sockets[0];
+    wf.setup(); wf.push(row());
+    const snd = f.sockets[1], late = snd.onmessage;
+    snd.onopen(); snd.push(msg('badp=0 audio_rate=12000 sample_rate=12000'));
+    f.tick(4999); wf.push(row()); assert.equal(f.client.closed, false);
+    f.tick(1); await assert.rejects(f.starting, /timeout/);
+    late({ data: audio() }); f.tick(30000);
+    assert.equal(f.sockets.length, 2);
+    assert.ok(f.sockets.every(s => s.readyState === 3 && !s.onmessage));
+    assert.deepEqual(f.played, []); assert.deepEqual(f.errors, []);
 });
 
 test('Fehlende Daten bei offenem Kanal starten nur den Wasserfall neu; spaetes Bild beendet den Hinweis', async t => {

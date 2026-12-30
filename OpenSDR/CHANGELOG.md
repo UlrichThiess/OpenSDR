@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.0.2 – Verbindungsaufbau zu gespeicherten KiwiSDR
+
+OpenSDR wartet ab der Auswahl höchstens fünf Sekunden auf das erste Audiopaket. Die Statusabfrage darf davon bis zu zwei Sekunden beanspruchen. Bei verzögertem Wasserfall startet die Audioverbindung parallel. Nach **Nicht erreichbar** ist sofort ein neuer Versuch möglich.
+
 ## 2.9.0.1 – Senderliste auf der Weltkarte
 
 Das Globussymbol neben der Trefferzahl zeigt die gefilterte Senderliste mit Tag/Nacht und automatisch passendem Kartenausschnitt. Der Schalter **Sender** steht auch auf der allgemeinen Weltkarte zur Verfügung. Beim Schließen der Senderansicht bleiben deren Einstellungen getrennt.

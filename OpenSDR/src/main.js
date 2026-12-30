@@ -18,7 +18,7 @@ import { initKiwiControls } from './kiwi-controls.js';
 import { renderKiwiThroughput } from './kiwi-throughput.js';
 import { DialPan, initRc28 } from './rc28-controls.js';
 import { initKiwiNameDialog } from './kiwi-name-dialog.js';
-import { KiwiClient, KIWI_SPAN, KIWI_MODES } from './kiwi-client.js';
+import { KiwiClient, KiwiStart, KIWI_SPAN, KIWI_MODES } from './kiwi-client.js';
 import { initSourceMenu, kiwiSourceName } from './source-menu.js';
 import { initKiwiPicker } from './kiwi-picker.js';
 import { normalizeKiwiReceivers, fetchKiwiStatus, kiwiStatus } from './kiwi-directory.js';
@@ -792,8 +792,8 @@ function updateSquelch() {
     if (params.hasSquelch()) { params.setSquelch(autoPassband(state.mode) ? 0 : value); demodulator.setMode(params.mode); }
 }
 
-async function startReception(audioReady) {
-    if (isKiwi()) return startKiwi(audioReady);
+async function startReception(audioReady, attempt) {
+    if (isKiwi()) return startKiwi(audioReady, attempt);
     state.lastRadioError = null;
     clearCharts();
     rds.reset(); clearRds();
@@ -841,6 +841,7 @@ function resumeReceiverAudio(event) {
 
 async function toggleReceiver() {
     if (state.busy) return;
+    const attempt = !state.playing && isKiwi() ? beginKiwiStart() : null;
     if (state.playing) {
         showMessage('');
         signalCapture.finish();
@@ -875,17 +876,19 @@ async function toggleReceiver() {
             const audioReady = startReceiverAudio();
             audioReady.catch(() => {});
             if (selection) await applyUsbDevice(await selection);
-            await startReception(audioReady);
+            await startReception(audioReady, attempt);
         }
     } catch (error) {
-        kiwi?.close(); kiwi = null;
-        await Promise.allSettled([audioPlayer.stop(), radio.stop()]);
+        await stopFailedReception(attempt);
         dab.setRunning(false); dvb?.setRunning(false);
         state.playing = false;
         status(t('Nicht verbunden'));
         if (error.kiwiDetail) showMessage.hold(error.message, error.kiwiDetail);
         else if (error.name !== 'NotFoundError') showMessage.hold(tr`Verbindung fehlgeschlagen: ${error.message || error}`);
-    } finally { state.busy = false; }
+    } finally {
+        finishKiwiStart(attempt);
+        state.busy = false;
+    }
 }
 
 async function applyUsbDevice(device) {
@@ -1046,19 +1049,37 @@ function kiwiConnectionError(error) {
     return new Error(kt(error.message), { cause: error });
 }
 
-async function startKiwi(audioReady) {
+function beginKiwiStart() {
     kiwiStartAbort?.abort();
-    const controller = kiwiStartAbort = new AbortController();
+    kiwiStartAbort = new KiwiStart();
+    return kiwiStartAbort;
+}
+
+function finishKiwiStart(attempt) {
+    attempt?.clear();
+    if (kiwiStartAbort === attempt) kiwiStartAbort = null;
+}
+
+async function stopFailedReception(attempt) {
+    kiwi?.close(); kiwi = null;
+    // Audio wird synchron getrennt. Das Schliessen des alten AudioContext
+    // darf nach Fristablauf den naechsten Kiwi-Versuch nicht blockieren.
+    const stopped = Promise.allSettled([audioPlayer.stop(), radio.stop()]);
+    if (!attempt) await stopped;
+}
+
+async function startKiwi(audioReady, attempt) {
     const row = selectedKiwi();
     if (!row) throw new Error(kt('invalid'));
     try {
-        await audioReady;
-        // Nur die Erreichbarkeit pruefen. Der Streamaufbau hat eigene Fristen.
-        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(2000)]);
-        const reply = await fetchKiwiStatus(row.url, signal);
-        signal.throwIfAborted();
+        attempt.check();
+        // Die Statusabfrage laeuft parallel zur Audiofreigabe. Ihre kuerzere
+        // Frist gilt nur bis zur Antwort, nicht fuer den anschliessenden Stream.
+        const signal = AbortSignal.any([attempt.signal, AbortSignal.timeout(2000)]);
+        const reply = await attempt.wait(fetchKiwiStatus(row.url, signal), signal);
         const statusData = kiwiStatus(reply);
         if (statusData.status !== 'available') throw new Error(statusData.status);
+        await attempt.wait(audioReady);
         clearCharts(); rds.reset(); clearRds();
         audioPlayer.setDigital(true);
         kiwi = new KiwiClient({ url: reply.connectionUrl, profile: () => state.kiwiControls.profile(row.url),
@@ -1077,13 +1098,12 @@ async function startKiwi(audioReady) {
                 notice.hidden = !code;
             }
         });
-        await kiwi.start();
+        await kiwi.start(attempt);
         if (kiwi.closed) throw new Error('disconnected');
         kiwiPicker?.setSocketBlocked(false);
         state.playing = true; showMessage.release(); updateReceiverControls();
         status(t('Empfang aktiv'), 'connected');
     } catch (error) {
-        kiwi?.close(); kiwi = null;
         if (error.message === 'socketBlocked') kiwiPicker?.setSocketBlocked(true);
         consoleDiagnostics.error('kiwi-connect', error.message || String(error), { url: row.url });
         throw kiwiConnectionError(error);
@@ -1092,13 +1112,16 @@ async function startKiwi(audioReady) {
 
 async function switchSource(value, { start = false } = {}) {
     if (state.busy) return;
-    // Audio im ausloesenden Klick freischalten, noch vor Netzwerk-/USB-Wartezeiten.
-    const audioReady = start ? startReceiverAudio() : Promise.resolve(); audioReady.catch(() => {});
+    const attempt = start && value.startsWith('kiwi:') ? beginKiwiStart() : null;
     state.busy = true; state.switchingUsb = true;
     status(t('Verbindet …'), 'busy');
     try {
-        cancelDabSearch(); dab.setRunning(false); dvb?.setRunning(false); kiwiStartAbort?.abort(); kiwi?.close(); kiwi = null;
-        await radio.stop(); state.playing = false;
+        // Audio im ausloesenden Klick freischalten, noch vor Netzwerk-/USB-Wartezeiten.
+        const audioReady = start ? startReceiverAudio() : Promise.resolve(); audioReady.catch(() => {});
+        cancelDabSearch(); dab.setRunning(false); dvb?.setRunning(false); kiwi?.close(); kiwi = null;
+        if (attempt) await attempt.wait(radio.stop());
+        else await radio.stop();
+        state.playing = false;
         if (start) audioPlayer.reset(); else await audioPlayer.stop();
         $('source').value = value;
         if (!['usb', 'demo'].includes(value) && !kiwiReceivers.some(row => value === 'kiwi:' + row.url)) $('source').value = 'usb';
@@ -1128,12 +1151,13 @@ async function switchSource(value, { start = false } = {}) {
         dvb.choices();
         dabView.setChannels(foundDabChannels[receiverSource()]);
         clearCharts(); rds.reset(); clearRds(); setAxes(); persistPreferences();
-        if (start) await startReception(audioReady); else status(t('Nicht verbunden'));
+        if (start) await startReception(audioReady, attempt); else status(t('Nicht verbunden'));
     } catch (error) {
-        kiwi?.close(); kiwi = null;
-        await Promise.allSettled([audioPlayer.stop(), radio.stop()]);
+        await stopFailedReception(attempt);
+        if (attempt?.signal.aborted && !error.kiwiDetail) error = kiwiConnectionError(attempt.signal.reason);
         state.playing = false; status(t('Nicht verbunden')); showMessage.hold(error.message || String(error), error.kiwiDetail);
     } finally {
+        finishKiwiStart(attempt);
         state.busy = false; state.switchingUsb = false; updateReceiverControls(); persistPreferences();
         status(state.playing ? t('Empfang aktiv') : t('Nicht verbunden'), state.playing ? 'connected' : '');
     }

@@ -77,6 +77,40 @@ export class KiwiResampler {
 
 const waterfallTimeout = 5000;
 const waterfallBins = 1024 * 2 ** 14;
+const startTimeout = 5000;
+
+// Eine Frist vom Empfaengerwechsel bis zum ersten Audiopaket.
+export class KiwiStart {
+    constructor() {
+        this.controller = new AbortController();
+        this.signal = this.controller.signal;
+        this.expiresAt = performance.now() + startTimeout;
+        this.timer = setTimeout(() => this.abort(new Error('timeout')), startTimeout);
+    }
+    clear() { clearTimeout(this.timer); }
+    abort(reason) { this.controller.abort(reason); }
+    check() {
+        // Auch wenn der Browser einen Timer verspaetet ausfuehrt.
+        if (performance.now() >= this.expiresAt) this.abort(new Error('timeout'));
+        this.signal.throwIfAborted();
+    }
+    async wait(promise, signal = this.signal) {
+        let cancel;
+        const stopped = new Promise((_, reject) => {
+            cancel = () => reject(signal.reason);
+            if (signal.aborted) cancel();
+            else signal.addEventListener('abort', cancel, { once: true });
+        });
+        try {
+            const result = await Promise.race([promise, stopped]);
+            this.check();
+            signal.throwIfAborted();
+            return result;
+        } finally {
+            signal.removeEventListener('abort', cancel);
+        }
+    }
+}
 
 export class KiwiClient {
     constructor({ url, player, tuning, profile = () => ({}), view, onError, onSamples, onSpectrumStatus = () => {}, makeSocket = url => new WebSocket(url) }) {
@@ -169,23 +203,31 @@ export class KiwiClient {
         this.updateWaterfall();
         this.frame = null; this.sequence = null;
     }
-    start() {
-        return new Promise((resolve, reject) => {
+    start(attempt = new KiwiStart()) {
+        this.expiresAt = attempt.expiresAt;
+        const ready = new Promise((resolve, reject) => {
+            attempt.check();
             this.rejectStart = reject;
-            this.resolveStart = () => { clearTimeout(this.deadline); this.rejectStart = null; resolve(); };
+            this.resolveStart = () => { this.rejectStart = null; resolve(); };
             this.keepalive = setInterval(() => {
                 for (const socket of this.sockets) this.send(socket, 'SET keepalive');
                 if (this.started) this.measureLatency();
                 if (this.started && Date.now() - this.lastAudio > 15000) this.fail(new Error('timeout'));
             }, 5000);
             // W/F reserviert nach Moeglichkeit einen Kanal mit Spektrum.
-            // Erst nach wf_setup denselben Kanal fuer den Ton verwenden.
+            // Bei langsamem W/F nach kurzer Wartezeit parallel Ton anfordern.
+            this.soundFallback = setTimeout(() => this.startSound(), Math.min(500, (this.expiresAt - performance.now()) / 2));
             this.openWaterfall();
         });
+        return attempt.wait(ready).catch(error => {
+            this.close();
+            throw error;
+        }).finally(() => attempt.clear());
     }
     startSound() {
         if (this.closed || this.sound) return;
-        this.deadline = setTimeout(() => this.fail(new Error('timeout')), 15000);
+        clearTimeout(this.soundFallback);
+        if (performance.now() >= this.expiresAt) return this.fail(new Error('timeout'));
         try { this.sound = this.open('SND'); }
         catch (error) { this.fail(error); }
     }
@@ -275,6 +317,7 @@ export class KiwiClient {
         };
         socket.onmessage = event => {
             if (!current() || !(event.data instanceof ArrayBuffer)) return;
+            if (!this.started && performance.now() >= this.expiresAt) return this.fail(new Error('timeout'), stream);
             try { this.receive(stream, socket, decodeKiwiMessage(event.data, sound && this.decoder), event.data.byteLength); } catch (error) { failed(error); }
         };
         socket.onerror = socket.onclose = event => {
@@ -415,7 +458,7 @@ export class KiwiClient {
     close() {
         if (this.closed) return;
         this.trace.close();
-        this.closed = true; clearTimeout(this.filterTimer); clearTimeout(this.deadline); clearTimeout(this.wfTimer); clearInterval(this.keepalive);
+        this.closed = true; clearTimeout(this.filterTimer); clearTimeout(this.soundFallback); clearTimeout(this.wfTimer); clearInterval(this.keepalive);
         for (const socket of this.sockets) this.release(socket);
         this.waterfall = this.sound = null;
         this.spectrumNotice('');
