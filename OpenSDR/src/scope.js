@@ -49,36 +49,58 @@ export class WaterfallClock {
     }
 }
 
-// Frequenzraster in runden Hz-Schritten mit fuenf Unterteilungen je Hauptschritt.
-// Die Beschriftung beruecksichtigt die Breite und bevorzugt die Empfangsfrequenz.
-export function frequencyTicks(center, span, width, locale = 'de-DE', tuned = center) {
+const frequencyDecimals = new Map();
+
+// Bei weitem Ausschnitt nur ganze Vielfache der gewaehlten Schrittweite
+// zeigen. Die Zahl der Linien haengt so von der Breite ab, auch bei 1 Hz.
+function frequencyGrid(span, width, step, labelPixels) {
+    const needed = Math.max(1, span / step * labelPixels / width);
+    const decade = 10 ** Math.floor(Math.log10(needed));
+    const multiple = [1, 2, 5, 10].find(n => n * decade >= needed) * decade;
+    const divisions = [10, 5, 4, 2, 1].find(n => multiple % n === 0 && multiple * step * width / span >= n * 7) ?? 1;
+    return { minor: multiple * step / divisions, divisions };
+}
+
+// Die Skala gleitet mit dem Spektrum. An der Abstimmmarke steht dabei
+// stets die echte Empfangsfrequenz statt eines interpolierten Zwischenwerts.
+export function frequencyTicks(center, span, width, locale = 'de-DE', tuned = center, step, target = tuned) {
     if (![center, span, width].every(Number.isFinite) || span <= 0 || width <= 0) return [];
-    const desired = span / Math.max(2, Math.floor(width / 64));
-    const decade = 10 ** Math.floor(Math.log10(desired));
-    const step = [1, 2, 2.5, 5, 10].find((value) => value * decade >= desired) * decade;
-    const minor = step / 5;
     const start = center - span / 2, end = center + span / 2;
+    const digits = step ? Math.max(0, 6 - Math.round(Math.log10(step))) : 3;
+    const whole = String(Math.floor(Math.max(Math.abs(start), Math.abs(end)) / 1e6)).length;
+    const labelPixels = (whole + (digits ? digits + 1 : 0)) * 6 + 12;
+    const { minor, divisions } = frequencyGrid(span, width, step || 1, labelPixels);
     const ticks = [];
     for (let index = Math.ceil(start / minor); index * minor <= end + minor * 1e-8; index++) {
         const hz = index * minor;
-        ticks.push({ hz, position: (hz - start) / span, major: index % 5 === 0, center: false, label: '' });
+        ticks.push({ hz, position: (hz - start) / span, major: index % divisions === 0, center: false, label: '' });
     }
     for (const [hz, position] of [[start, 0], [end, 1]]) {
-        const existing = ticks.find((tick) => Math.abs(tick.hz - hz) < minor * 1e-6);
+        if (step && hz % minor !== 0) continue;
+        const existing = ticks.find((tick) => Math.abs(tick.hz - hz) < 1e-6);
         if (existing) { existing.edge = true; existing.major = true; }
         else ticks.push({ hz, position, major: true, center: false, edge: true, label: '' });
     }
     if (tuned >= start && tuned <= end) {
-        const selected = ticks.find((tick) => Math.abs(tick.hz - tuned) < minor * 1e-6);
+        const selected = ticks.find((tick) => Math.abs(tick.hz - tuned) < 1e-6);
         if (selected) { selected.center = true; selected.major = true; }
         else ticks.push({ hz: tuned, position: (tuned - start) / span, major: true, center: true, label: '' });
     }
+    // Ein verschobener Ausschnitt kann ganz zwischen zwei Schritten liegen.
+    if (!ticks.length) ticks.push({ hz: center, position: .5, major: true, center: false, label: '' });
     const occupied = [];
-    const decimal = new Intl.NumberFormat(locale).formatToParts(1.1).find(part => part.type === 'decimal').value;
+    if (!frequencyDecimals.has(locale)) {
+        frequencyDecimals.set(locale, new Intl.NumberFormat(locale).formatToParts(1.1).find(part => part.type === 'decimal').value);
+    }
+    const decimal = frequencyDecimals.get(locale);
     for (const tick of [...ticks].sort((a, b) => Number(b.center) - Number(a.center) || Number(!!a.edge) - Number(!!b.edge) || a.hz - b.hz)) {
         if (!tick.major) continue;
-        const [integer, fraction] = (tick.hz / 1e6).toFixed(6).split('.');
-        const label = `${integer}${decimal}${fraction.replace(/0+$/, '').padEnd(3, '0')}${tick.center ? ' MHz' : ''}`;
+        if (!tick.center && target !== tuned && (tick.hz - target) * (tick.hz - tuned) <= 0) continue;
+        const hz = tick.center ? target : tick.hz;
+        const [integer, fraction] = (hz / 1e6).toFixed(6).split('.');
+        // Exakte Sender zwischen zwei Rasterpunkten niemals falsch beschriften.
+        const decimals = fraction.replace(/0+$/, '').padEnd(digits, '0');
+        const label = integer + (decimals ? decimal + decimals : '') + (tick.center ? ' MHz' : '');
         const labelWidth = label.length * 6 + 4;
         const x = tick.position * width;
         const left = Math.max(0, Math.min(width - labelWidth, x - labelWidth / 2));

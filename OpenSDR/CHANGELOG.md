@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.0.5 – Schrittweite und Frequenzachse
+
+Das Raster zwischen Signal-Spektrum und Wasserfall folgt der markierten Frequenzstelle. Beim Drehen des ICOM RC-28 zeigt die Achse sofort die eingestellte Frequenz. Beim Wechsel auf eine gröbere Schrittweite rundet OpenSDR die Empfangsfrequenz auf die neu gewählte Stelle.
+
 ## 2.9.0.4 – KiwiSDR-Empfangsbereich
 
 Beim Abstimmen im Spektrum und Wasserfall stoppt die Frequenz ohne Warnmeldung an der Empfangsgrenze. Favoriten und Sender außerhalb des Bereichs sind ausgegraut und lassen sich erst mit einem passenden Empfänger wieder auswählen. Favoriten bleiben bearbeitbar.

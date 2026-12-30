@@ -24,10 +24,11 @@ export function radioFrequency(hz, wholeKhz = false) {
     return hz > 1000000 ? megahertz.format(value / 1e6) + ' MHz' : kilohertz.format(value / 1000) + ' kHz';
 }
 
-export function snapFrequency(hz, step) {
+export function snapFrequency(hz, step, bands) {
     // Auch an den Bandgrenzen bleibt die Frequenz auf dem gewaehlten Raster.
-    const first = Math.ceil(MIN_HZ / step) * step;
-    const last = Math.floor(MAX_HZ / step) * step;
+    const first = Math.ceil(Math.max(MIN_HZ, bands?.[0] ?? MIN_HZ) / step) * step;
+    const last = Math.floor(Math.min(MAX_HZ, bands?.[1] ?? MAX_HZ) / step) * step;
+    if (first > last) return null;
     return Math.max(first, Math.min(last, Math.round(hz / step) * step));
 }
 
@@ -73,17 +74,25 @@ export class LatestTuner {
     }
 }
 
-export function initDigits(container, getHz, onChange, onStep, step = 10000) {
+export function initDigits(container, getHz, onChange, onStep, step = 10000, getBands) {
     let selected = Math.max(0, Math.min(9, Math.round(Math.log10(step))));
     const digits = [];
-    const select = (exponent) => {
+    const select = (exponent, round = true) => {
+        const coarser = exponent > selected;
         selected = exponent;
         for (const digit of digits) {
             const active = Number(digit.dataset.exponent) === selected;
             digit.classList.toggle('selected', active);
             digit.setAttribute('aria-current', String(active));
         }
-        onStep(10 ** exponent);
+        const nextStep = 10 ** exponent;
+        onStep(nextStep);
+        // Nur beim Wechsel nach links runden. Direkte Zifferneingaben und
+        // die beim Start wiederhergestellte Frequenz bleiben exakt erhalten.
+        if (round && coarser) {
+            const hz = getHz(), target = snapFrequency(hz, nextStep, getBands?.());
+            if (target != null && target !== hz) onChange(target);
+        }
     };
     for (let exponent = 9; exponent >= 0; exponent--) {
         const digit = document.createElement('button');
@@ -104,11 +113,11 @@ export function initDigits(container, getHz, onChange, onStep, step = 10000) {
                 const place = 10 ** exponent, hz = Math.round(getHz());
                 onChange(clamp(hz + (Number(event.key) - Math.floor(hz / place) % 10) * place));
                 const next = digits[Math.min(9, 10 - exponent)];
-                select(Number(next.dataset.exponent)); next.focus();
+                select(Number(next.dataset.exponent), false); next.focus();
                 return;
             }
             if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-                event.preventDefault(); select(exponent);
+                event.preventDefault(); select(exponent, false);
                 onChange(changeDigit(getHz(), exponent, event.key === 'ArrowUp' ? 1 : -1));
             }
             if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {

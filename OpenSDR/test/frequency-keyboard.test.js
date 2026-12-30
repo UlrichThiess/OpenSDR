@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { initDigits, MIN_HZ, MAX_HZ, frequencyWarning } from '../src/frequency.js';
 
-function fixture(t) {
+function fixture(t, bands) {
     const oldDocument = globalThis.document;
     t.after(() => { globalThis.document = oldDocument; });
     class Element {
@@ -46,7 +46,7 @@ function fixture(t) {
     globalThis.document = document;
     const state = { hz: 99500123, step: 10000 }; let tunings = 0, message = '';
     const tune = hz => { state.hz = hz; tunings++; render(); };
-    const render = initDigits(digits, () => state.hz, tune, step => { state.step = step; });
+    const render = initDigits(digits, () => state.hz, tune, step => { state.step = step; }, state.step, () => bands);
     const buttons = digits.children.filter(child => child.tagName === 'button');
     const elements = { 'frequency-digits': digits, 'frequency-editor': editor, frequency: input };
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
@@ -92,13 +92,13 @@ test('F fokussiert die zuletzt markierte Ziffer global, Pfeiltasten stimmen ab u
         assert.equal(origin.fire('keydown', { key: 'F', shiftKey: true }).defaultPrevented, true);
         assert.equal(f.panel.classes.has('is-collapsed'), false);
         assert.equal(f.document.activeElement, selected); assert.equal(f.digits.hidden, false); assert.equal(f.editor.hidden, true);
-        assert.equal(f.state.hz, 99500123); assert.equal(f.tunings, 0); assert.equal(f.state.step, 100000);
+        assert.equal(f.state.hz, 99500000); assert.equal(f.tunings, 1); assert.equal(f.state.step, 100000);
     }
     f.document.fire('keydown', { key: 'f' }); assert.equal(f.document.activeElement, selected);
-    selected.fire('keydown', { key: 'ArrowUp' }); assert.equal(f.state.hz, 99600123);
-    selected.fire('keydown', { key: 'ArrowDown' }); assert.equal(f.state.hz, 99500123);
+    selected.fire('keydown', { key: 'ArrowUp' }); assert.equal(f.state.hz, 99600000);
+    selected.fire('keydown', { key: 'ArrowDown' }); assert.equal(f.state.hz, 99500000);
     selected.fire('keydown', { key: 'ArrowRight' }); assert.equal(f.document.activeElement, f.buttons[5]);
-    f.document.activeElement.fire('keydown', { key: '2' }); assert.equal(f.state.hz, 99520123);
+    f.document.activeElement.fire('keydown', { key: '2' }); assert.equal(f.state.hz, 99520000);
 });
 
 test('Leertaste an der Frequenz oeffnet freie MHz-Eingabe ohne Button-Abstimmung; Enter uebernimmt, Escape verwirft', t => {
@@ -159,7 +159,7 @@ test('MHz-Eingabe und Zifferntasten reichen bis 1 kHz und weisen 999 Hz ab', t =
     assert.match(f.message, /1 kHz/);
 });
 
-test('RC-28 verschiebt die markierte Stelle ohne Frequenzsprung und respektiert die Grenzen', t => {
+test('RC-28 rundet nur bei groesserer Schrittweite und respektiert die Grenzen', t => {
     const f = fixture(t);
     f.render.moveStep(-1);
     assert.equal(f.state.step, 1000);
@@ -169,5 +169,38 @@ test('RC-28 verschiebt die markierte Stelle ohne Frequenzsprung und respektiert 
     for (let i = 0; i < 12; i++) f.render.moveStep(-1);
     assert.equal(f.state.step, 1);
     assert.ok(f.buttons[9].classes.has('selected'));
-    assert.equal(f.tunings, 0);
+    assert.equal(f.state.hz, 1000000000);
+    assert.equal(f.tunings, 3);
+});
+
+test('RC-28, Pfeil links und Mausklick runden ab der Haelfte auf, auch mit Uebertrag', t => {
+    const f = fixture(t);
+    for (const [initial, target] of [[5209123,5209120], [5209124,5209120], [5209125,5209130], [5999999,6000000]]) {
+        if (f.state.step !== 1) f.buttons[9].fire('click');
+        f.tune(initial);
+        f.render.moveStep(1);
+        assert.equal(f.state.step,10);
+        assert.equal(f.state.hz,target);
+        f.render.moveStep(-1);
+        assert.equal(f.state.hz,target);
+        f.tune(initial);
+        f.buttons[9].fire('keydown',{key:'ArrowLeft'});
+        assert.equal(f.state.hz,target);
+    }
+    f.tune(157888888);
+    f.buttons[3].fire('click');
+    assert.equal(f.state.hz,158000000);
+    f.buttons[2].fire('click');
+    assert.equal(f.state.hz,160000000);
+    f.buttons[1].fire('click');
+    assert.equal(f.state.hz,200000000);
+});
+
+test('Keine erreichbare Rasterfrequenz am KiwiSDR behaelt die letzte Frequenz bei', t => {
+    const f = fixture(t,[0,30000000]);
+    f.tune(7100123);
+    f.buttons[1].fire('click');
+    assert.equal(f.state.step,100000000);
+    assert.equal(f.state.hz,7100123);
+    assert.equal(f.tunings,1);
 });

@@ -483,6 +483,9 @@ function plotBounds(hz = state.pan?.hz ?? state.hz) { return rfZoom.spectrum.bou
 spectrum.view = () => ({ span: plotSpan(), offset: (state.frequencyOffset || 0) * state.rf.reference() });
 function plotCenter() { const bounds = plotBounds(); return (bounds.min + bounds.max) / 2; }
 function stepSize() { return state.step; }
+function tuningBands() {
+    return isKiwi() ? selectedKiwi()?.bands ?? [MIN_HZ, 30000000] : [MIN_HZ, activeMaxHz()];
+}
 
 function clearCharts() {
     spectrumHistory.reset();
@@ -510,7 +513,7 @@ function clearWaterfall() {
 function setAxes() {
     const width = $('spectrum').clientWidth;
     const hz = state.pan?.hz ?? state.hz;
-    const signature = `${hz}/${plotCenter()}/${plotSpan('spectrum')}/${state.rf.reference()}/${width}`;
+    const signature = `${state.step}/${state.hz}/${hz}/${plotCenter()}/${plotSpan('spectrum')}/${state.rf.reference()}/${width}`;
     if (axisSignature === signature) return;
     axisSignature = signature;
     if (!state.pan) scheduleStations();
@@ -520,7 +523,7 @@ function setAxes() {
         rfFrequencyScale?.refresh();
     }
     radioDial?.refresh(!!state.pan);
-    const ticks = frequencyTicks(plotCenter(), plotSpan('spectrum'), width, locale, hz);
+    const ticks = frequencyTicks(plotCenter(), plotSpan('spectrum'), width, locale, hz, state.step, state.hz);
     for (const id of ['spectrum', 'waterfall']) axisTicks.set(id, ticks);
     const scale = $('rf-frequency-ticks');
     while (scale.children.length > ticks.length) scale.lastElementChild.remove();
@@ -2252,7 +2255,12 @@ function wireControls() {
     }
 
     $('peak-hold').addEventListener('change', () => { levels.setPeakDuration(Number($('peak-hold').value)); });
-    renderDigits = initDigits($('frequency-digits'), () => state.hz, (hz) => tune(hz), (step) => { state.step = step; persistPreferences(); }, state.step);
+    renderDigits = initDigits($('frequency-digits'), () => state.hz, hz => tune(hz), step => {
+        if (state.step === step) return;
+        state.step = step;
+        setAxes();
+        persistPreferences();
+    }, state.step, tuningBands);
     $('connect').addEventListener('click', toggleReceiver);
     for (const event of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
         workspaceOn(document,event, resumeReceiverAudio, true);
@@ -2827,7 +2835,7 @@ wireControls();
 rc28 = initRc28({
     settings: preferences.rc28, muted: audioPlayer.getMuted(), save: persistPreferences, report: showMessage,
     read: () => ({ hz: state.hz, step: state.step, busy: state.busy, source: $('source').value,
-        bands: isKiwi() ? selectedKiwi()?.bands ?? [MIN_HZ, 30000000] : [MIN_HZ, activeMaxHz()] }),
+        bands: tuningBands() }),
     tune: hz => tune(hz, { byDial: true }).catch(error => showMessage(error.message, true)),
     step: delta => renderDigits.moveStep(delta),
     zoom: rfZoom.spectrum

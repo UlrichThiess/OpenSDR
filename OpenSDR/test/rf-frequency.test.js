@@ -103,3 +103,49 @@ test('Kontinuierlicher Zoom folgt Ziel und Richtungswechsel, manuelles Ziehen br
     assert.equal(waterfall.getFactor(),1);
     assert.equal(state.frequencyOffset,0);
 });
+
+test('Schrittweite bestimmt Raster und feste MHz-Nachkommastellen der HF-Achse', () => {
+    for (const [step,hz,label] of [
+        [1,5209120,'5,209120'], [10,5209120,'5,20912'], [100,5209100,'5,2091'],
+        [1000,5210000,'5,210'], [10000,5210000,'5,21'], [100000,5200000,'5,2'],
+        [1000000,5000000,'5'], [10000000,100000000,'100'], [100000000,200000000,'200']
+    ]) {
+        const ticks = frequencyTicks(hz,4*step,700,'de-DE',hz,step);
+        assert.equal(ticks.find(t=>t.center).label, label + ' MHz');
+        assert.equal(ticks.length,5);
+        for (const [i,tick] of ticks.entries()) {
+            assert.equal(tick.hz,hz + (i-2)*step);
+            assert.equal(tick.position,i/4);
+            const expected = (tick.hz/1e6).toFixed(Math.max(0,6-Math.log10(step))).replace('.',',');
+            assert.equal(tick.label,expected + (i===2 ? ' MHz' : ''));
+        }
+    }
+});
+
+test('Breite HF-Ausschnitte zeigen nur ganze Schrittvielfache ohne ueberlappende Beschriftung', () => {
+    for (const [hz,span,width,step] of [[15000000,30000000,620,1], [99500000,2048000,640,10000],
+        [7100000,13570,186,100], [1750111230,63133,768,10], [7100000,1000,640,100000]]) {
+        const ticks = frequencyTicks(hz,span,width,'en-GB',hz,step);
+        assert.ok(ticks.length <= width/7+4);
+        assert.ok(ticks.some(tick => tick.center && tick.label));
+        let end = -8;
+        for (const tick of ticks) {
+            assert.equal(tick.hz % step,0);
+            if (!tick.label) continue;
+            const size = tick.label.length*6+4, mid = width*tick.position + tick.labelOffset;
+            assert.ok(mid - size/2 >= end + 7.99);
+            end = mid + size/2;
+            assert.ok(end <= width+.01);
+            assert.equal(tick.label.replace(' MHz',''), (tick.hz/1e6).toFixed(6-Math.log10(step)));
+        }
+    }
+});
+
+test('Waehrend der Gleitbewegung zeigt die Achse sofort den Zielwert und keine Zwischenfrequenz', () => {
+    const ticks = frequencyTicks(5209123.75,100,900,'de-DE',5209123.75,10,5209140);
+    assert.equal(ticks.find(tick=>tick.center).label, '5,20914 MHz');
+    assert.equal(ticks.filter(tick=>tick.label.startsWith('5,20914')).length,1);
+    assert.ok(ticks.filter(tick=>tick.label).every(tick=>/^5,\d{5}( MHz)?$/.test(tick.label)));
+    const preset = frequencyTicks(5209123,1000000,640,'de-DE',5209123,10000);
+    assert.equal(preset.find(tick=>tick.center).label, '5,209123 MHz');
+});

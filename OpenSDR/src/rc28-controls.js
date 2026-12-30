@@ -1,7 +1,7 @@
 import { byId } from './workspace.js';
 import { Rc28, keys, actions, sensitivityDivisors } from './rc28.js';
 import { t, language } from './i18n.js';
-import { MIN_HZ, MAX_HZ } from './frequency.js';
+import { snapFrequency } from './frequency.js';
 
 const labels = {
     connect: ['Verbinden …', 'Connect …', 'Connecter …', 'Connetti …', 'Conectar …', 'Verbinden …', 'Połącz …', 'Ligar …'],
@@ -18,10 +18,13 @@ const labels = {
 };
 const text = id => labels[id][['de', 'en', 'fr', 'it', 'es', 'nl', 'pl', 'pt'].indexOf(language)];
 
-export function dialTarget(hz, offset, bands) {
-    const low = Math.max(MIN_HZ, bands?.[0] ?? MIN_HZ);
-    const high = Math.min(MAX_HZ, bands?.[1] ?? MAX_HZ);
-    return Math.max(low, Math.min(high, hz + offset));
+export function dialTarget(hz, offset, bands, step = 1) {
+    if (!offset) return hz;
+    // Ein exakt eingestellter Sender kann zwischen zwei Rasterpunkten liegen.
+    // Der erste Impuls erreicht dann den naechsten Punkt in Drehrichtung.
+    const start = (offset > 0 ? Math.floor(hz / step) : Math.ceil(hz / step)) * step;
+    const target = snapFrequency(start + offset, step, bands);
+    return target != null && (target - hz) * offset > 0 ? target : hz;
 }
 
 // Nur die Anzeige gleitet zwischen den gebuendelten Drehimpulsen. Den
@@ -66,14 +69,18 @@ export function dialQueue({ read, tune, schedule = setTimeout, cancel = clearTim
             if (!steps) return;
         }
         if (!pending) {
-            pending = { source, hz, target: hz };
+            pending = { source, hz, target: hz, step };
             timer = schedule(() => {
                 const current = read(), next = pending;
                 pending = null;
-                if (!current.busy && current.source === next.source && current.hz === next.hz && next.target !== current.hz) tune(next.target);
+                if (current.busy || current.source !== next.source || current.hz !== next.hz) return;
+                // Kein alter Feinimpuls darf nach der Umschaltung wieder Ziffern setzen.
+                const target = current.step > next.step ? snapFrequency(next.target, current.step, current.bands) : next.target;
+                if (target != null && target !== current.hz) tune(target);
             }, 32);
         }
-        pending.target = dialTarget(pending.target, steps * step, bands);
+        pending.step = step;
+        pending.target = dialTarget(pending.target, steps * step, bands, step);
     }
     return { turn, clear };
 }

@@ -132,7 +132,7 @@ test('RC-28 sammelt Impulse, wahrt Schrittweite und Bandgrenzen und verwirft ver
     state.step = 1;
     queue.turn(-5);
     run();
-    assert.deepEqual(tuned, [7100148]);
+    assert.deepEqual(tuned, [7100145]);
     queue.turn(10);
     state.source = 'kiwi';
     run();
@@ -205,7 +205,7 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
     assert.deepEqual(tuned, [], 'Kein Restimpuls der alten Stufe');
     device.input(1, 1);
     t.mock.timers.tick(50);
-    assert.deepEqual(tuned, [7100133]);
+    assert.deepEqual(tuned, [7100130]);
     device.input(0, 0, 5);
     device.input(0, 0, 7);
     assert.equal(delta, -1);
@@ -248,11 +248,11 @@ test('RC-28 integriert Auswahl, Tastenbelegung, Lautstaerke und Stumm im Einstel
     device.input(0, 0, 1); device.input(0, 0, 7);
     assert.equal(active(), true);
     t.mock.timers.tick(50);
-    assert.deepEqual(tuned, [7100133], 'Kein nachlaufender Frequenzschritt im Zoommodus');
+    assert.deepEqual(tuned, [7100130], 'Kein nachlaufender Frequenzschritt im Zoommodus');
     device.input(0, 0, 1); device.input(0, 0, 7);
     assert.equal(active(), false);
     device.input(8, 2); device.input(8, 2); t.mock.timers.tick(50);
-    assert.deepEqual(tuned, [7100133,7100113]);
+    assert.deepEqual(tuned, [7100130,7100120]);
 
     for (let n = 1; n <= 2; n++) {
         device.input(0, 0, 6); device.input(0, 0, 7);
@@ -281,7 +281,7 @@ test('RC-28 setzt entfallene und ungueltige Stufen auf Normal zurueck', () => {
 test('Fuenf Empfindlichkeiten zaehlen Teilimpulse in beiden Richtungen und erhalten die Beschleunigung', () => {
     for (const [level, pulses] of [['veryLow', 64], ['low', 32], ['normal', 16], ['high', 8], ['veryHigh', 4]]) {
         const divisor = sensitivityDivisors[rc28Settings({ sensitivity: level }).sensitivity];
-        const state = { hz: 7100123, step: 10, source: 'usb' };
+        const state = { hz: 7100120, step: 10, source: 'usb' };
         let run;
         const queue = dialQueue({ read: () => state, tune: hz => { state.hz = hz; },
             schedule: fn => { run = fn; }, cancel: () => { run = null; } });
@@ -289,18 +289,18 @@ test('Fuenf Empfindlichkeiten zaehlen Teilimpulse in beiden Richtungen und erhal
         assert.equal(run, undefined);
         queue.turn(1, divisor);
         run();
-        assert.equal(state.hz, 7100133);
+        assert.equal(state.hz, 7100130);
         queue.turn(-pulses, divisor);
         run();
-        assert.equal(state.hz, 7100123);
+        assert.equal(state.hz, 7100120);
         run = null;
         queue.turn(decodeReport(report(12, 1)).steps, divisor);
         if (pulses > 48) assert.equal(run, null);
         else run();
-        assert.equal(state.hz, 7100123 + Math.trunc(48 / pulses) * 10);
+        assert.equal(state.hz, 7100120 + Math.trunc(48 / pulses) * 10);
         queue.turn(-1);
         run();
-        assert.equal(state.hz, 7100113 + Math.trunc(48 / pulses) * 10);
+        assert.equal(state.hz, 7100110 + Math.trunc(48 / pulses) * 10);
     }
 });
 
@@ -318,5 +318,25 @@ test('Richtungswechsel gleicht Teilimpulse aus, Quellen- und Schrittwechsel verw
     assert.equal(run, undefined);
     queue.turn(-2, 4);
     run();
-    assert.equal(state.hz, 7100023);
+    assert.equal(state.hz, 7100100);
+});
+
+test('RC-28 erreicht aus einer exakten Senderfrequenz den naechsten Rasterpunkt in Drehrichtung', () => {
+    assert.equal(dialTarget(5209123, 10, undefined, 10), 5209130);
+    assert.equal(dialTarget(5209123, -10, undefined, 10), 5209120);
+    assert.equal(dialTarget(5209123, 300, undefined, 100), 5209400);
+    assert.equal(dialTarget(5209123, -300, undefined, 100), 5208900);
+    assert.equal(dialTarget(29999999, 100000000, [0,30000000], 100000000), 29999999);
+    assert.equal(dialTarget(6000123, -1000, [6000123,7000000], 1000), 6000123);
+});
+
+test('Ein verspaeteter RC-28-Impuls stellt nach dem Schrittwechsel keine feinen Stellen wieder her', () => {
+    const state = { hz: 5209120, step: 1, source: 'usb' };
+    let run;
+    const queue = dialQueue({ read: () => state, tune: hz => { state.hz = hz; }, schedule: fn => { run = fn; } });
+    queue.turn(3);
+    state.step = 10;
+    queue.turn(1,16);
+    run();
+    assert.equal(state.hz,5209120);
 });
