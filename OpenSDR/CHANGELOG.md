@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.9.1.3 – Betriebsart in der Senderliste und ITA2 für STANAG 4285 · 30. Dezember 2026
+
+Die Senderliste zeigt in der sortierbaren Spalte **Betriebsart** immer den Empfangsmodus, den ein Klick auf den Sender einschaltet. Die Programmsprache bleibt über die Suche und den Sendeplan im Erklärungsfenster zugänglich.
+
+**STANAG 4285** erkennt Fernschreibtext in ITA2 mit 5N1 und 5E1 sowie ASCII mit 8N1. Senderliste und Radioskala enthalten 83 Frequenzen mit dokumentierten Klartextaussendungen. Die Senderwahl stellt das passende Seitenband ein.
+
 ## 2.9.1.2 – STANAG 4285 · 30. Dezember 2026
 
 Die Betriebsart **STANAG** öffnet ein eigenes Empfangsfenster mit Qualitätsbalken. OpenSDR erkennt die Datenrate und die Länge der Verschachtelung bei zwölf Varianten mit Fehlerkorrektur. Drei Varianten ohne Fehlerkorrektur sind manuell wählbar. Die Ausgabe wechselt automatisch zwischen ASCII und HEX. Das integrierte Testsignal liefert den Text „OPENSDR 4285“.

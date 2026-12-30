@@ -59,7 +59,7 @@ const rows = [
     ["Zeitplan", "Horaires", "Orari"],
     ["USB-Gerät auswählen", "Choisir un appareil USB", "Seleziona dispositivo USB"],
     ["Die Geräteauswahl im Browser benötigt einen Klick oder die Eingabetaste.", "Le navigateur exige un clic ou la touche Entrée pour choisir un appareil.", "Il browser richiede un clic o il tasto Invio per selezionare un dispositivo."],
-    ["Sender, Sprache, Ort, MHz / kHz", "Station, langue, lieu, MHz / kHz", "Emittente, lingua, luogo, MHz / kHz"],
+    ["Sender, Betriebsart, Ort, MHz / kHz", "Station, mode, lieu, MHz / kHz", "Emittente, modo, luogo, MHz / kHz"],
     ["Digital", "Numérique", "Digitale"],
     ["UKW", "FM", "FM"],
     ["CB-Funk", "Radio CB", "Radio CB"],

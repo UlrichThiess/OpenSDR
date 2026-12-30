@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { withLongwave } from '../src/longwave.js';
 import { parseEibi, matchingStations, stationMode } from '../src/stations.js';
-import { stationHelp, stationLanguage } from '../src/station-view.js';
+import { stationHelp, stationModeLabel } from '../src/station-view.js';
 import { dialEntries, dialPlan, stationIndex, modeAtFrequency } from '../src/radio-dial-data.js';
 import { bandForStation } from '../src/bands.js';
 import { worldRows } from '../src/world-stations.js';
@@ -80,11 +80,11 @@ test('Zeitzeichen, Telegrafie, Rundfunk und Funkrundsteuerung verwenden ihre pas
     }
     assert.match(stationHelp(list('SAQ Grimeton')[0]),/Sondersendungen/);
     assert.match(stationHelp(list('DCF49')[0]),/FSK.*200 Bd/);
-    assert.equal(stationLanguage(list('DHO38')[0]),'MSK');
+    assert.equal(stationModeLabel(list('DHO38')[0]),'CW');
     const radio = list('Jedynka')[0];
-    assert.equal(stationLanguage(radio),'Polnisch');
-    assert.equal(stationLanguage(radio,new Date(),true),'AM');
-    assert.equal(stationLanguage(list('DDH47')[0],new Date(),true),'RTTY');
+    assert.equal(radio.language,'Polnisch');
+    assert.equal(stationModeLabel(radio),'AM');
+    assert.equal(stationModeLabel(list('DDH47')[0]),'RTTY');
     assert.match(stationHelp(list('DHO38')[0]),/Hörkontrolle · CW/);
     assert.equal(list('DDH47')[0].rtty.shiftHz,85);
     assert.deepEqual(list('EFR Teleswitch').map(row=>row.khz),[129.1,135.6,139]);

@@ -1,4 +1,4 @@
-import { channelSpan } from './channel-span.js';
+import { hasChannelSpan, channelSpan } from './channel-span.js';
 import { wfaxSpan } from './wfax/channels.js';
 import { t } from './i18n.js';
 import { isOnAir, programKey, stationCovers, stationMode, stationWidth } from './stations.js';
@@ -76,7 +76,7 @@ export function createStationList(scroll, header, list, makeRow) {
                     const hz = Math.round(row.khz*1000);
                     low = Math.min(low,hz);
                     high = Math.max(high,wfaxSpan(hz).high);
-                } else if (row.mode === 'SSTV' || row.mode === 'APRS' || row.mode === 'HFDL') {
+                } else if (hasChannelSpan(row.mode)) {
                     const span = channelSpan(row.mode,Math.round(row.khz*1000),stationWidth(row));
                     low = Math.min(low,span.low);
                     high = Math.max(high,span.high);

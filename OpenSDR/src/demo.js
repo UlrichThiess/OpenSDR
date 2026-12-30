@@ -128,7 +128,7 @@ export class DemoSource {
         }
         this.adsb=null;
         if (mode === 'STANAG') {
-            this.stanag ??= new StanagDemo();
+            this.stanag ??= new StanagDemo(this.frequency);
             this.stanag.read(I,Q,this.rate);
             return { I,Q,frequency:this.frequency };
         }

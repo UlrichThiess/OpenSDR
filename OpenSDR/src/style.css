@@ -203,7 +203,7 @@ main { padding: 12px 0 20px; }
 .station-list { max-height: 330px; overflow: auto; border-top: 1px solid #2d3f51; container-type: inline-size; }
 .station-row, .station-columns {
     display: grid; align-items: center; width: 100%; min-width: 280px; gap: 6px; padding: 0 5px;
-    grid-template-columns: 128px minmax(0, 1.4fr) minmax(0, 1fr) 48px;
+    grid-template-columns: 128px minmax(0, 1fr) 84px 48px;
 }
 #stations { overflow-anchor: none; }
 .station-row { height: var(--station-height); border: 0; border-bottom: 1px solid #28394a; background: transparent; color: #dae8f0; text-align: left; }
@@ -212,7 +212,7 @@ main { padding: 12px 0 20px; }
 .station-row .station-tune > * { min-width: 0; }
 .station-row a.station-country { color: #77dad2; text-underline-offset: 3px; padding-block: 9px; }
 .station-row a.station-country:hover { color: white; }
-.station-row :is(.station-language, .station-name) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 15px; }
+.station-row :is(.station-mode, .station-name) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 15px; }
 .station-columns { position: sticky; z-index: 1; top: 0; padding-block: 0; background: #1b2b3b; border-bottom: 1px solid #3c5264; }
 .station-columns button { width: 100%; padding: 7px 0; font: 600 11px system-ui, sans-serif; background: none; border: 0; text-align: left; color: #b7cbd7; overflow-wrap: anywhere; }
 .station-columns span:last-child button { text-align: right; }
@@ -220,7 +220,7 @@ main { padding: 12px 0 20px; }
 .station-columns [aria-sort=ascending] button::after { content: ' ▲'; font-size: 8px; }
 .station-columns [aria-sort=descending] button::after { content: ' ▼'; font-size: 8px; }
 @container (max-width: 450px) {
-    .station-row, .station-columns { grid-template-columns: 108px minmax(0, 1.3fr) minmax(0, 1fr) 42px; gap: 4px; padding-inline: 3px; }
+    .station-row, .station-columns { grid-template-columns: 96px minmax(0, 1fr) 68px 40px; gap: 4px; padding-inline: 3px; }
     .station-columns button { font-size: 10px; }
     .station-row strong.station-frequency { font-size: 11px; }
 }
@@ -233,7 +233,7 @@ main { padding: 12px 0 20px; }
 .station-row strong { font: 600 13px system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #55dfca; }
 .station-row .station-name { font-size: 12px; }
 .station-row.hfdl-active .station-name::before { content: '●'; color: #87f79c; margin-right: .42em; }
-.station-row .station-language, .station-row .station-country { font-size: 11px; color: #a2b8c9; }
+.station-row .station-mode, .station-row .station-country { font-size: 11px; color: #a2b8c9; }
 .station-row .station-country { text-align: right; }
 .empty-stations { padding: 26px; text-align: center; color: #9eb4c5; font-size: 13px; }
 .message-slot { position: relative; flex: 1 1 180px; min-width: 0; height: var(--header-control-height); }
@@ -375,7 +375,7 @@ main { padding: 6px 0; min-width: 0; }
     #station-area:has(option[value="frequency"]:checked) { font-size: clamp(11px, 5cqi, 14px); padding-inline: 5px 0; }
 }
 @container (max-width: 300px) {
-    #station-scroll[data-catalog="frequency"] :is(.station-columns, .station-row) {
+    #station-scroll :is(.station-columns, .station-row) {
         min-width: 218px;
         grid-template-columns: 69px minmax(0, 1fr) 59px 30px;
         font-size: 11px;

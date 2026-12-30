@@ -1,3 +1,4 @@
+import { stanagRows } from '../src/stanag/stations.js';
 import { MIN_HZ, MAX_HZ, frequencyWarning } from '../src/frequency.js';
 import { sstvScheme } from '../src/sstv/channels.js';
 import { isFtMode } from '../src/ft8/modes.js';
@@ -422,7 +423,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         $, state, t, catalogBands, isCatalog, bandGroups, stationBandName, stationBandHelp, bandForStation, persistPreferences() {}, stationCount, stationWindow, sortStations, matchingStations, digitalSources,
         bandRegion:()=>'1', bandCountry:()=>country, favoriteBandPlan:()=>matchingBands('all','','1',country),
         Option:class {constructor(text,value) {Object.assign(this,{text,value});}},
-        stationDirectory:()=>directory, plotBounds:()=>view, selectedDate:()=>new Date('2026-12-19T13:00:00Z'),
+        stanagRows, stationDirectory:()=>directory, plotBounds:()=>view, selectedDate:()=>new Date('2026-12-19T13:00:00Z'),
         createStationList:()=>({show(rows,settings) {
             assert.equal(mapped,rows,'Weltkarte und Senderliste verwenden dieselben gefilterten Zeilen');
             result=rows;options=settings;
@@ -454,7 +455,6 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.renderStations();
     assert.ok(result.some(row=>row.station==='SAQ Grimeton'));
     assert.ok(result.every(row=>row.khz>=3 && row.khz<=30));
-    assert.equal($('station-language-heading').textContent,'Betriebsart');
     const vlfCount = result.length;
     choose('frequency','lf');
     app.renderStations();
@@ -475,7 +475,6 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.renderStations();
     assert.ok(result.some(row=>row.station.includes('Jedynka')));
     assert.ok(!result.some(row=>row.lfUtility));
-    assert.equal($('station-language-heading').textContent,'Sprache');
     resetArea();
     assert.equal(result.length,total,'Bereich Alle hebt das Langwellenband sofort auf');
     assert.equal(selector.value,'all');
@@ -524,6 +523,10 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     app.renderStations();
     assert.ok(result.length && result.every(r=>r.khz>=2300 && r.khz<=26100));
     assert.ok(!result.some(r=>r.khz===3500));
+    choose('utility','utility-stanag');
+    app.renderStations();
+    assert.equal(result.length,stanagRows.length);
+    assert.ok(result.every(row=>row.mode==='STANAG'));
     choose('marine');
     app.renderStations();
     assert.equal(new Set(result).size,result.length);
@@ -531,7 +534,6 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     choose('air','adsb');
     app.renderStations();
     assert.equal(selector.textContent,'ADS-B');
-    assert.equal($('station-language-heading').textContent,'Betriebsart');
     assert.deepEqual([...result].map(r=>[r.khz,r.emission]),[[978000,'CPFSK'],[1090000,'PPM']]);
     choose('personal','cb');
     app.renderStations();
@@ -566,7 +568,6 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     resetArea();
     assert.equal(result.length,total);
     assert.equal($('station-country-heading').textContent,'Land');
-    assert.equal($('station-scroll').dataset.catalog,'');
     choose('dx');
     app.renderStations();
     assert.equal(result.length,2);
@@ -635,7 +636,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         section('function selectedDigitalService(', '// Skala und Senderliste') +
         '({stationElement, digitalStationElement, tune, tunePreset})', {
         MIN_HZ, activeMaxHz:()=>MAX_HZ, frequencyWarning, isFtMode, $, state, stationMode, stationWidth, stationCovers,
-        defaultFilterWidth, filterWidth, selectBandwidth, applyBandwidth:noop, stationLanguageTime:new Date(), stationFocusHz:null,
+        defaultFilterWidth, filterWidth, selectBandwidth, applyBandwidth:noop, stationTime:new Date(), stationFocusHz:null,
         document:{createElement:()=>({...element(),addEventListener(key,fn){this[key]=fn;}})},
         window:{scrollTo:noop}, stationCells:button=>button, locatorCenter:noop,
         sstvScheme, sstv:{sync:noop}, rtty:{sync:noop}, isKiwi:()=>false, showMessage:noop, t, receiverSource:()=>'demo', changeMode:(mode,width,hz,selection,preferred)=>{state.mode=mode; selectBandwidth($('bandwidth'),mode,hz,width,false,Infinity,preferred);},

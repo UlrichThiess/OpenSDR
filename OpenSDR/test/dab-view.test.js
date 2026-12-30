@@ -1,3 +1,4 @@
+import { channelScheme } from '../src/channel-span.js';
 import { selectBandwidth } from '../src/bandwidth.js';
 import { isFtMode } from '../src/ft8/modes.js';
 import test from 'node:test';
@@ -58,7 +59,7 @@ test('Tatsaechlicher DAB-Moduswechsel erhaelt Frequenzen auch ausserhalb von Ban
         const state = { hz, mode: 'AM', playing: true, rf: { refresh() {}, followRate() {} } };
         const noop = () => {};
         runInNewContext(code + '\nchangeMode("DAB");', {
-            isFtMode, $, state, updateReceptionPanels:noop, updateModeSettings:noop, isKiwi: () => false, kiwi: null, cancelDabSearch: noop, levels: { reset: noop }, lastSpectrumTime: 0,
+            isFtMode, channelScheme, $, state, updateReceptionPanels:noop, updateModeSettings:noop, isKiwi: () => false, kiwi: null, cancelDabSearch: noop, levels: { reset: noop }, lastSpectrumTime: 0,
             modeButtons: [], audioPlayer: { setDigital: noop, reset: noop },
             dab: { setEnabled: noop, reset: frequency => { resetHz = frequency; } }, dabView: { setMode: noop }, renderStations: noop,
             DAB_RATE: 2048000, DirectSampling: { Off: 0 },

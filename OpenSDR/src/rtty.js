@@ -1,3 +1,5 @@
+import { Ita2 } from './ita2.js';
+export { Ita2 };
 import { RttyMeter } from './rtty-meter.js';
 import { RttyScope } from './rtty-scope.js';
 
@@ -27,24 +29,6 @@ export function rttyCenter(hz,profile,previous = hz) {
         if (Math.abs(hz-station.frequencyHz) <= Math.min(margin,rttyMargin(station))) return station.frequencyHz;
     }
     return Math.abs(hz-previous) <= margin ? previous : hz;
-}
-
-// ITA2, erstes Nutzbit ist das niederwertigste Bit. WRU, Klingel und NUL
-// erzeugen keinen Text. Ein Fernschreiber sendet oft CR CR LF.
-const letters = '\0E\nA SIU\rDRJNFCKTZLWHYPQOBG\0MXV\0';
-const figures = [ '', '3', '\n', '-', ' ', "'", '8', '7', '\r', '', '4', '', ',', '!', ':', '(',
-    '5', '+', ')', '2', '£', '6', '0', '1', '9', '?', '&', '', '.', '/', '=', '' ];
-export class Ita2 {
-    constructor() { this.figures = this.cr = false; }
-    read(code) {
-        if (code === 31 || code === 27) { this.figures = code === 27; return ''; }
-        if (code === 8) { this.cr = true; return ''; }
-        const char = (this.figures ? figures : letters)[code];
-        if (!char || char === '\0') return '';
-        const prefix = this.cr && char !== '\n' ? '\n' : '';
-        this.cr = false;
-        return prefix + char;
-    }
 }
 
 // Laufende Korrelation mit beiden Tonfrequenzen ueber knapp ein Bit.

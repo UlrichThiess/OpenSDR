@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { airCarrier, dialEntries, dialPlan, localStationRows, stationIndex } from '../src/radio-dial-data.js';
 import { dialLabels, dialSpan, initRadioDial, needsCountryData, paintDial } from '../src/radio-dial.js';
-import { stationBandName, stationBandHelp, stationHelp, stationLanguage, stationMapUrl } from '../src/station-view.js';
+import { stationBandName, stationBandHelp, stationHelp, stationModeLabel, stationMapUrl } from '../src/station-view.js';
 import { ftCatalogBands } from '../src/amateur.js';
 import { matchingBands, bandSettings, bandForStation } from '../src/bands.js';
 import { countries, europe, browserBandCountry } from '../src/band-plans.js';
@@ -89,8 +89,7 @@ test('ADS-B bietet je Datenkanal einen Treffer auf Skala und Liste mit passendem
     for (const [khz,emission,query] of [[978000,'CPFSK','ADS-B UAT'],[1090000,'PPM','ADS-B 1090ES']]) {
         const row = rows.find(item=>item.khz===khz);
         assert.equal(stationMode(row),'ADS-B');
-        assert.equal(stationLanguage(row),emission);
-        assert.equal(stationLanguage(row,new Date(),true),emission);
+        assert.equal(stationModeLabel(row),'ADS-B');
         assert.equal(stationHelp(row).includes('MHz · '+emission),true);
         assert.doesNotMatch(stationHelp(row),/kein ADS-B-Decoder/);
         assert.equal(row.band,'adsb');
@@ -476,6 +475,7 @@ test('Jedes Band aller Laender und Regionen belegt auf der Skala exakt dieselben
         assert.equal(bands.filter(b => b.id === 'sw-60').length,1);
         assert.deepEqual(limits(profile.bands), limits(bands.flatMap(b => b.id === 'sw-60'
             ? [{ ...b, high:4995000 }, { id:'time-5', low:4995000, high:5005000 }, { ...b, low:5005000 }]
+            : b.id === 'utility-stanag' ? b.ranges.map(r=>({...b,...r}))
             : b.id === 'air-hfdl' ? hfdlFrequencies.map(hz=>({...b,low:hz,high:hz+2999}))
             : b.id === 'marine-navtex' ? [424000,486000,490000,518000,4209500].map(hz=>({...b,low:hz-170,high:hz+170}))
             : b.id === 'adsb' ? [{ ...b, low:977e6, high:979e6 }, { ...b, low:1089e6, high:1091e6 }] : [b])));

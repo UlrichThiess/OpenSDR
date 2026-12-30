@@ -5,7 +5,7 @@ import { faxReception, faxPngName } from '../src/wfax/help.js';
 import { dialLabels } from '../src/radio-dial.js';
 import { worldRows, withWfaxSchedules } from '../src/world-stations.js';
 import { stationIndex, dialPlan, dialEntries } from '../src/radio-dial-data.js';
-import { stationHelp, stationLanguage } from '../src/station-view.js';
+import { stationHelp, stationModeLabel } from '../src/station-view.js';
 import { parseEibi, matchingStations, stationMode, isOnAir } from '../src/stations.js';
 import { regionalStations } from '../src/repeaters.js';
 import { catalogBands } from '../src/amateur.js';
@@ -101,7 +101,7 @@ test('WFAX findet dieselben Wetterfaxsender wie WEFAX in Liste und Skala',()=>{
     const matches=search('WFAX');
     assert.equal(matches.length,fax.length);
     assert.ok(matches.every(row=>row.faxCall));
-    assert.ok(matches.every(row=>stationLanguage(row)==='WFAX' && stationLanguage(row,undefined,true)==='WFAX'));
+    assert.ok(matches.every(row=>stationModeLabel(row)==='WFAX'));
     assert.deepEqual(matches,search('WEFAX'));
     assert.deepEqual(matches,search('Wetterfax'));
     assert.deepEqual(search('wfax Pinneberg').map(r=>r.khz),[3853.1,7878.1,13880.6]);
@@ -139,7 +139,7 @@ test('DDK6 hat nur einen Rahmen, inklusive EiBi-Zeiten, auch am rechten Bildton'
     assert.equal(matchingStations(all,{query:'DDK6',date:new Date('2026-12-28T20:36:00Z')}).length,0);
     assert.equal(matchingStations(all,{query:'DDK6',date:new Date('2026-12-28T21:01:00Z')}).length,1);
     assert.equal(ddk6.language,'USB');
-    assert.equal(stationLanguage(ddk6),'WFAX');
+    assert.equal(stationModeLabel(ddk6),'WFAX');
     assert.match(stationHelp(ddk6),/WFAX · USB/);
     assert.match(stationHelp(ddk6),/13882.5 kHz/);
     assert.doesNotMatch(stationHelp(ddk6),/Kein Decoder/);

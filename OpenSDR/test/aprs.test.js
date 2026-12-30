@@ -8,7 +8,7 @@ import { AprsPositions, aprsInfo, initAprs } from '../src/aprs/view.js';
 import { AnalogCore } from '../src/analog-core.js';
 import { aprsPassband } from '../src/audio-filter-presets.js';
 import { stationMode, stationWidth, stationMatcher, stationCovers } from '../src/stations.js';
-import { stationHelp, stationLanguage } from '../src/station-view.js';
+import { stationHelp, stationModeLabel } from '../src/station-view.js';
 import { dialPlan, dialEntries, localStationRows } from '../src/radio-dial-data.js';
 import { defaultFilterWidth } from '../src/bandwidth.js';
 import { kiwiFm, kiwiProfile } from '../src/kiwi-profiles.js';
@@ -27,7 +27,7 @@ test('APRS im Verzeichnis, in der Radioskala und im KiwiSDR-Filter',()=>{
         const hz=Math.round(channel.khz*1000), scheme=channel.scheme;
         const row=rows.find(r=>r.khz===channel.khz);
         assert.equal(stationMode(row),'APRS');
-        assert.equal(stationLanguage(row),'APRS');
+        assert.equal(stationModeLabel(row),'APRS');
         assert.match(stationHelp(row),/APRS · (?:FM · 1200|[LU]SB · 300) Bd/);
         assert.equal(stationWidth(row),channel.width);
         assert.equal(defaultFilterWidth('APRS',hz),channel.width);

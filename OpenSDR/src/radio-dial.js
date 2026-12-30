@@ -1,4 +1,4 @@
-import { channelSpan, inChannelSpan } from './channel-span.js';
+import { hasChannelSpan, channelSpan, inChannelSpan } from './channel-span.js';
 import { cancelWorkspaceFrame, workspaceFrame } from './workspace.js';
 import { wfaxSpan, inWfaxSpan } from './wfax/channels.js';
 import { isFtMode, ftWindowEnd } from './ft8/modes.js';
@@ -283,7 +283,7 @@ export function dialLabels(entries, bounds, tuned, width, lanes, measure, availa
 
     const order = entries.map(entry => {
         const distance = Math.abs(entry.hz - tuned);
-        const channel = (entry.target?.mode === 'SSTV' || entry.target?.mode === 'APRS' || entry.target?.mode === 'HFDL') &&
+        const channel = hasChannelSpan(entry.target?.mode) &&
             channelSpan(entry.target.mode,entry.target.hz,entry.target.width);
         const fax = entry.target?.mode === 'WFAX' && wfaxSpan(entry.target.hz);
         const span = fax || channel;

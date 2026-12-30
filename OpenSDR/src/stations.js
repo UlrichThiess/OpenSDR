@@ -1,4 +1,4 @@
-import { channelSpan, inChannelSpan } from './channel-span.js';
+import { hasChannelSpan, channelSpan, inChannelSpan } from './channel-span.js';
 import { sstvWidth } from './sstv/channels.js';
 import { aprsWidth } from './aprs/channels.js';
 import { navtexOnAir } from './navtex/stations.js';
@@ -196,7 +196,7 @@ export function stationMatcher(query) {
     return row => {
         if (!searchText.has(row)) {
             const values = [row.station, row.country, row.language, row.target, row.operator, row.aliases,
-                row.channel, row.format, row.alias, row.mode, row.mode === 'DVB' && 'DVB-T2',
+                row.channel, row.format, row.alias, stationMode(row), row.fm || row.mode==='WBFM' ? 'WFM' : row.mode==='NBFM' ? 'NFM' : '', row.mode === 'DVB' && 'DVB-T2',
                 ...(row.sites || []).flatMap(site => [site.name, site.place]),
                 ...(row.sources || []).map(source => source.station)];
             searchText.set(row, ' ' + searchKey(values.filter(Boolean).join(' ')) + ' ');
@@ -296,7 +296,7 @@ export function sectionIndices(rows) {
     let indices = sectionCache.get(rows);
     if (!indices) {
         indices = [];
-        for (let i = 0; i < rows.length; i++) if (rows[i].intervals || rows[i].mode==='SSTV' || rows[i].mode==='APRS' || rows[i].mode==='HFDL' || rows[i].mode==='WFAX') indices.push(i);
+        for (let i = 0; i < rows.length; i++) if (rows[i].intervals || hasChannelSpan(rows[i].mode) || rows[i].mode==='WFAX') indices.push(i);
         sectionCache.set(rows, indices);
     }
     return indices;
@@ -307,7 +307,7 @@ export function inStationRange(row, bounds) {
     if (row.intervals) return row.intervals.some(({ low, high }) => low <= bounds.max && high > bounds.min);
     const hz = Math.round(row.khz * 1000);
     if (row.mode==='WFAX') return inWfaxSpan(hz,bounds.min,bounds.max);
-    if (row.mode==='SSTV' || row.mode==='APRS' || row.mode==='HFDL') return inChannelSpan(channelSpan(row.mode,hz,stationWidth(row)),bounds.min,bounds.max);
+    if (hasChannelSpan(row.mode)) return inChannelSpan(channelSpan(row.mode,hz,stationWidth(row)),bounds.min,bounds.max);
     return hz >= bounds.min && hz <= bounds.max;
 }
 
@@ -377,8 +377,11 @@ export function scheduledDay(days, utcDay) {
 }
 
 export function stationMode(row) {
-    if (row.local || row.world || row.rtty || row.mode === 'DCF77' || row.mode === 'NAVTEX') return row.mode;
+    if (row.dab) return 'DAB';
+    if (row.dvb) return 'DVB';
+    if (row.mode) return row.mode;
     if (row.fm) return 'WBFM';
+    if (row.local || row.world) return row.mode;
     // Empfang der getasteten Zeitzeichen und der Prager Pendelbake.
     if (row.languageCode === '-TS' && (row.station === 'OK0EPB Pendulum' || row.station === 'RWM Taldom')) return 'CW';
     const code = row.languageCode || row.language;
@@ -387,7 +390,7 @@ export function stationMode(row) {
 
 // Bandbreiten der Signalrahmen in Hz. Kanalplaene liefern die Breite
 // direkt. Fuer Sendeplaene und Beobachtungen gelten die Werte der Skala.
-export const channelWidths = Object.freeze({ CW: 50, RTTY: 500, SSTV: 3000, HFDL: 3000, WFAX: faxSignalWidth, NAVTEX: navtexWidth, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
+export const channelWidths = Object.freeze({ CW: 50, RTTY: 500, SSTV: 3000, HFDL: 3000, STANAG: 3300, WFAX: faxSignalWidth, NAVTEX: navtexWidth, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
 export function stationWidth(row) {
     if (row.width > 0) return row.width;
     if (row.mode==='APRS') return aprsWidth(row.hz ?? Math.round(row.khz*1000));
@@ -404,7 +407,7 @@ export function stationWidth(row) {
 export function stationCovers(row, hz) {
     if (row.intervals) return row.intervals.some(({ low, high }) => hz >= low && hz < high);
     if (row.mode === 'WFAX') return inWfaxSpan(Math.round(row.khz*1000),hz);
-    if (row.mode === 'SSTV' || row.mode === 'APRS' || row.mode === 'HFDL') return inChannelSpan(channelSpan(row.mode,Math.round(row.khz*1000),stationWidth(row)),hz);
+    if (hasChannelSpan(row.mode)) return inChannelSpan(channelSpan(row.mode,Math.round(row.khz*1000),stationWidth(row)),hz);
     const delta = hz - Math.round(row.khz * 1000);
     if (delta === 0) return true;
     const half = stationWidth(row) / 2;

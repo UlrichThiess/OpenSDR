@@ -1,6 +1,6 @@
 import StanagWorker from './worker.js?worker&inline';
 import { profiles } from './coding.js';
-import { Output } from './output.js';
+import { Output, formats } from './output.js';
 import { initContextMenu } from '../context-menu.js';
 import { copyText } from '../clipboard.js';
 import { radioFrequency } from '../frequency.js';
@@ -58,9 +58,9 @@ export function initStanag({$,reveal,onCopy}) {
     profile.dataset.help=label('auto');
     profile.add(new Option('Auto','auto'));
     for (const id of profiles) profile.add(new Option(describe(id),id));
-    for (const id of ['auto','hex','ascii']) format.add(new Option(id==='auto' ? 'Auto' : id.toUpperCase(),id));
+    for (const [id,name] of Object.entries(formats)) format.add(new Option(name,id));
     if (profiles.includes(saved?.profile)) profile.value=saved.profile;
-    if (['hex','ascii'].includes(saved?.format)) format.value=saved.format;
+    if (Object.hasOwn(formats,saved?.format)) format.value=saved.format;
     copy.textContent=label('copy');
     clear.textContent=label('clear');
     meter.setAttribute('aria-label',label('help'));
@@ -69,7 +69,10 @@ export function initStanag({$,reveal,onCopy}) {
         const follow=text.scrollTop+text.clientHeight>=text.scrollHeight-12;
         text.textContent=output.text(format.value);
         if (follow) text.scrollTop=text.scrollHeight;
-        copy.disabled=clear.disabled=!output.bytes.length;
+        const auto=output.bytes.length ? 'Auto ('+formats[output.auto]+')' : 'Auto';
+        if (format.options[0].text!==auto) format.options[0].text=auto;
+        copy.disabled=!text.textContent;
+        clear.disabled=!output.bytes.length && copy.disabled;
     }
     function display({locked,quality=0,frames=0,offsetHz,profile:id,bits}={}) {
         if (!locked) output.gap();

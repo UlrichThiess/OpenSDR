@@ -1,4 +1,5 @@
-import { aprsScheme, aprsWidth } from './aprs/channels.js';
+import { channelScheme } from './channel-span.js';
+import { aprsWidth } from './aprs/channels.js';
 import { navtexWidth, navtexTone } from './navtex/decoder.js';
 import { faxSignalWidth } from './wfax/channels.js';
 import { locale } from './i18n.js';
@@ -7,7 +8,7 @@ import { dcfTone, dcfWidth } from './dcf77/decoder.js';
 import { dgnssTone, dgnssWidth } from './dgnss/decoder.js';
 import { isFtMode } from './ft8/modes.js';
 import { rttyCenter, rttyProfile, rttyTone } from './rtty.js';
-import { sstvWidth, sstvScheme } from './sstv/channels.js';
+import { sstvWidth } from './sstv/channels.js';
 
 // Gleiche Breiten teilen sich einen Eintrag in allen Betriebsarten.
 // Die Auswahl aendert nur die Filterbreite, nicht den Demodulator.
@@ -53,7 +54,7 @@ export function kiwiFilterSpan(mode, rate = 12000, cw = 600) {
 export function selectBandwidth(field, mode, hz, requested, kiwi = false, capacity = Infinity, preferred) {
     const widths = receiverBandwidths[mode];
     const menu = field.id === 'bandwidth';
-    const scheme = mode === 'HFDL' || mode === 'STANAG' ? 'USB' : mode === 'APRS' ? aprsScheme(hz) : mode === 'SSTV' ? sstvScheme(hz) : mode;
+    const scheme = channelScheme(mode,hz);
     if (kiwi && !Number.isFinite(capacity)) capacity = kiwiFilterSpan(mode);
     const min = 1;
     const max = filterMaximum(scheme, capacity);

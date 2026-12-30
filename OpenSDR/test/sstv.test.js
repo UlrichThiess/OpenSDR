@@ -363,7 +363,7 @@ test('SSTV-Einstiege in Senderliste, Skala, Satelliten, DX, KiwiSDR und Favorite
     const { sstvChannels, sstvScheme } = await import('../src/sstv/channels.js');
     const { stationMode, stationWidth, stationMatcher } = await import('../src/stations.js');
     const { favoriteStationName } = await import('../src/station-list.js');
-    const { stationLanguage, stationHelp } = await import('../src/station-view.js');
+    const { stationModeLabel, stationHelp } = await import('../src/station-view.js');
     const { kiwiTuning } = await import('../src/kiwi-client.js');
     const { normalizeFavorites } = await import('../src/favorites.js');
     const { normalizePreferences } = await import('../src/preferences.js');
@@ -376,8 +376,7 @@ test('SSTV-Einstiege in Senderliste, Skala, Satelliten, DX, KiwiSDR und Favorite
     assert.equal(new Set(rows.map(r=>r.khz)).size,rows.length);
     for (const row of rows) {
         assert.equal(row.station,'SSTV');
-        assert.equal(stationLanguage(row),'SSTV');
-        assert.equal(stationLanguage(row,undefined,true),'SSTV');
+        assert.equal(stationModeLabel(row),'SSTV');
         const label = row.scheme==='NBFM' ? 'FM' : row.scheme;
         const [title,frequency] = stationHelp(row).split('\n');
         assert.equal(title,row.khz===144887.5 ? 'SSTV · PI1DFT' : 'SSTV');
@@ -404,7 +403,7 @@ test('SSTV-Einstiege in Senderliste, Skala, Satelliten, DX, KiwiSDR und Favorite
         [145800000,0,'ISS',25544,'SSTV','Mode V Imaging',0], [145800000,0,'ISS',25544,'FM','Crew']
     ]});
     assert.equal(sat[0].mode,'SSTV');
-    assert.equal(stationLanguage(sat[0]),'SSTV');
+    assert.equal(stationModeLabel(sat[0]),'SSTV');
     assert.match(stationHelp(sat[0]),/SSTV · FM/);
     assert.equal(sat[1].mode,'NBFM');
     assert.equal(stationMatcher('ISS SSTV')(sat[0]),true);

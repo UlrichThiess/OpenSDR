@@ -16,7 +16,7 @@ import { defaultFilterWidth } from '../src/bandwidth.js';
 import { matchingStations, parseEibi, stationCovers, stationMode } from '../src/stations.js';
 import { matchingBands, bandForStation } from '../src/bands.js';
 import { dialEntries, dialPlan, stationIndex, stationWindow } from '../src/radio-dial-data.js';
-import { markHfdl, stationCount, stationHelp, stationLanguage } from '../src/station-view.js';
+import { markHfdl, stationCount, stationHelp, stationModeLabel } from '../src/station-view.js';
 
 test('HFDL ersetzt EiBi-Kanäle einmalig, behält Gleichwellen und stimmt auf USB ab',()=>{
     assert.equal(Object.keys(groundStations).length,16);
@@ -32,7 +32,7 @@ test('HFDL ersetzt EiBi-Kanäle einmalig, behält Gleichwellen und stimmt auf US
     for (const row of hfdlRows) {
         const hz=row.khz*1000;
         assert.equal(stationMode(row),'HFDL');
-        assert.equal(stationLanguage(row),'HFDL');
+        assert.equal(stationModeLabel(row),'HFDL');
         assert.ok(stationCovers(row,hz+2999) && !stationCovers(row,hz-1) && !stationCovers(row,hz+3000));
         assert.ok(stationWindow(index,{min:hz+1500,max:hz+1550}).some(x=>x.hfdl===row.hfdl));
     }

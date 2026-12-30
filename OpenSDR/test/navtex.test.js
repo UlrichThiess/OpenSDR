@@ -9,7 +9,7 @@ import { kiwiTuning } from '../src/kiwi-client.js';
 import { defaultFilterWidth } from '../src/bandwidth.js';
 import { bandForStation, bandSettings, bands } from '../src/bands.js';
 import { isOnAir, matchingStations, stationMode } from '../src/stations.js';
-import { stationHelp, stationLanguage } from '../src/station-view.js';
+import { stationHelp, stationModeLabel } from '../src/station-view.js';
 import { stationIndex, dialPlan, dialEntries, modeAtFrequency } from '../src/radio-dial-data.js';
 
 function audio(bits,rate,offset=0,sign=1,drift=0) {
@@ -97,7 +97,7 @@ test('NAVTEX · getrennte Frequenzfenster, Sendezeiten und Kennungen',()=>{
         const hz = row.khz*1000;
         assert.equal(bandForStation(bands,hz,row.mode,row.band)?.id,band.id);
         assert.equal(stationMode(row),'NAVTEX');
-        assert.equal(stationLanguage(row),'NAVTEX');
+        assert.equal(stationModeLabel(row),'NAVTEX');
         assert.match(row.navtex.id,/^[A-X]$/);
         assert.match(row.country,/^[A-Z]{2}$/);
         assert.ok(row.navtex.starts.length>0);

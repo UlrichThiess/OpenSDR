@@ -4,6 +4,8 @@ import HfdlWorker from './hfdl/worker.js?worker&inline';
 import { hfdlFrequencies, hfdlRows, withHfdl } from './hfdl/stations.js';
 import { initAprs } from './aprs/view.js';
 import { aprsScheme, aprsChannels } from './aprs/channels.js';
+import { stanagRows, withStanag } from './stanag/stations.js';
+import { channelScheme } from './channel-span.js';
 import { initStanag } from './stanag/view.js';
 import { initNavtex } from './navtex/view.js';
 import { withNavtex } from './navtex/stations.js';
@@ -585,10 +587,11 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
         autoFilterHz = 100000;
     }
     const aprsChange = state.mode === 'APRS' && (!mode || mode === 'APRS') && aprsScheme(hz) !== aprsScheme(state.hz);
+    const stanagChange = state.mode === 'STANAG' && (!mode || mode === 'STANAG') && channelScheme('STANAG',hz)!==channelScheme('STANAG',state.hz);
     const sstvChange = state.mode === 'SSTV' && (!mode || mode === 'SSTV') && sstvScheme(hz) !== sstvScheme(state.hz);
     const filter = $('bandwidth');
     const fixedWidth = rttySettings?.bandwidthHz ?? station?.rtty?.bandwidthHz ?? rxBandwidth;
-    if (aprsChange || sstvChange || (mode && (mode !== state.mode || mode === 'RTTY'))) {
+    if (aprsChange || sstvChange || stanagChange || (mode && (mode !== state.mode || mode === 'RTTY'))) {
         changeMode(mode || state.mode, autoFilterHz ? null : fixedWidth ?? null, hz,
             mode === 'RTTY' ? { select:true, saved:rttySettings } : undefined, autoFilterHz);
         if (mode && state.mode !== mode) return;
@@ -730,7 +733,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     $('direct-sampling').disabled = digital || receiverSource() === 'sdrplay';
     // Schmalbanddecoder verwenden den CW-Demodulator mit festem Hoerton.
     const useCw = mode === 'RTTY' || mode === 'DCF77' || mode === 'DGNSS' || mode === 'NAVTEX';
-    const scheme = mode === 'STANAG' || mode === 'HFDL' ? 'USB' : mode === 'APRS' ? aprsScheme(hz) : mode === 'SSTV' ? sstvScheme(hz) : mode === 'WFAX' || isFtMode(mode) ? 'USB' : mode;
+    const scheme = mode === 'WFAX' || isFtMode(mode) ? 'USB' : channelScheme(mode,hz);
     const params = modeParameters(getMode(digital ? 'WBFM' : useCw ? 'CW' : scheme));
     if (mode === 'WFAX') params.mode.wfax = true;
     if (mode === 'NAVTEX') params.mode.navtex = true;
@@ -1384,17 +1387,17 @@ function digitalStationElement(row) {
     return button;
 }
 
-function stationElement(row, showMode = false) {
+function stationElement(row) {
     const hz = Math.round(row.khz * 1000);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'station-row';
     button.disabled = !canTuneFrequency(hz);
-    const element = stationCells(button, row, document, locatorCenter($('band-locator').value), stationLanguageTime, showMode);
+    const element = stationCells(button, row, document, locatorCenter($('band-locator').value), stationTime);
     if (row.hfdl) markHfdl(element,row,hfdlActivity);
     button.addEventListener('click', async () => {
         if (button.disabled) return;
-        if (receiverSource() === 'usb' && (!row.local || row.hfdl) && row.khz < 29000 && $('direct-sampling').value === 'off') {
+        if (receiverSource() === 'usb' && (!row.local || row.hfdl || row.stanag) && row.khz < 29000 && $('direct-sampling').value === 'off') {
             showMessage(t('Unter 29 MHz kann am HF-Eingang des Sticks Direct Sampling (Q/I) erforderlich sein.'), state.playing);
         }
         await tunePreset({ hz, mode: stationMode(row), service: row.service, station: row, fromList: true });
@@ -1663,7 +1666,7 @@ async function tuneStationSearch(event) {
     if (field.value === query && state.hz === hz && (!mode || state.mode === mode)) selectStationBand(hz, mode);
 }
 
-let stationLanguageTime = new Date(), stationShowMode = false;
+let stationTime = new Date();
 let stationResults = [], lastStationSearch, lastLiveStation, lastStationDirectory, lastStationKey, lastStationHz;
 const stationSort = { key: 'frequency', direction: 1 };
 let stationScrollTop;
@@ -1674,7 +1677,7 @@ function stationSortHeaders() {
     }
 }
 const stationList = createStationList($('station-scroll'), $('station-columns'), $('stations'),
-    row => row.dab || row.dvb ? digitalStationElement(row) : stationElement(row, stationShowMode));
+    row => row.dab || row.dvb ? digitalStationElement(row) : stationElement(row));
 let stationFrame = null;
 function scheduleStations() {
     if (stationFrame !== null || !stationListNeeded()) return;
@@ -1693,29 +1696,32 @@ function stationFilters() {
     const currentOnly = $('station-now').checked;
     const date = currentOnly ? selectedDate() : new Date();
     date.setUTCSeconds(0, 0);
-    const showMode = area === 'frequency' || area === 'air' || /(?:^|\s)(?:v?lf|mf|vhf|uhf)(?:$|\s)/i.test(query);
-    return { query, area, id, band, spectrum, bounds, currentOnly, date, showMode };
+    return { query, area, id, band, spectrum, bounds, currentOnly, date };
 }
 
-function filteredStationRows(directory, services, { query, area, band, bounds, currentOnly, date, showMode }) {
+function filteredStationRows(directory, services, { query, area, band, bounds, currentOnly, date }) {
     // Der Spektrumschalter schneidet die Bandwahl auf den sichtbaren Ausschnitt zu.
     const ranges = band ? (band.ranges || [band]).map(({ low, high }) => ({
         min: bounds ? Math.max(low, bounds.min) : low, max: bounds ? Math.min(high, bounds.max) : high
     })).filter(range => range.min <= range.max) : bounds ? [bounds] : null;
+    if (band?.id === 'utility-stanag') {
+        return sortStations(matchingStations(stanagRows,{query,bounds,date}),stationSort);
+    }
     if (band?.id === 'air-hfdl') {
         // Die HFDL-Kanaele nur einmal pruefen, auch bei ueberlappenden USB-Bereichen.
-        return sortStations(matchingStations(hfdlRows, { query, bounds, date }), stationSort, date, showMode);
+        return sortStations(matchingStations(hfdlRows, { query, bounds, date }), stationSort);
     }
     let visible = ranges ? ranges.flatMap(range => stationWindow(directory, range)) : directory;
     // In der Rundfunkluecke nur die tatsaechlich verzeichneten Zeitzeichensender zeigen.
     if (band?.id === 'marine-navtex') visible = visible.filter(row=>row.navtex);
     if (area === 'air') visible = [...new Set(visible.filter(row => row.nav || row.band === 'air' || row.khz >= 108000))];
+    else if (area === 'utility' && !band?.mode) visible = [...new Set(visible)];
     else if (area === 'broadcast') visible = visible.filter(row => !row.nav && !row.lfUtility);
     else if (band?.id === 'lf') visible = visible.filter(row => row.khz > 30);
     const gap = band?.timeSignals;
     if (gap) visible = visible.filter(row => row.khz * 1000 <= gap.low || row.khz * 1000 >= gap.high || row.band === 'time');
     if (isCatalog(area)) {
-        return sortStations(matchingStations(visible, { band:area, query, currentOnly, date }), stationSort, date);
+        return sortStations(matchingStations(visible, { band:area, query, currentOnly, date }), stationSort);
     }
     const live = area === 'pirate' ? [] : services.filter(row => (!ranges || ranges.some(range => inStationRange(row, range))) && stationMatches(row, query));
     const rows = digitalSources(live, visible);
@@ -1724,7 +1730,7 @@ function filteredStationRows(directory, services, { query, area, band, bounds, c
     for (const row of matchingStations(visible, { band: area === 'pirate' ? 'pirate' : 'all', query, currentOnly, date, services })) {
         if (!linked.has(row)) rows.push(row);
     }
-    return sortStations(rows, stationSort, date, showMode);
+    return sortStations(rows, stationSort);
 }
 
 function stationListNeeded() {
@@ -1744,7 +1750,7 @@ function renderStations({ saved, keepPosition = state.switchingUsb } = {}) {
         service:r.id, station:r.label, locked:r.locked, internet:r.internet, parameters:r, format:dvb.standard(),
         target:r.internet ? t('Internetprogramm über HbbTV') : [r.video, r.audio, r.locked && t('Verschlüsselt')].filter(Boolean).join(' · ')
     })) : digital ? state.dabStations : [];
-    const dx = area === 'dx', catalog = isCatalog(area);
+    const dx = area === 'dx';
     const directory = dx ? state.dxSpots : stationDirectory();
     const search = JSON.stringify([query, area, id, spectrum, currentOnly, state.mode, stationSort]);
     const key = JSON.stringify([search, stationPlan, bounds, date, $('band-locator').value, services, digital && dabScanner.active, $('source').value]);
@@ -1752,14 +1758,11 @@ function renderStations({ saved, keepPosition = state.switchingUsb } = {}) {
     const changed = directory !== lastStationDirectory;
     if (changed || key !== lastStationKey) {
         stationResults = filteredStationRows(directory, services, filters);
-        stationLanguageTime = date;
-        stationShowMode = filters.showMode;
+        stationTime = date;
         lastStationSearch = search;
         lastStationDirectory = directory;
         lastStationKey = key;
-        $('station-language-heading').textContent = t(stationShowMode || (catalog && area !== 'drm') ? 'Betriebsart' : 'Sprache');
         $('station-country-heading').textContent = dx ? 'UTC' : t('Land');
-        $('station-scroll').dataset.catalog = stationShowMode ? 'frequency' : catalog ? area : '';
         $('station-count').textContent = stationCount(stationResults.length, band, bounds);
         bandMuf?.updateStations(stationResults);
     }
@@ -1792,7 +1795,7 @@ async function loadStations() {
         if (data) {
             state.repeaters = data.repeaters;
             state.worldAir = Boolean(data.world?.air?.length);
-            state.stations = withHfdl(withNavtex(withWfaxSchedules([...withLongwave(applyHfcc(parseEibi(data.eibi), data.hfcc)), ...pirateObservations(), ...beaconRows(data.beacons), ...parseFm(data.fm), ...worldRows(data.world)])));
+            state.stations = withStanag(withHfdl(withNavtex(withWfaxSchedules([...withLongwave(applyHfcc(parseEibi(data.eibi), data.hfcc)), ...pirateObservations(), ...beaconRows(data.beacons), ...parseFm(data.fm), ...worldRows(data.world)]))));
             renderStations();
             return;
         }
@@ -1819,7 +1822,7 @@ async function loadStations() {
             state.stations = state.stations.concat(worldRows(world));
             state.worldAir = Boolean(world.air.length);
         } catch (error) { console.warn('[OpenSDR] Weltweite Senderlisten', error); }
-        state.stations = withHfdl(withNavtex(withWfaxSchedules(state.stations)));
+        state.stations = withStanag(withHfdl(withNavtex(withWfaxSchedules(state.stations))));
         try {
             const repeaters = await fetch(base + 'repeaters.json');
             if (repeaters.ok) state.repeaters = await repeaters.json();
@@ -2433,7 +2436,7 @@ function wireControls() {
     });
     bandMuf = initBandMuf({ desktop:layout.desktop, dot:$('station-muf'), locator:$('band-locator'),
         stationButton:$('station-map'), refreshStations:renderStations,
-        stationTime:()=>stationLanguageTime, hfdlActivity,
+        stationTime:()=>stationTime, hfdlActivity,
         aprsButton:$('aprs-map'), aisButton:$('ais-map'), adsbButton:$('adsb-map'), inspectAircraft:adsb.requestDetails,
         ftButton:$('ft8-map'), ftSearch:$('ft8-search'), selectFtCall:ft8.selectCall });
     bandMuf.updateStations(stationResults);
@@ -2973,8 +2976,8 @@ const updateClock = () => {
     }
     if (kiwi) renderKiwiThroughput($('kiwi-throughput'), state.playing && isKiwi() ? kiwi : null);
     if ($('radio-dial-enabled').checked || scheduleChanged) radioDial.refresh();
-    const languageChanged = !$('station-now').checked && Math.floor(now.getTime()/60000) !== Math.floor(stationLanguageTime.getTime()/60000);
-    if (scheduleChanged || (stationListNeeded() && (languageChanged ||
+    const minuteChanged = !$('station-now').checked && Math.floor(now.getTime()/60000) !== Math.floor(stationTime.getTime()/60000);
+    if (scheduleChanged || (stationListNeeded() && (minuteChanged ||
         (state.mode !== 'DAB' && lastLiveStation !== radioData().live?.name)))) renderStations();
     const context = audioPlayer.player.context;
     if (state.playing && !audioPlayer.getMuted() && context?.state === 'suspended') {

@@ -1,10 +1,9 @@
-import { aprsScheme } from './aprs/channels.js';
+import { channelScheme } from './channel-span.js';
 import { navtexWidth, navtexTone } from './navtex/decoder.js';
 import { validFilterWidth } from './receiver-profiles.js';
 import { filterOffsets } from './rf-passband.js';
 import { dgnssTone, dgnssWidth } from './dgnss/decoder.js';
 import { dcfTone, dcfWidth } from './dcf77/decoder.js';
-import { sstvScheme } from './sstv/channels.js';
 import { isFtMode } from './ft8/modes.js';
 import { rttyTone } from './rtty.js';
 import { KIWI_MODES, KIWI_WATERFALL_HZ, kiwiFm, kiwiProfile, kiwiSoundCommands } from './kiwi-profiles.js';
@@ -17,10 +16,8 @@ export { KIWI_MODES };
 
 export function kiwiTuning(hz, mode, bandwidth, cw = 600, rate) {
     if (!Number.isFinite(hz) || hz < 0 || !KIWI_MODES.includes(mode)) throw new Error('mode');
-    if (mode === 'APRS') mode = aprsScheme(hz);
-    if (mode === 'SSTV') mode = sstvScheme(hz);
     if (mode === 'STANAG' && !validFilterWidth(mode,bandwidth)) bandwidth = 3300;
-    if (isFtMode(mode) || mode === 'HFDL' || mode === 'STANAG') mode = 'USB';
+    mode = isFtMode(mode) ? 'USB' : channelScheme(mode,hz);
     if (mode === 'NAVTEX') { mode = 'CW'; cw = navtexTone; if (!validFilterWidth('NAVTEX',bandwidth)) bandwidth = navtexWidth; }
     if (mode === 'DGNSS') { mode = 'CW'; cw = dgnssTone; if (!validFilterWidth('DGNSS',bandwidth)) bandwidth = dgnssWidth; }
     if (mode === 'DCF77') { mode = 'CW'; cw = dcfTone; if (!validFilterWidth('DCF77',bandwidth)) bandwidth = dcfWidth; }

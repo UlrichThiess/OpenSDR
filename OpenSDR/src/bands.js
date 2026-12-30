@@ -1,3 +1,4 @@
+import { stanagChannels, stanagWidth } from './stanag/channels.js';
 import { hfdlFrequencies } from './hfdl/stations.js';
 import { navtexWidth } from './navtex/decoder.js';
 import { MIN_HZ, MAX_HZ, radioFrequency } from './frequency.js';
@@ -106,6 +107,11 @@ const hfdlRanges = hfdlFrequencies.map(tuneHz=>Object.freeze({low:tuneHz,high:tu
 rows.push({ id:'air-hfdl', group:'air', compactRange:true, name:'HFDL', mode:'HFDL', tuneHz:8942000,
     low:hfdlRanges[0].low, high:hfdlRanges.at(-1).high, ranges:Object.freeze(hfdlRanges),
     note:'High Frequency Data Link · USB · 300–1800 bit/s' });
+const stanagRanges = stanagChannels.map(({hz:tuneHz,side})=>Object.freeze(side==='LSB'
+    ? {low:tuneHz-stanagWidth+1,high:tuneHz,tuneHz} : {low:tuneHz,high:tuneHz+stanagWidth-1,tuneHz}));
+rows.push({ id:'utility-stanag', group:'utility', compactRange:true, name:'STANAG 4285', mode:'STANAG', tuneHz:4295000,
+    low:stanagRanges[0].low, high:stanagRanges.at(-1).high, ranges:Object.freeze(stanagRanges),
+    note:'USB / LSB · 2400 Bd · ITA2 / ASCII' });
 const navtexRanges = [424000,486000,490000,518000,4209500].map(tuneHz=>Object.freeze({
     low:tuneHz-navtexWidth/2, high:tuneHz+navtexWidth/2, tuneHz
 }));
@@ -165,7 +171,7 @@ export function bandSettings(band, sampleRate, maxFactor = 32) {
 
 // Bei ueberlappenden Baendern zuerst den Dienst, danach den engeren Bereich verwenden.
 export function bandForStation(bands, hz, mode, kind) {
-    const service = { HFDL: 'air-hfdl', DAB: 'dab', DVB: 'tv', WBFM: 'fm' }[mode];
+    const service = { STANAG: 'utility-stanag', HFDL: 'air-hfdl', DAB: 'dab', DVB: 'tv', WBFM: 'fm' }[mode];
     const priority = b => b.group === 'frequency' ? (kind === b.id || kind === b.group ? 5 : 0) :
         service === b.id ? 4 : kind === b.group || kind === b.id ? 3 :
         b.group === 'pirate' ? 0 : b.mode === mode && mode ? 2 : 1;

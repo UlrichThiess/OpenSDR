@@ -34,7 +34,7 @@ OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR l�
 
 ### STANAG 4285
 
-**[STANAG](OpenSDR/README.md#stanag-4285)** oder **Umschalt+S** öffnet den Kurzwellen-Decoder mit Qualitätsbalken, automatischer Datenratenerkennung und Ausgabe in ASCII oder HEX. Die Signalanalyse erkennt STANAG 4285 und misst bei Zweiton-FSK Baudrate und Frequenzabstand.
+**[STANAG](OpenSDR/README.md#stanag-4285)** oder **Umschalt+S** öffnet den Kurzwellen-Decoder mit Qualitätsbalken, automatischer Datenratenerkennung und Ausgabe in ITA2, ASCII oder HEX. Die Suche nach **STANAG 4285** zeigt 83 Frequenzen mit dokumentierten Klartextaussendungen. Die Signalanalyse erkennt STANAG 4285 und misst bei Zweiton-FSK Baudrate und Frequenzabstand.
 
 Alle sechs Decoder lassen sich unter **Einstellungen → Quelle → Testsignal** ohne Hardware ausprobieren.
 
@@ -100,7 +100,7 @@ Die Bandpunkte vergleichen die Bandgrenzen mit der MUF(3000) am Locator. **Tag/N
 
 ### Bandwahl und Senderliste
 
-In **Bandwahl / Senderliste** ein Band wählen oder nach Sender, Frequenz und Sprache suchen. `BBC English` findet die englischsprachigen Sendungen der BBC in Liste und Radioskala. Ein Klick auf einen Treffer stellt Frequenz, Betriebsart, Bereich und Band ein. Alle Treffer auf derselben Frequenz werden markiert. Eine manuelle Eingabe setzt **Bereich** und **Band** auf **Alle** und bleibt nach dem Klick erhalten. Per Rechtsklick sucht **Alternativen…** nach weiteren Frequenzen des Senders. Die Auswahl einer Alternative leert das Suchfeld und stellt den vorigen Bereich und das Band wieder her, sofern beide passen. **Favorit…** übernimmt den gewählten Eintrag. Die Suche schaltet **Spektrum** und **Umkreis** vorübergehend aus. Nach der Frequenzwahl oder am Ende der Suche gelten wieder die vorherigen Einstellungen. **Zeitplan** zeigt die zur gewählten UTC-Zeit vorgesehenen Sender an.
+In **Bandwahl / Senderliste** ein Band wählen oder nach Sender, Frequenz, Betriebsart und Sprache suchen. Die sortierbare Spalte **Betriebsart** zeigt den beim Anklicken gewählten Empfangsmodus. `BBC English` findet die englischsprachigen Sendungen der BBC in Liste und Radioskala. Ein Klick auf einen Treffer stellt Frequenz, Betriebsart, Bereich und Band ein. Alle Treffer auf derselben Frequenz werden markiert. Eine manuelle Eingabe setzt **Bereich** und **Band** auf **Alle** und bleibt nach dem Klick erhalten. Per Rechtsklick sucht **Alternativen…** nach weiteren Frequenzen des Senders. Die Auswahl einer Alternative leert das Suchfeld und stellt den vorigen Bereich und das Band wieder her, sofern beide passen. **Favorit…** übernimmt den gewählten Eintrag. Die Suche schaltet **Spektrum** und **Umkreis** vorübergehend aus. Nach der Frequenzwahl oder am Ende der Suche gelten wieder die vorherigen Einstellungen. **Zeitplan** zeigt die zur gewählten UTC-Zeit vorgesehenen Sender an.
 
 Beim Verweilen auf einer Zeile zeigt das Erklärungsfenster Name, Frequenz, Modulation, Sendeleistung, Herkunftsland, Zielgebiet, Sendeort und Koordinaten, soweit bekannt. Mit Locator folgen Peilung und Entfernung zum Sender, danach die Ausrichtung der Sendeantenne. Alle Sendezeiten und Sprachen bleiben auch mit Zeitfilter sichtbar.
 

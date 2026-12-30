@@ -5,7 +5,7 @@ import { bandName, bandRange } from './bands.js';
 import { locatorAt } from './locator.js';
 import { hasPosition, siteDetails } from './station-location.js';
 import { t, tr, locale } from './i18n.js';
-import { stationMode, isOnAir } from './stations.js';
+import { stationMode } from './stations.js';
 import { MAX_HZ, radioFrequency } from './frequency.js';
 import { repeaterInputHelp, repeaterStatus } from './repeaters.js';
 import { powerText, scheduleText } from './station-schedule.js';
@@ -20,26 +20,22 @@ export function dialMode(mode) {
     return mode === 'NBFM' ? 'NFM' : mode === 'WBFM' ? 'WFM' : mode || t('Betriebsart unverändert');
 }
 
-export function stationLanguage(row, date = new Date(), showMode = false) {
-    if (row.emission) return row.emission;
-    if (showMode) return dialMode(stationMode(row));
-    if (row.mode === 'SSTV' || row.mode === 'WFAX' || row.mode === 'DCF77' || row.mode === 'NAVTEX' || row.mode === 'APRS' || row.mode === 'HFDL') return row.mode;
-    if (row.band === 'beacons' && row.source === 'EiBi') return stationMode(row);
-    if (!Number.isFinite(row.start) || row.band === 'time') return row.language || '';
-    const live = (row.sources || [row]).filter(source => !source.languageCode?.startsWith('-') && isOnAir(source, date));
-    return [...new Set(live.map(source => source.language).filter(Boolean))].join(', ');
+// Genau die Betriebsart anzeigen, die der Klick dem Empfaenger uebergibt.
+// Sprache und technische Sendeart bleiben in den Programmdetails erhalten.
+export function stationModeLabel(row) {
+    const mode=stationMode(row);
+    return mode ? dialMode(mode) : '—';
 }
 const values = {
     frequency: row => row.khz,
     name: row => row.station,
-    language: stationLanguage,
+    mode: stationModeLabel,
     country: row => row.band === 'dx' ? row.utc : row.band === 'beacons' ?
         row.grid || (row.sites?.[0] && hasPosition(row.sites[0]) ? locatorAt(row.sites[0]) : '') : row.country || ''
 };
 
-export function sortStations(rows, { key, direction }, date = new Date(), showMode = false) {
-    const languages = key === 'language' && new Map(rows.map(row => [row, stationLanguage(row, date, showMode)]));
-    const read = languages ? row => languages.get(row) : values[key];
+export function sortStations(rows, { key, direction }) {
+    const read = values[key];
     return rows.sort((a, b) => {
         if (key === 'country' && a.band === 'dx' && b.band === 'dx') return (a.at - b.at) * direction;
         const order = key === 'frequency' ? a.khz - b.khz : compare(read(a), read(b));
@@ -179,7 +175,7 @@ export function markHfdl(element,row,activity) {
     element.dataset.help=label ? element.dataset.hfdlHelp+'\n'+label : element.dataset.hfdlHelp;
 }
 
-export function stationCells(button, row, document = button.ownerDocument, center = null, date = new Date(), showMode = false) {
+export function stationCells(button, row, document = button.ownerDocument, center = null, date = new Date()) {
     const dx = row.band === 'dx';
     if (row.khz * 1000 > MAX_HZ) button.disabled = true;
     const url = dx ? 'https://www.spottedham.com/?q=' + encodeURIComponent(row.station) :
@@ -196,7 +192,7 @@ export function stationCells(button, row, document = button.ownerDocument, cente
         const map = key === 'country' && url;
         const cell = document.createElement(map ? 'a' : key === 'frequency' ? 'strong' : 'span');
         cell.className = 'station-' + key;
-        cell.textContent = key === 'frequency' ? stationFrequency(row) : read(row, date, showMode) || '—';
+        cell.textContent = key === 'frequency' ? stationFrequency(row) : read(row) || '—';
         if (map) {
             cell.href = url;
             cell.target = '_blank';

@@ -62,7 +62,7 @@ Die Bandgrenzen folgen der [ITU-Nomenklatur](https://www.itu.int/rec/R-REC-V.431
 
 Die gemeinsame Aufbereitung für Liste und Skala in `src/longwave.js` ergänzt den EiBi-Plan und behält die Zeitfenster einzelner Sendungen. EFR wird auf die von der PTB angegebenen Träger 129,1 / 135,6 / 139,0 kHz gesetzt. RBU wird auf ganze Hz gerundet. Die älteren Rufzeichen RJH66 und RJH99 sind als Suchbegriffe für RJH86 und RJH90 erhalten. Für die Standorte ohne verlässliche Koordinaten entfällt die Entfernungsangabe.
 
-Die Spalte für Sprache oder Betriebsart nennt bei Datendiensten die ausgesendete Modulation. Als Empfangsart dient CW mit 250 Hz für schmale Träger, 500 Hz für viele MSK-Signale und 1 kHz für EFR. Die Impulsfolgen auf 100 kHz und der Langwellenrundfunk verwenden AM mit 10 kHz. Diese Filter dienen der Hörkontrolle. DGNSS, DCF77 und DDH47 haben eigene Decoder. Bekannte Sondersendungen und Teststandorte sind nur bei ausgeschaltetem Zeitplan zu sehen. Für Einträge ohne Sendeplan oder mit alternativen Frequenzen gibt es keine Live-Bestätigung.
+Die Spalte **Betriebsart** nennt den beim Anklicken gewählten Empfangsmodus. Die technische Sendeart steht in den Senderdetails. Als Empfangsart dient CW mit 250 Hz für schmale Träger, 500 Hz für viele MSK-Signale und 1 kHz für EFR. Die Impulsfolgen auf 100 kHz und der Langwellenrundfunk verwenden AM mit 10 kHz. Diese Filter dienen der Hörkontrolle. DGNSS, DCF77 und DDH47 haben eigene Decoder. Bekannte Sondersendungen und Teststandorte sind nur bei ausgeschaltetem Zeitplan zu sehen. Für Einträge ohne Sendeplan oder mit alternativen Frequenzen gibt es keine Live-Bestätigung.
 
 Die maritime IALA-Tabelle lässt sich lokal mit `python3 scripts/update-dgnss.py /Pfad/zur/Tabelle.docx` aufbereiten. `src/dgnss-lf.json` enthält Frequenz in Hz, Land, Stationsname, Kennung, Bitrate, Breite, Länge und Teststatus. Der Import beschränkt sich auf LF, lässt abgeschaltete und geplante Stationen aus und kennzeichnet Testbetrieb. Die Quellen und bekannten Abschaltungen stehen in [den Quellenangaben](THIRD_PARTY_NOTICES.md).
 
@@ -179,6 +179,16 @@ Die 17 Einträge sind Aktivitätsfrequenzen. Auf Kurzwelle ist die **Abstimmfreq
 | 70 cm · Deutschland | 432,500 | FM · 1200 Bd |
 
 Satelliteneinträge mit APRS und 1200-Baud-AFSK im [SatNOGS-Verzeichnis](THIRD_PARTY_NOTICES.md) wählen den Decoder ebenfalls. Ein Eintrag beschreibt die vorgesehene Nutzung. Der tatsächliche Empfang hängt von Aktivität, Standort und bei Satelliten auch vom Überflug ab.
+
+## STANAG 4285
+
+Die 83 Einträge in `src/stanag/channels.js` nennen Abstimmfrequenzen in kHz, Rufzeichen oder Netz, Standort, Seitenband und das dokumentierte Datenformat. Der 3,3 kHz breite Kanal liegt bei USB oberhalb und bei LSB unterhalb der Abstimmfrequenz. Der Tonträger liegt jeweils bei 1.800 Hz im Audio. Die Suche nach **STANAG CTA LSB** findet etwa die portugiesischen LSB-Kanäle.
+
+Aufgenommen sind Frequenzen mit veröffentlichten Klartextempfängen, etwa Testschleifen, Verfügbarkeitsmeldungen (CARB) und nautische Warnungen. Einige Beobachtungen liegen Jahre zurück. Belegung, Textformat und Datenrate können wechseln. Ein Eintrag bestätigt weder gegenwärtige Aktivität noch durchgehend unverschlüsselten Betrieb. Für diese Kanäle liegt kein vollständiger weltweiter Sendeplan vor.
+
+- Das französische Netz mit den vier 5E1-Kanälen von FUJ ist bei [Priyom](https://priyom.org/military-stations/france/navy) beschrieben. Zum Zeichenabstand bei FUE siehe [Antonio, I56578](https://i56578-swl.blogspot.com/2018/02/french-navy-fue-stanag-4285.html).
+- Angaben zu ITA2 und CARB stammen aus [Nils Schiffhauers Empfangsnotizen](https://www.udxf.nl/Some-Notes-on-STANAG4285.pdf), [Ary Boenders CARB-Übersicht](https://www.udxf.nl/CARB.pdf) und [Formatbeispielen von I56578](https://i56578-swl.blogspot.com/2018/02/carb-data-formats-in-cta-idr-nss-pbb.html).
+- Weitere Empfangsbelege liefern die [UDXF-Frequenzliste](https://www.pd8rsp.nl/UDXF-FrequencyList.pdf), [Radio Monitoring](https://radiomonitoring.wordpress.com/2026/01/02/2025-logs/), [HF Underground](https://www.hfunderground.com/board/index.php?topic=53286.0), [The Spectrum Monitor, März 2017](https://www.thespectrummonitor.com/March2017Final.pdf) und [April 2017](https://www.thespectrummonitor.com/April2017.pdf) sowie [ein archivierter Empfangsbericht, S. 43](https://manuals.plus/m/713fb19d74fd60c31de3bb4560bc09addce3c3c0982f4a806da94b24c06133f4.pdf).
 
 ## NAVTEX
 
@@ -315,7 +325,7 @@ Der Umkreisfilter bezieht sich bei Schiff und Land auf dieselbe Anlage. „≈�
 - Die Anlagenpositionen und Gewässer basieren auf dem [Schleusenverzeichnis von Nautik-Trainer](https://nautik-trainer.de/schleusen/). Ergänzungen stammen aus [BoatView für Hanekenfähr](https://www.boatview.io/de/poi/19501/sperrschleuse-hanekenfaehr) und dem Eintrag zur [Schleuse Neukölln](https://de.wikipedia.org/wiki/Schleuse_Neukölln). Für Rhinau gilt die Position der EDF-Schleusen bei [NavShip](https://waterways.navship.org/infos/Rhine/), für Minden die [Weserschleuse](https://de.wikipedia.org/wiki/Weserschleuse_Minden).
 - Für die Schleusenzufahrten an beiden Enden des Nord-Ostsee-Kanals gelten die Angaben der [Verkehrszentralen bei ELWIS](https://elwis.de/DE/Seeschifffahrt/Verkehrs-und-Sicherheitsmanagement/Verkehrszentralen/Verkehrszentralen-node). Bezugspunkte sind [Brunsbüttel](https://de.wikivoyage.org/wiki/Brunsbüttel) und [Kiel-Holtenau](https://de.wikivoyage.org/wiki/Nord-Ostsee-Kanal).
 - Das [Hansestadt Bremische Hafenamt](https://www.hbh.bremen.de/sixcms/media.php/13/PORT-INFORMATION-GUIDE-Bremerhaven.pdf) nennt die drei Schleusenfunkstellen in [Bremerhaven](https://de.wikivoyage.org/wiki/Bremerhaven). [Niedersachsen Ports](https://www.nports.de/en/haefen/emden/hafenrundgang/historie/nesserlander-schleuse) nennt die [Nesserlander Schleuse](https://de.wikipedia.org/wiki/Nesserlander_Schleuse) in Emden.
-- Die Betriebsart bezeichnet das Signal. Für AIS gilt GMSK nach [ITU-R M.1371](https://www.itu.int/rec/R-REC-M.1371/en), für UKW-DSC auf Kanal 70 G2B. Für DSC bleibt NFM zur Hörkontrolle. Beide AIS-Einträge wählen die Betriebsart AIS und die gemeinsame Mittenfrequenz 162,000 MHz für 161,975 und 162,025 MHz.
+- Die Senderliste zeigt den Empfangsmodus, die Details nennen die Sendeart. Für AIS gilt GMSK nach [ITU-R M.1371](https://www.itu.int/rec/R-REC-M.1371/en), für UKW-DSC auf Kanal 70 G2B. Für DSC bleibt NFM zur Hörkontrolle. Beide AIS-Einträge wählen die Betriebsart AIS und die gemeinsame Mittenfrequenz 162,000 MHz für 161,975 und 162,025 MHz.
 
 ### Standortkoordinaten
 

@@ -1,10 +1,9 @@
-import { aprsScheme } from './aprs/channels.js';
+import { channelScheme } from './channel-span.js';
 // Copyright (c) 2026 Ulrich Thiess. GPL-3.0-or-later.
 import { hardwareWidths, hardwareWidth, channelSpan, windowSpan, rateForWindow, maxRfZoom, tuningOffset } from './hardware-bandwidth.js';
 import { RSP_RATES, RTL_RATES } from './rsp-usb.js';
 import { locale } from './i18n.js';
 import { bandwidthLabel, filterWidth, kiwiFilterSpan, selectBandwidth } from './bandwidth.js';
-import { sstvScheme } from './sstv/channels.js';
 import { KIWI_WATERFALL_HZ } from './kiwi-profiles.js';
 
 function fill(field, kind, requested, span, inactive, keepOther = false) {
@@ -45,7 +44,7 @@ export function initRfControls({ $, state, radio, bounds, save, error, kiwiRate 
         : automatic() ? Number(rates().at(-1)) : Number(rate.value);
     const maxFactor = () => maxRfZoom(reference());
     const channel = (mode = state.mode, width = filterWidth(software), hz = state.hz) =>
-        channelSpan(mode === 'HFDL' || mode === 'STANAG' ? 'USB' : mode === 'APRS' ? aprsScheme(hz) : mode === 'SSTV' ? sstvScheme(hz) : mode, width || 0);
+        channelSpan(channelScheme(mode,hz), width || 0);
     function capacity(mode = state.mode) {
         if (kiwi()) return kiwiFilterSpan(mode, kiwiRate(), Number($('cw-tone').value));
         const sample = automatic() ? Number(rates().at(-1)) : Number(rate.value);

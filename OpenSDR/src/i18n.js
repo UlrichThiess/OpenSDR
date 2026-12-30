@@ -65,7 +65,7 @@ export const english = {
     "Zeitplan": "Schedule",
     "USB-Gerät auswählen": "Select USB device",
     "Die Geräteauswahl im Browser benötigt einen Klick oder die Eingabetaste.": "The browser requires a click or the Enter key to select a device.",
-    "Sender, Sprache, Ort, MHz / kHz": "Station, language, place, MHz / kHz",
+    "Sender, Betriebsart, Ort, MHz / kHz": "Station, mode, place, MHz / kHz",
     "Digital": "Digital",
     "UKW": "FM",
     "CB-Funk": "CB radio",

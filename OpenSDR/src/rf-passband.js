@@ -1,8 +1,7 @@
-import { aprsScheme } from './aprs/channels.js';
+import { channelScheme } from './channel-span.js';
 import { bandwidthLabel, filterWidth, kiwiFilterSpan, setFilterWidth } from './bandwidth.js';
 import { faxTone, wfaxSpan } from './wfax/channels.js';
 import { isFtMode } from './ft8/modes.js';
-import { sstvScheme } from './sstv/channels.js';
 import { filterMaximum } from './receiver-profiles.js';
 
 // HF-Grenzen relativ zur Abstimmfrequenz. Der Hoerton bei CW und RTTY
@@ -24,7 +23,7 @@ export function filterOffsets(mode, width, kiwi = false, rate, cw) {
 }
 
 export function passbandPosition({ mode, hz, kiwi, bounds, kiwiRate, cw }, width) {
-    const scheme = mode === 'APRS' ? aprsScheme(hz) : mode === 'SSTV' ? sstvScheme(hz) : mode;
+    const scheme = channelScheme(mode,hz);
     const { low, high } = filterOffsets(scheme, width, kiwi, kiwiRate, cw);
     const span = bounds.max - bounds.min;
     const center = hz - bounds.min;

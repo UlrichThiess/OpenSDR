@@ -1,4 +1,4 @@
-import { channelSpan, inChannelSpan } from './channel-span.js';
+import { hasChannelSpan, channelSpan, inChannelSpan } from './channel-span.js';
 import { sstvChannels } from './sstv/channels.js';
 import { aprsChannels } from './aprs/channels.js';
 import { inWfaxSpan } from './wfax/channels.js';
@@ -304,7 +304,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
         // Auch einen schmalen Ausschnitt innerhalb eines breiten TV-Kanals anzeigen.
         if (mode === 'WFAX') {
             if (!inWfaxSpan(tuneHz,min,max)) return;
-        } else if (mode === 'SSTV' || mode === 'APRS' || mode === 'HFDL') {
+        } else if (hasChannelSpan(mode)) {
             const span = channelSpan(mode,tuneHz,width);
             if (!inChannelSpan(span,min,max)) return;
         } else if (mode === null || mode === 'DVB' ? hz + width / 2 <= min || hz - width / 2 >= max : hz < min || hz > max) return;
@@ -372,7 +372,7 @@ export function dialEntries({ min, max, hz: tuned, country, areas = [country], c
     // Auch den Rand eines SSTV-Satellitenkanals (FM bis +/-7,5 kHz) erfassen.
     for (let i = lowerBound(index, min / 1000 - 7.5); i < index.length && index[i].khz <= max / 1000 + 7.5; i++) {
         let row = index[i];
-        if (row.mode!=='SSTV' && row.mode!=='APRS' && row.mode!=='HFDL' && row.mode!=='WFAX' && (row.khz < min/1000 || row.khz > max/1000)) continue;
+        if (!hasChannelSpan(row.mode) && row.mode!=='WFAX' && (row.khz < min/1000 || row.khz > max/1000)) continue;
         if (!matches && row.khz !== index[i-1]?.khz) nearest = crowdedChannel(index,i,center,country);
         if (nearest && limitedLabel(row) && !nearest.has(row)) continue;
         const hz = Math.round(row.khz * 1000);

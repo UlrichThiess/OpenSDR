@@ -7,7 +7,7 @@ import { runInNewContext } from 'node:vm';
 import { parseEibi, parseFm, matchingStations, stationMode, mergeStations, digitalSources, dabStationRows } from '../src/stations.js';
 import { locatorCenter, bearingDegrees } from '../src/locator.js';
 import { matchingBands } from '../src/bands.js';
-import { sortStations, stationFrequency, stationHelp, stationCells, stationBandHelp, stationLanguage, stationBandName, stationCount, stationMapUrl } from '../src/station-view.js';
+import { sortStations, stationFrequency, stationHelp, stationCells, stationBandHelp, stationModeLabel, stationBandName, stationCount, stationMapUrl } from '../src/station-view.js';
 import { localStationRows, stationWindow } from '../src/radio-dial-data.js';
 import { createRfZoom } from '../src/plot-zoom.js';
 
@@ -24,11 +24,11 @@ test('Grenze einschliesslich 1 MHz, Nachkommastellen und numerische Reihenfolge'
     assert.equal(sorted('frequency', -1), 'ABC');
     assert.equal(sorted('name'), 'ABC');
     assert.equal(sorted('name', -1), 'CBA');
-    assert.equal(sorted('language'), 'BCA');
+    assert.equal(sorted('mode'), 'CBA');
     assert.equal(sorted('country'), 'CBA');
     const html = read('index.html');
     assert.doesNotMatch(html, /stations-foot|UKW-Daten sind|EiBi|OnAir-channels/);
-    assert.deepEqual([...html.split('id="station-columns"')[1].split('</div>')[0].matchAll(/data-sort="(\w+)"/g)].map(m => m[1]), ['frequency','name','language','country']);
+    assert.deepEqual([...html.split('id="station-columns"')[1].split('</div>')[0].matchAll(/data-sort="(\w+)"/g)].map(m => m[1]), ['frequency','name','mode','country']);
 });
 
 test('Verschobener Kiwi-Ausschnitt umfasst beide Randfrequenzen, auch bei Suche und UTC-Filter', () => {
@@ -58,12 +58,12 @@ test('KW-Klick meldet Direct Sampling nur bei RTL mit ausgeschalteter Direktabta
     const code = main.slice(main.indexOf('function limitKiwiFrequency('), main.indexOf('async function tune(')) +
         main.slice(main.indexOf('function stationElement('), main.indexOf('// Skala und Senderliste'));
     let receiver = 'kiwi', direct = 'off';
-    const calls = [], errors = [];
+    const calls = [], errors = [], modes = [];
     const document = { createElement: () => ({ ownerDocument: document, dataset:{}, append(){}, addEventListener(name,fn){ this[name]=fn; } }) };
     const station = runInNewContext(code + '\nstationElement', { MIN_HZ, MAX_HZ,
         isKiwi:()=>receiver==='kiwi', selectedKiwi:()=>({bands:[6000000,7000000]}), document, stationMode, stationCells, locatorCenter, state:{custom:[]},
         receiverSource:()=>receiver, $:id=>({ value:id==='direct-sampling'?direct:'' }), t:text=>text,
-        stationLanguageTime:new Date(), tunePreset:preset=>calls.push(preset.hz), showMessage:text=>errors.push(text), window:{scrollTo(){}} });
+        stationTime:new Date(), tunePreset:preset=>{ calls.push(preset.hz); modes.push(preset.mode); }, showMessage:text=>errors.push(text), window:{scrollTo(){}} });
     for (const khz of [5999.999,7000.001]) {
         const unavailable = station({...rows[0],khz});
         assert.equal(unavailable.disabled,true);
@@ -80,6 +80,21 @@ test('KW-Klick meldet Direct Sampling nur bei RTL mit ausgeschalteter Direktabta
     direct = 'off'; await button.click();
     assert.match(errors[0],/Direct Sampling/);
     assert.deepEqual(calls,Array(5).fill(6150000));
+    receiver='demo';
+    for (const [source,label,mode] of [
+        [{mode:'STANAG',world:true},'STANAG','STANAG'],
+        [{languageCode:'-USB'},'USB','USB'],
+        [{fm:true},'WFM','WBFM'],
+        [{mode:'NBFM',language:'D-Star'},'NFM','NBFM'],
+        [{language:'Englisch'},'AM','AM']
+    ]) {
+        const item={khz:4295,station:'Test',...source};
+        const before=modes.length;
+        await station(item).click();
+        assert.equal(modes.length,before+1);
+        assert.equal(modes.at(-1),mode);
+        assert.equal(stationModeLabel(item),label);
+    }
 });
 
 test('Erklaerung enthaelt nur die bekannten Senderdaten und den Sendeplan', () => {
@@ -155,7 +170,7 @@ test('Der Zeitplan verbindet nur identische Sender und behaelt alle Sendezeiten 
     const active = matchingStations(entries, { currentOnly:true, date:new Date('2026-12-19T12:15:00Z') });
     assert.equal(active.length,1);
     assert.equal(stationHelp(active[0]),help);
-    assert.equal(stationLanguage(active[0],new Date('2026-12-19T12:15:00Z')), 'Deutsch');
+    assert.equal(stationModeLabel(active[0]), 'AM');
     assert.equal(matchingStations(entries, { currentOnly:true, date:new Date('2026-12-19T07:30:00Z') }).length,0);
     assert.deepEqual(entries, before);
 });
@@ -214,15 +229,15 @@ test('Jetzt folgt der UTC-Uhr jede Sekunde, wechselt das Datum und laesst manuel
     assert.match(main, /const updateClock = [^]*syncStationClock\(now\)[^]*setInterval\(updateClock, 1000\)/);
 });
 
-test('Die Sprachspalte zeigt nur aktive Sendungen, auch bei mehreren Sprachwechseln auf einer Frequenz', () => {
+test('Die Betriebsart bleibt bei wechselnden Sprachen gleich, der Sendeplan zeigt alle Sprachen', () => {
     const [row] = matchingStations(parseEibi('header\n6100;0100-0400;;G;Radio;E;Eu;;1;;\n'
         + '6100;0400-0500;;G;Radio;D;Eu;;1;;\n6100;0430-0500;;G;Radio;F;Eu;;1;;'), { currentOnly:false });
-    const at = time => stationLanguage(row, new Date('2026-12-19T' + time + ':00Z'));
-    assert.equal(at('03:59'), 'Englisch');
-    assert.equal(at('04:00'), 'Deutsch');
-    assert.equal(at('04:30'), 'Deutsch, Französisch');
-    assert.equal(at('05:00'), '');
-    assert.equal(stationLanguage({ target:'Berlin', channel:'5C', mode:'DAB' }), '');
+    assert.equal(stationModeLabel(row),'AM');
+    assert.equal(stationModeLabel({ dab:true, format:'DAB+' }), 'DAB');
+    assert.equal(stationModeLabel({ dvb:true }), 'DVB');
+    assert.equal(stationModeLabel({ fm:true }), 'WFM');
+    assert.equal(stationModeLabel({ mode:'NBFM', language:'DMR' }), 'NFM');
+    assert.match(read('index.html'), /data-sort="mode" id="station-mode-heading">Betriebsart</);
     assert.match(stationHelp(row), /Englisch[\s\S]*Deutsch[\s\S]*Französisch/);
 });
 

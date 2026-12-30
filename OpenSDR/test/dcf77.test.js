@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { Dcf77Decoder, decodeMinute } from '../src/dcf77/decoder.js';
 import { Dcf77Demo } from '../src/dcf77/demo.js';
 import { parseEibi, stationMode, stationWidth, stationMatcher } from '../src/stations.js';
-import { stationHelp, stationLanguage } from '../src/station-view.js';
+import { stationHelp, stationModeLabel } from '../src/station-view.js';
 import { kiwiTuning } from '../src/kiwi-client.js';
 import { dialEntries, dialPlan, modeAtFrequency } from '../src/radio-dial-data.js';
 import { normalizePreferences } from '../src/preferences.js';
@@ -32,7 +32,7 @@ test('DCF77 Mainflingen startet den Decoder aus der Senderliste und der Radioska
     const [row] = rows;
     assert.equal(row.khz,77.5);
     assert.equal(stationMode(row),'DCF77');
-    assert.equal(stationLanguage(row),'DCF77');
+    assert.equal(stationModeLabel(row),'DCF77');
     assert.equal(stationWidth(row),100);
     assert.match(stationHelp(row),/77,5 kHz · DCF77/);
     const plan = dialPlan('1','DE');

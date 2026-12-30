@@ -39,7 +39,7 @@ export function stationProfile(input = {}, now = new Date()) {
     const followNow = input.followNow !== false;
     const controls = stationControls(input.controls || {}, followNow, now);
     const sort = {
-        key: choice(input.sort?.key,['frequency','name','language','country'],'frequency'),
+        key: input.sort?.key==='language' ? 'mode' : choice(input.sort?.key,['frequency','name','mode','country'],'frequency'),
         direction: input.sort?.direction===-1 ? -1 : 1
     };
     const result = {controls, followNow, sort};

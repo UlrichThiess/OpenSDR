@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {normalizePreferences} from '../src/preferences.js';
-import {stationDefaults, stationReceiverKey, StationProfiles} from '../src/station-profiles.js';
+import {stationProfile, stationDefaults, stationReceiverKey, StationProfiles} from '../src/station-profiles.js';
 import {createBackup, parseBackup} from '../src/settings-backup.js';
 
 const kiwiReceivers = ['north','south','west'].map(name=>({name,url:'https://'+name+'.example/'}));
@@ -13,7 +13,7 @@ const usb = {selected:rtlA,devices:{[rtlA]:{},[rtlB]:{},[rsp]:{}}};
 const view = {
     controls:{'station-area':'ham','station-band':'ham-40','station-radius':false,'station-spectrum':true,
         'station-now':true,'station-date':'2026-12-28','station-time':'14:33:21','band-search':'40m'},
-    sort:{key:'language',direction:-1},followNow:false,scrollTop:386
+    sort:{key:'mode',direction:-1},followNow:false,scrollTop:386
 };
 
 test('USB-Geraete mit verschiedener Seriennummer und Testsignal bleiben unabhaengig',()=>{
@@ -79,7 +79,7 @@ test('Empfaengerwechsel behaelt Suche, Sortierung, Scrollposition und Auswahl fu
     const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
     const section=(start,end)=>main.slice(main.indexOf(start),main.indexOf(end,main.indexOf(start)));
     const fields={}, $=id=>fields[id]??={checked:false,value:''};
-    const headers=['frequency','name','language','country'].map(sort=>({dataset:{sort},parentElement:{
+    const headers=['frequency','name','mode','country'].map(sort=>({dataset:{sort},parentElement:{
         setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];}
     }}));
     $('station-columns').querySelectorAll=()=>headers;
@@ -143,4 +143,8 @@ test('Teilsicherung aktualisiert Listenfilter und nur eine ADS-B-Sortierung',()=
     assert.deepEqual(result.stationProfiles.devices[rtlA].sort,view.sort);
     assert.deepEqual(result.adsbSort.flights,adsbSort.flights);
     assert.deepEqual(result.adsbSort.companies,partial.preferences.adsbSort.companies);
+});
+
+test('Gespeicherte Sprachsortierung wird zur Betriebsartsortierung',()=>{
+    assert.deepEqual(stationProfile({sort:{key:'language',direction:-1}}).sort,{key:'mode',direction:-1});
 });
