@@ -1,6 +1,39 @@
 import { language, locale } from './i18n.js';
 
 const labels = {
+    water:['Gewässer','Waterways','Hydrographie','Acque','Aguas','Wateren','Wody','Águas'],
+    cities:['Metropolen','Cities','Métropoles','Metropoli','Metrópolis','Metropolen','Metropolie','Metrópoles'],
+    regions:['Regionen','Regions','Régions','Regioni','Regiones','Regio’s','Regiony','Regiões'],
+    waterHelp:[
+        'Flüsse, Kanäle und große Seen. Für Schiffsfunk und andere Bereiche wird die Auswahl getrennt gespeichert.',
+        'Rivers, canals and large lakes. Saved separately for marine radio and other services.',
+        'Fleuves, rivières, canaux et grands lacs. Réglage distinct pour la radio maritime et les autres services.',
+        'Fiumi, canali e grandi laghi. Impostazione separata per la radio marittima e gli altri servizi.',
+        'Ríos, canales y grandes lagos. Ajuste independiente para radio marítima y otros servicios.',
+        'Rivieren, kanalen en grote meren. Aparte instelling voor scheepvaart en andere diensten.',
+        'Rzeki, kanały i duże jeziora. Osobne ustawienia dla łączności morskiej i pozostałych usług.',
+        'Rios, canais e grandes lagos. Definição separada para a rádio marítima e os outros serviços.'
+    ],
+    citiesHelp:[
+        'Hauptstädte und Städte mit mehr als einer Million Einwohnern. Beim Vergrößern erscheinen weitere Namen.',
+        'Capitals and cities with over one million inhabitants. More names appear at higher zoom levels.',
+        'Capitales et villes de plus d’un million d’habitants. Le zoom affiche plus de noms.',
+        'Capitali e città con oltre un milione di abitanti. Ingrandendo la mappa compaiono altri nomi.',
+        'Capitales y ciudades de más de un millón de habitantes. Al ampliar aparecen más nombres.',
+        'Hoofdsteden en steden met meer dan een miljoen inwoners. Bij inzoomen verschijnen meer namen.',
+        'Stolice i miasta powyżej miliona mieszkańców. Po powiększeniu widać więcej nazw.',
+        'Capitais e cidades com mais de um milhão de habitantes. A ampliação mostra mais nomes.'
+    ],
+    regionsHelp:[
+        'Grenzen und Namen von Bundesländern, Kantonen, Départements und weiteren Regionen. In Frankreich erscheinen beim Vergrößern auch Arrondissements.',
+        'State, canton, department and other regional boundaries and names. French arrondissements appear at higher zoom levels.',
+        'Limites et noms des régions, cantons et départements. Les arrondissements français apparaissent en zoomant.',
+        'Confini e nomi di regioni, cantoni e dipartimenti. Ingrandendo la mappa appaiono anche gli arrondissement francesi.',
+        'Límites y nombres de estados, cantones y departamentos. Al ampliar aparecen los distritos franceses.',
+        'Grenzen en namen van deelstaten, kantons en departementen. Bij inzoomen verschijnen ook Franse arrondissementen.',
+        'Granice i nazwy krajów związkowych, kantonów i departamentów. Po powiększeniu widać też francuskie okręgi.',
+        'Limites e nomes de estados, cantões e departamentos. Ao ampliar aparecem também os distritos franceses.'
+    ],
     off:['Aus','Off','Désactivé','Disattivato','Desactivado','Uit','Wyłączone','Desativado'],
     title:['Weltkarte','World map','Carte du monde','Mappa mondiale','Mapa mundial','Wereldkaart','Mapa świata','Mapa mundial'],
     maximize:['Maximieren','Maximize','Agrandir','Ingrandisci','Maximizar','Maximaliseren','Maksymalizuj','Maximizar'],

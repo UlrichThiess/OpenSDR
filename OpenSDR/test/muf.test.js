@@ -7,6 +7,7 @@ import { locatorCenter, greatCircleRoute, distanceKm } from '../src/locator.js';
 import { initBandMuf, wheelZoomFactor, drawMufPaths } from '../src/muf-ui.js';
 import { wireBandPicker } from '../src/band-picker.js';
 import { matchingBands } from '../src/bands.js';
+import { aircraftMarkers, aircraftOverview } from '../src/adsb/map.js';
 
 const now = Date.parse('2026-12-20T13:30:00Z');
 const line = (level, coordinates) => ({
@@ -503,9 +504,14 @@ test('Weltkarte ohne Ionosphaere laesst keine MUF-Meldungen stehen und behaelt d
         map.openAircraft();
         checkOff();
         choose('muf');
-        map.openAircraft();
+        map.openAircraft({id:'TST001',lat:48,lon:7});
         assert.equal(layer.value,'muf');
         assert.ok(!$('.muf-model').hidden);
+        map.openShips();
+        checkOff();
+        choose('muf');
+        map.openAircraft();
+        checkOff();
         dialog.close();
         assert.equal(layer.value,'fof2');
         map.openAprs();
@@ -517,51 +523,59 @@ test('Weltkarte ohne Ionosphaere laesst keine MUF-Meldungen stehen und behaelt d
     } finally { dialog.close(); }
 });
 
-test('HFDL-Globus startet bei jedem Klick ohne MUF und stellt die Auswahl erst beim Schliessen wieder her',()=>{
-    const {doc,Element}=mapTestDocument();
-    doc.hidden=true;
-    doc.defaultView=Object.assign(new EventTarget(),{
-        focus(){}, requestAnimationFrame:()=>1,
-        IntersectionObserver:class {observe(){}}, ResizeObserver:class {observe(){}}
+for (const id of ['air-hfdl','adsb','marine-ais']) {
+    test(band(id).mode+'-Globus startet bei jedem Klick ohne MUF und stellt die Auswahl erst beim Schliessen wieder her',()=>{
+        const {doc,Element}=mapTestDocument();
+        doc.hidden=true;
+        doc.defaultView=Object.assign(new EventTarget(),{
+            focus(){}, requestAnimationFrame:()=>1,
+            IntersectionObserver:class {observe(){}}, ResizeObserver:class {observe(){}}
+        });
+        const adsbButton=new Element(), aisButton=new Element();
+        const map=initBandMuf({dot:new Element(),locator:new Element(),adsbButton,aisButton});
+        const dialog=doc.body.children[0], layer=dialog.querySelector('.muf-layer');
+        const choose=value=>{layer.value=value; layer.dispatchEvent(new Event('change'));};
+        const vessel=id==='marine-ais';
+        const show=vessel ? map.openShips : map.openAircraft;
+        const receive=vessel ? map.updateShips : map.updateAircraft;
+        const other=vessel ? map.updateAircraft : map.updateShips;
+        for (const prior of ['muf','fof2','off']) {
+            map.open();
+            choose(prior);
+            dialog.close();
+            map.setBand(band(id));
+            receive([],true);
+            show();
+            assert.equal(layer.value,'off');
+            choose('fof2');
+            const row={id:'TST001',lat:48,lon:7};
+            receive([row],true);
+            show(row);
+            assert.equal(layer.value,'fof2','Zeilenauswahl ist kein erneuter Klick auf den Globus');
+            show();
+            assert.equal(layer.value,'off');
+            choose(prior==='muf' ? 'fof2' : 'muf');
+            dialog.close();
+            assert.equal(doc.activeElement,vessel ? aisButton : adsbButton);
+            assert.equal(layer.value,prior,'Auch bei laufendem Empfang wiederherstellen');
+            map.open();
+            assert.equal(layer.value,prior);
+            dialog.close();
+            show();
+            assert.equal(layer.value,'off');
+            other([],true);
+            receive([],false);
+            other([],false);
+            map.setBand(band('ham-20'));
+            assert.equal(layer.value,'off','Kein vorzeitiges Wiederherstellen bei Band- oder Ebenenwechsel');
+            choose(prior==='fof2' ? 'muf' : 'fof2');
+            dialog.close();
+            assert.equal(layer.value,prior);
+        }
     });
-    const map=initBandMuf({dot:new Element(),locator:new Element(),adsbButton:new Element()});
-    const dialog=doc.body.children[0], layer=dialog.querySelector('.muf-layer');
-    const choose=value=>{layer.value=value; layer.dispatchEvent(new Event('change'));};
-    const globe=()=>map.openAircraft(undefined,'HFDL');
-    for (const prior of ['muf','fof2','off']) {
-        map.open();
-        choose(prior);
-        dialog.close();
-        map.setBand(band('air-hfdl'));
-        map.updateAircraft([],true);
-        globe();
-        assert.equal(layer.value,'off');
-        choose('fof2');
-        map.updateAircraft([],true);
-        map.openAircraft({id:'TST001',lat:48,lon:7},'HFDL');
-        assert.equal(layer.value,'fof2','Flugzeugauswahl ist kein erneuter Klick auf den Globus');
-        globe();
-        assert.equal(layer.value,'off');
-        choose(prior==='muf' ? 'fof2' : 'muf');
-        dialog.close();
-        assert.equal(layer.value,prior,'Auch bei laufendem HFDL-Empfang wiederherstellen');
-        map.open();
-        assert.equal(layer.value,prior);
-        dialog.close();
-        globe();
-        assert.equal(layer.value,'off');
-        map.updateShips([],true);
-        map.updateAircraft([],false);
-        map.updateShips([],false);
-        map.setBand(band('ham-20'));
-        assert.equal(layer.value,'off','Kein vorzeitiges Wiederherstellen bei Band- oder Ebenenwechsel');
-        choose(prior==='fof2' ? 'muf' : 'fof2');
-        dialog.close();
-        assert.equal(layer.value,prior);
-    }
-});
+}
 
-test('Pfad schaltet SP und LP gemeinsam und kehrt nach ADS-B zur vorherigen Wahl zurueck',()=>{
+function mapCanvasFixture() {
     const {doc,Element}=mapTestDocument();
     let frame;
     doc.hidden=true; // Nur die lokale Karte zeichnen, keine MUF-Abfragen.
@@ -578,13 +592,161 @@ test('Pfad schaltet SP und LP gemeinsam und kehrt nach ADS-B zur vorherigen Wahl
     locator.value='JN37SV';
     const map=initBandMuf({dot,locator});
     const dialog=doc.body.children[0], $=key=>dialog.querySelector(key);
-    const canvas=$('canvas'), position=$('.muf-position'), path=$('#muf-path'), air=$('#muf-adsb');
+    const canvas=$('canvas');
+    canvas.clientWidth=960;
+    canvas.clientHeight=480;
+    return {map,dialog,canvas,$,frame:()=>frame()};
+}
+
+test('Fluguebersicht zeigt die kuerzeste Laengenspanne und laesst Platz am Rand',()=>{
+    assert.equal(aircraftOverview([]),null);
+    assert.equal(aircraftOverview([{lat:null,lon:7},{lat:22},{lat:NaN,lon:0},{lat:92,lon:23}]),null);
+    assert.deepEqual(aircraftOverview([{lat:0,lon:0}]),{lat:0,lon:0,zoom:64});
+    for (const coords of [
+        [[47,7],[49,8],[48,7]], [[49,170],[52,-170],[52,178]],
+        [[-70,170],[73,-130],[-40,95],[15,-70],[0,20]], [[82,22],[88,23]]
+    ]) {
+        const rows=coords.map(([lat,lon],id)=>({lat,lon,id}));
+        const center=aircraftOverview([...rows,{lat:12,lon:null}]);
+        const view=mapView(1000,500,center,center.zoom);
+        const points=aircraftMarkers(rows,view);
+        assert.equal(points.length,rows.length);
+        // Die Kartenmitte darf nahe am Pol nicht ueber die Erdgrenze hinaus.
+        assert.ok(points.every(p=>p.x>=99 && p.x<=901 && p.y>=45 && p.y<=455));
+        if (coords[0][1]===170 && coords.length===3) {
+            assert.equal(Math.abs(center.lon),180);
+            assert.equal(center.zoom,14.4);
+        }
+    }
+});
+
+test('Flugfunk passt beim Oeffnen alle Positionen ein, Zeilenklick zentriert einzeln, ohne Position ganze Erde',()=>{
+    const {map,dialog,canvas,$,frame}=mapCanvasFixture();
+    const aircraft=$('.muf-adsb').getContext('2d'), points=[];
+    aircraft.clearRect=()=>{points.length=0;};
+    aircraft.translate=(x,y)=>points.push([Math.round(x),Math.round(y)]);
+    const rows=[{id:'A',lat:50,lon:170},{id:'B',lat:50,lon:-170},{id:'C'}];
+    map.setBand(band('air-hfdl'));
+    map.updateAircraft(rows,true);
+    map.openAircraft();
+    frame();
+    assert.deepEqual(points,[[864,240],[96,240]]);
+    map.openAircraft(rows[0]);
+    frame();
+    assert.deepEqual(points,[[480,240]]);
+    map.updateAircraft(rows,true);
+    assert.deepEqual(points,[[480,240]]);
+    dialog.close();
+    map.open();
+    frame();
+    assert.deepEqual(points,[[864,240],[96,240]]);
+    const widths=[];
+    canvas.getContext('2d').drawImage=(_image,_x,_y,width)=>widths.push(width);
+    map.updateAircraft([{id:'C'}],true);
+    map.openAircraft();
+    frame();
+    assert.ok($('.muf-adsb').hidden);
+    assert.ok(widths.includes(canvas.clientWidth));
+    dialog.close();
+});
+
+test('Gewässer schaltet Flüsse und Seen, getrennt für Schiffsfunk und andere Bereiche',()=>{
+    const {map,dialog,canvas,$,frame}=mapCanvasFixture();
+    const ctx=canvas.getContext('2d'), labels=[];
+    ctx.fillText=name=>labels.push(name);
+    ctx.clearRect=()=>{labels.length=0;};
+    // Testlinie am Kartenzentrum von 0 bis 0,25 Grad Ost.
+    const shape=[0,0,2500,0,'river',1,'Testfluss',['??g{C?']];
+    canvas.ownerDocument.defaultView.OpenSDRWaterways={shapes:[shape],ports:[]};
+    map.openAircraft({id:'TST001',lat:0,lon:0});
+    frame();
+    assert.ok(!labels.includes('Testfluss'));
+    map.setBand(band('marine-vhf'));
+    frame();
+    assert.ok(labels.includes('Testfluss'));
+    map.setBand(band('air-hfdl'));
+    frame();
+    assert.ok(!labels.includes('Testfluss'));
+    map.updateShips([],true);
+    frame();
+    assert.ok(labels.includes('Testfluss'));
+    const ais=$('#muf-ais');
+    ais.checked=false;
+    ais.dispatchEvent(new Event('change'));
+    frame();
+    assert.ok(!labels.includes('Testfluss'));
+    shape[4]='lake';
+    shape[6]='Testsee';
+    const water=$('#muf-water');
+    assert.equal(water.checked,false);
+    water.checked=true;
+    water.dispatchEvent(new Event('change'));
+    frame();
+    assert.ok(labels.includes('Testsee'));
+    map.setBand(band('marine-vhf'));
+    water.checked=false;
+    water.dispatchEvent(new Event('change'));
+    map.updateShips([],true);
+    map.setBand(band('marine-ais'));
+    frame();
+    assert.ok(!labels.includes('Testsee'));
+    map.updateShips([],false);
+    map.setBand(band('ham-20'));
+    frame();
+    assert.ok(labels.includes('Testsee'));
+    map.setBand(band('marine-vhf'));
+    frame();
+    assert.equal(water.checked,false);
+    assert.ok(!labels.includes('Testsee'));
+    dialog.close();
+});
+
+test('Metropolen und Regionen sind unabhaengig schaltbar und laden ihre Daten nur einmal bei Bedarf',()=>{
+    const {map,dialog,canvas,$,frame}=mapCanvasFixture();
+    const doc=canvas.ownerDocument,ctx=canvas.getContext('2d'),scripts=[],texts=[];
+    doc.head={append:script=>scripts.push(script)};
+    ctx.fillText=name=>texts.push(name);
+    ctx.clearRect=()=>{texts.length=0;};
+    function change(key,checked) {
+        const input=$('#muf-'+key);
+        input.checked=checked;
+        input.dispatchEvent(new Event('change'));
+        frame();
+    }
+    map.openAircraft({id:'XX',lat:48,lon:7});
+    frame();
+    assert.equal(scripts.length,0);
+    change('cities',true);
+    change('cities',true);
+    assert.equal(scripts.length,1);
+    assert.match(scripts[0].src,/assets\/metropolises\.js\?v=/);
+    doc.defaultView.OpenSDRMetropolises=[[7,48,'Stadt',1,200000]];
+    scripts[0].remove=()=>{};
+    scripts[0].onload();
+    frame();
+    assert.ok(texts.includes('Stadt'));
+    change('regions',true);
+    assert.equal(scripts.length,2);
+    assert.match(scripts[1].src,/assets\/regions\.js\?v=/);
+    doc.defaultView.OpenSDRRegions={lines:[],districts:[],labels:[[7,47,'Region',0],[8,48,'Bezirk',1]]};
+    scripts[1].remove=()=>{};
+    scripts[1].onload();
+    frame();
+    assert.ok(['Stadt','Region','Bezirk'].every(name=>texts.includes(name)));
+    change('cities',false);
+    assert.ok(texts.includes('Region') && !texts.includes('Stadt'));
+    change('regions',false);
+    assert.ok(!texts.includes('Region') && !texts.includes('Bezirk'));
+    dialog.close();
+});
+
+test('Pfad schaltet SP und LP gemeinsam und kehrt nach ADS-B zur vorherigen Wahl zurueck',()=>{
+    const {map,dialog,canvas,$,frame}=mapCanvasFixture();
+    const position=$('.muf-position'), path=$('#muf-path'), air=$('#muf-adsb');
     const route=$('.muf-route').getContext('2d');
     let strokes=0;
     route.clearRect=()=>{strokes=0;};
     route.stroke=()=>{strokes++;};
-    canvas.clientWidth=960;
-    canvas.clientHeight=480;
     function change(input,enabled) {
         input.checked=enabled;
         input.dispatchEvent(new Event('change'));

@@ -1,5 +1,3 @@
-import { APP_VERSION } from './version.js';
-
 // Delta-Koordinaten in 1/10000 Grad, erst beim ersten sichtbaren
 // Ausschnitt entpacken. Keine Netzabfrage pro Schiffsposition.
 export function unpackLine(encoded) {
@@ -21,27 +19,7 @@ export function unpackLine(encoded) {
     return Float64Array.from(coords);
 }
 
-export function waterways(doc,refresh) {
-    const win=doc.defaultView;
-    let loading=false;
-    const cache=new WeakMap();
-    return (ctx,view,ports)=>{
-        const data=win.OpenSDRWaterways;
-        if (!data) {
-            if (loading || !doc.head) return;
-            loading=true;
-            const script=doc.createElement('script');
-            script.src='assets/waterways.js?v='+APP_VERSION;
-            script.onload=()=>{ script.remove(); refresh(); };
-            script.onerror=()=>{ script.remove(); loading=false; };
-            doc.head.append(script);
-            return;
-        }
-        drawWaterways(ctx,view,data,cache,ports);
-    };
-}
-
-export function drawWaterways(ctx,view,data,cache,ports) {
+export function drawWaterways(ctx,view,data,cache,ports,water=true) {
     const {w,h,width,height,left,top,zoom}=view;
     const sx=w/360, sy=h/180;
     const south=(90-(height-top)/sy)*10000, north=(90+top/sy)*10000;
@@ -53,11 +31,13 @@ export function drawWaterways(ctx,view,data,cache,ports) {
         seen.add(name);
         labels.push({name,x,y,port});
     }
-    for (const origin of [left-w,left,left+w]) {
+    for (const origin of water ? [left-w,left,left+w] : []) {
         if (origin>=width || origin+w<=0) continue;
         const west=(-origin/sx-180)*10000, east=((width-origin)/sx-180)*10000;
         for (const item of data.shapes) {
             const [a,b,c,d,kind,rank,name,lines]=item;
+            // Bei Weltansicht nur die groessten Gewaesser zeichnen.
+            if (zoom<=6 && rank>Math.min(5,Math.floor(zoom)+1)) continue;
             if (c<west || a>east || d<south || b>north || (rank>7 && zoom<18)) continue;
             const lake=kind==='lake', canal=kind==='canal';
             if (canal && zoom<32) continue;

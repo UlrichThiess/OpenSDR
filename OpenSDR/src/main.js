@@ -2701,7 +2701,7 @@ const adsb = initAdsb({ $, onSquitter: (item,hz,now) => {
     }, sort:preferences.adsbSort, persist:persistPreferences, isDemo: () => receiverSource() === 'demo', makeHfdlWorker: () => new HfdlWorker(), makeWorker: () => new AdsbWorker(), reveal: () => layout.showPanel('adsb',true),
     home: () => locatorCenter($('band-locator').value),
     updateMap: (rows,receiving) => bandMuf?.updateAircraft(rows,receiving),
-    openMap: row => bandMuf?.openAircraft(row, state.mode) });
+    openMap: row => bandMuf?.openAircraft(row) });
 const navtex = initNavtex({ $, onCopy:onDecoderCopy, reveal: () => layout.showPanel('navtex',true) });
 const dgnss = initDgnss({ $, reveal: () => layout.showPanel('dgnss',true) });
 const dcf77 = initDcf77({ $, reveal: () => layout.showPanel('dcf77',true) });

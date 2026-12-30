@@ -7,8 +7,8 @@ import { mapView, zoomAt, mufRenderer, drawRoute } from './muf-map.js';
 import { noaaCurrent } from './muf-noaa.js';
 import { mapWspr } from './muf-wspr.js';
 import { shipInfo } from './ais/text.js';
-import { waterways } from './waterways.js';
-import { mapAircraft, mapTraffic } from './adsb/map.js';
+import { mapDetails } from './map-details.js';
+import { aircraftOverview, mapAircraft, mapTraffic } from './adsb/map.js';
 import { mapFt } from './muf-ft.js';
 import { mapSpots } from './muf-dx.js';
 import { locatorLevel } from './muf-locators.js';
@@ -94,6 +94,9 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             <label><span class="muf-path-label"></span><input id="muf-path" class="settings-switch" type="checkbox" role="switch" checked></label>
             <label><span class="muf-daylight-label"></span><input id="muf-daylight" class="settings-switch" type="checkbox" role="switch" checked></label>
             <label><span class="muf-locators-label"></span><input id="muf-locators" class="settings-switch" type="checkbox" role="switch"></label>
+            <label><span class="muf-water-label"></span><input id="muf-water" class="settings-switch" type="checkbox" role="switch"></label>
+            <label><span class="muf-cities-label"></span><input id="muf-cities" class="settings-switch" type="checkbox" role="switch"></label>
+            <label><span class="muf-regions-label"></span><input id="muf-regions" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>DX-Spots</span><input id="muf-dx" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span>WSPR</span><input id="muf-wspr" class="settings-switch" type="checkbox" role="switch"></label>
             <label><span><span class="muf-ft4">FT4</span> / <span class="muf-ft8">FT8</span></span><input id="muf-ft" class="settings-switch" type="checkbox" role="switch"></label>
@@ -121,7 +124,23 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     const sea = mapTraffic($('.muf-ships'),$('.ship-info'),{
         ship:true, info:shipInfo, label:row=>row.name || row.call || row.id, direction:row=>row.heading ?? row.track
     });
-    const water = waterways(doc,draw);
+    const details = mapDetails(doc,draw);
+    const water = $('#muf-water'), cities = $('#muf-cities'), regions = $('#muf-regions');
+    let marine = false;
+    const choices = {...desktop?.mapDetails};
+    water.checked = !!choices.water;
+    cities.checked = !!choices.cities;
+    regions.checked = !!choices.regions;
+    for (const key of ['water','cities','regions']) {
+        $('.muf-'+key+'-label').textContent = mt(key);
+        const input = $('#muf-'+key);
+        input.dataset.help = mt(key+'Help');
+        input.addEventListener('change',()=>{
+            choices[key==='water' && marine ? 'marine' : key] = input.checked;
+            if (desktop) desktop.mapDetails = choices;
+            draw();
+        });
+    }
     const toggleAprs = $('#muf-aprs');
     const radio = mapTraffic($('.muf-aprs'),$('.aprs-info'),{
         aprs:true, info:aprsInfo, label:row=>row.name || row.source
@@ -131,9 +150,9 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     let ships=[],selectedShip,receivingShips=false;
     const toggleAir = $('#muf-adsb'), togglePath = $('#muf-path');
     let planes=[],selectedPlane,receivingAir=false,pathBeforeTraffic;
-    function setTrafficLayer(toggle,enabled) {
+    function setTrafficLayer(toggle,enabled,syncLayer = true) {
         toggle.checked = enabled;
-        if (toggle !== toggleAprs) syncTrafficMode();
+        if (syncLayer && toggle !== toggleAprs) syncTrafficMode();
         if (toggleAprs.checked || toggleShips.checked || toggleAir.checked) {
             // Nur beim Einschalten ausblenden. Die manuelle Wahl bleibt
             // auch beim Wechsel zwischen einzelnen Flugzeugen erhalten.
@@ -178,8 +197,8 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     refresh.dataset.help = mt('refresh');
     canvas.setAttribute('aria-label', mt('title'));
 
-    let visible = false, currentBand, home, reading, trafficBand = false, layerBeforeTraffic;
-    let hfdlMap = false;
+    let visible = false, currentBand, currentArea, home, reading, layerBeforeTraffic;
+    let restoreLayerOnClose = false;
     let render, view, initialView, drag, frame, updateMenu, centered, cursor, daylightTimer;
     layer.value = desktop?.mapLayer ?? 'muf';
     const states = { muf:{}, fof2:{}, off:{} };
@@ -237,7 +256,12 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     function syncTrafficMode() {
         // Nur beim Wechsel umschalten. Eine manuelle Wahl waehrend des
         // Schiffs- oder Flugfunks bleibt auch bei neuen Positionen erhalten.
-        const traffic = hfdlMap || trafficBand || toggleShips.checked || toggleAir.checked;
+        const shipping = currentArea === 'marine' || !!toggleShips.checked;
+        if (marine !== shipping) {
+            marine = shipping;
+            water.checked = marine ? choices.marine !== false : !!choices.water;
+        }
+        const traffic = restoreLayerOnClose || marine || currentArea === 'air' || toggleAir.checked;
         if (traffic && layerBeforeTraffic == null) {
             layerBeforeTraffic = layer.value;
             layer.value = 'off';
@@ -252,6 +276,9 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         sync();
         update();
     });
+    function drawDetails(ctx,view) {
+        details(ctx,view,{water:water.checked,ports:toggleShips.checked,cities:cities.checked,regions:regions.checked});
+    }
     function draw() {
         if (frame || !dialog.open) return;
         frame = schedule(() => {
@@ -270,7 +297,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             const ctx = canvas.getContext('2d');
             ctx.setTransform(ratio,0,0,ratio,0,0);
             render ??= mufRenderer(() => doc.createElement('canvas'));
-            render(ctx, view, states[layer.value].field, home, Number(opacity.value)/100, daylight.checked ? clock() : null, locators.checked, water, toggleShips.checked);
+            render(ctx, view, states[layer.value].field, home, Number(opacity.value)/100, daylight.checked ? clock() : null, locators.checked, drawDetails);
             wspr.draw(view,ratio);
             drawSpots();
             drawFt();
@@ -293,14 +320,22 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         if (!event) return desktop.resume('map',dialog,mt('title'),changed);
         return desktop.open('map',dialog,mt('title'),event,rect,320,changed,grab);
     }
-    function open(trigger = dot, restore = false, target) {
+    function open(trigger = dot, restore = false, target, flight = trigger !== ftButton && (receivingAir || toggleAir.checked || currentArea === 'air')) {
         returnFocus = trigger;
         ftCall = trigger === ftButton ? ftSearch?.value.trim().toUpperCase() : undefined;
-        centered = !target;
         selectedAprs = target?.aprs ? target.id : undefined;
         selectedPlane = target?.vessel || target?.aprs ? undefined : target?.id;
         selectedShip = target?.vessel ? target.id : undefined;
-        initialView = target ? {lat:target.lat,lon:target.lon,zoom:target.aprs ? (selectedAprs ? 256 : 32) : target.vessel ? (selectedShip ? 1024 : 256) : selectedPlane ? 64 : 32} : null;
+        // Nur beim Oeffnen einpassen. Neue Meldungen sollen den vom
+        // Benutzer gewaehlten Ausschnitt nicht wieder veraendern.
+        initialView = flight && !target ? aircraftOverview(planes) : null;
+        // Beim erneuten Oeffnen mit W bleibt die wiederhergestellte MUF-Wahl bestehen.
+        if (initialView && !toggleAir.checked) setTrafficLayer(toggleAir,true,false);
+        if (target) {
+            const zoom = target.aprs ? (selectedAprs ? 256 : 32) : target.vessel ? (selectedShip ? 1024 : 256) : 64;
+            initialView = {lat:target.lat,lon:target.lon,zoom};
+        }
+        centered = !initialView;
         view = drag = cursor = null;
         position.textContent = '';
         if (dialog.open) dialog.ownerDocument.defaultView.focus();
@@ -495,9 +530,9 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         sea.inspect(null);
         setTrafficLayer(toggleShips,false);
         setTrafficLayer(toggleAir,false);
-        if (hfdlMap) {
-            // Auch bei weiterhin ausgewaehltem Flugfunkband zur alten Ebene zurueck.
-            hfdlMap = false;
+        if (restoreLayerOnClose) {
+            // Auch bei weiterlaufendem Empfang zur alten Ebene zurueck.
+            restoreLayerOnClose = false;
             layer.value = layerBeforeTraffic;
             layerBeforeTraffic = undefined;
         }
@@ -524,6 +559,20 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     function restoreWindow() {
         if (desktop?.shouldRestore('map') && !dialog.open) open(dot,true);
     }
+    function openTrafficMap(toggle,row) {
+        // Nur der Globus startet jedes Mal ohne MUF. Bei weiteren Klicks
+        // bleibt die urspruengliche Auswahl bis zum Schliessen erhalten.
+        if (!row) {
+            layerBeforeTraffic ??= layer.value;
+            restoreLayerOnClose = true;
+            layer.value = 'off';
+        }
+        setTrafficLayer(toggle,true);
+        const vessel = toggle === toggleShips;
+        const first = row || (vessel && ships.find(item=>item.lat!=null));
+        const center = first && {lat:first.lat,lon:first.lon,id:row?.id,vessel};
+        open((vessel ? aisButton : adsbButton) || dot,true,center,!vessel);
+    }
     if (desktop) win.addEventListener('pageshow',event=>{ if (event.persisted) restoreWindow(); });
     return {
         open, decorate, restoreWindow,
@@ -531,7 +580,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             setTrafficLayer(toggleAprs,true);
             const first=row || packets[0];
             const center=first && {lat:first.lat,lon:first.lon,id:row?.id,aprs:true};
-            open(aprsButton || dot,true,center);
+            open(aprsButton || dot,true,center,false);
         },
         updateAprs(rows,receiving) {
             packets=rows;
@@ -542,10 +591,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
             } else if (toggleAprs.checked) refreshTraffic();
         },
         openShips(row) {
-            setTrafficLayer(toggleShips,true);
-            const first=row || ships.find(item=>item.lat!=null);
-            const center=first && {lat:first.lat,lon:first.lon,id:row?.id,vessel:true};
-            open(aisButton || dot,true,center);
+            openTrafficMap(toggleShips,row);
         },
         updateShips(rows,receiving) {
             ships=rows;
@@ -555,18 +601,8 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
                 if (dialog.open) update();
             } else if (toggleShips.checked) refreshTraffic();
         },
-        openAircraft(row, mode = currentBand?.mode) {
-            if (!row && mode === 'HFDL') {
-                // Der Globus startet immer ohne MUF. Ein erneuter Klick darf
-                // die urspruengliche Auswahl nicht durch die temporaere ersetzen.
-                layerBeforeTraffic ??= layer.value;
-                hfdlMap = true;
-                layer.value = 'off';
-            }
-            setTrafficLayer(toggleAir,true);
-            const first=planes.find(item=>item.lat!=null);
-            const center=row || (first && {lat:first.lat,lon:first.lon});
-            open(adsbButton || dot,true,center);
+        openAircraft(row) {
+            openTrafficMap(toggleAir,row);
         },
         updateAircraft(rows,receiving) {
             planes=rows;
@@ -597,7 +633,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         },
         setBand(band,area = band?.group) {
             currentBand = band;
-            trafficBand = area === 'marine' || area === 'air';
+            currentArea = area;
             syncTrafficMode();
             update();
         },

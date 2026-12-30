@@ -145,6 +145,9 @@ test('Gewässerkoordinaten, Ausschnitt und Rheinseitenkanal bei Hartheim',()=>{
     const ctx = new Proxy({measureText:()=>({width:90}),fillText:s=>texts.push(s)},{get:(target,key)=>target[key] ?? (()=>{})});
     drawWaterways(ctx,view,data,cache,true);
     assert.ok(texts.includes('Grand Canal d’Alsace'));
+    texts.length=0;
+    drawWaterways(ctx,view,data,cache,true,false);
+    assert.ok(!texts.includes('Grand Canal d’Alsace'));
     for (const [a,b,c,d,kind,,name,lines] of data.shapes) {
         if (kind!=='canal') continue;
         for (const line of lines) {

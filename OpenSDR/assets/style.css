@@ -1385,7 +1385,7 @@ body:has(> .muf-dialog[open][data-maximized=true]) .topbar {
 .muf-view canvas[data-ft-call] { cursor: pointer; }
 .muf-view canvas[data-dragging] { cursor: grabbing; }
 .muf-view:focus-within { outline: 1px solid #91b5d5; }
-.muf-toolbar label { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px solid #34495c; cursor: pointer; }
+.muf-toolbar label { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 3px 0; border-bottom: 1px solid #34495c; cursor: pointer; }
 .muf-toolbar label:first-of-type { flex-direction: column; align-items: stretch; gap: 8px; }
 .muf-toolbar input[type=range] { width: 100%; margin: 0; height: 16px; padding: 0; }
 .muf-toolbar label:has(input[type=range]:disabled) { opacity: .5; cursor: default; }
@@ -1401,7 +1401,7 @@ body:has(> .muf-dialog[open][data-maximized=true]) .topbar {
     .muf-dialog .kiwi-heading h2 { font-size: 16px; }
     .muf-dialog[open] { --map-padding: 10px; --map-tools: 106px; --map-gap: 8px; }
     .muf-toolbar { font-size: 11px; }
-    .muf-toolbar label { flex-wrap: wrap; padding: 5px 0; }
+    .muf-toolbar label { flex-wrap: wrap; padding: 2px 0; }
     .muf-layer { font-size: 12px; }
     .muf-position { font-size: 10px; }
 }

@@ -273,7 +273,7 @@ function drawLabels(ctx, view, lines, pins, reserveLabels) {
 export function mufRenderer(createCanvas) {
     const base = geography(createCanvas);
     let last, overlay;
-    return function draw(ctx, view, field, home, opacity, daylightTime = Date.now(), showLocators = false, drawWater, ports = false) {
+    return function draw(ctx, view, field, home, opacity, daylightTime = Date.now(), showLocators = false, drawDetails) {
         if (last !== field) {
             last = field;
             overlay = field ? propagation(createCanvas, field) : null;
@@ -297,7 +297,7 @@ export function mufRenderer(createCanvas) {
                 ctx.drawImage(overlay.contours,x,top,w,h);
             }
         }
-        if (view.zoom > 6) drawWater?.(ctx,view,ports);
+        drawDetails?.(ctx,view);
         if (daylightTime != null) drawDayNight(ctx, view, solarPosition(daylightTime));
         const grid = showLocators && drawLocatorGrid(ctx,view);
         const pins = [];

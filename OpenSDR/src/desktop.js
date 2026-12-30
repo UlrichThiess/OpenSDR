@@ -339,6 +339,14 @@ export function createDesktop({ report, canSave }) {
     }
     if (stored?.mapDetached === true) sizes.mapDetached = true;
     if (stored?.mapMaximized === true) sizes.mapMaximized = true;
+    function mapChoices(values) {
+        const result = {};
+        for (const key of ['water','marine','cities','regions']) {
+            if (typeof values?.[key] === 'boolean') result[key] = values[key];
+        }
+        return result;
+    }
+    if (stored?.mapDetails) sizes.mapDetails = mapChoices(stored.mapDetails);
     if (['fof2','off'].includes(stored?.mapLayer)) sizes.mapLayer = stored.mapLayer;
     let pointer;
     workspaceOn(window,'pointermove',event=>{
@@ -637,6 +645,11 @@ export function createDesktop({ report, canSave }) {
     return {
         open, dock, suspend, resume, closeAll, shouldRestore, has:id=>windows.has(id),
         get mapLayer() { return sizes.mapLayer ?? 'muf'; },
+        get mapDetails() { return {...sizes.mapDetails}; },
+        set mapDetails(value) {
+            sizes.mapDetails = mapChoices(value);
+            save();
+        },
         set mapLayer(value) {
             if (value === this.mapLayer || !['muf','fof2','off'].includes(value)) return;
             sizes.mapLayer = value;

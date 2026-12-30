@@ -90,6 +90,10 @@ const dialEU = Object.fromEntries(Object.entries(europe).map(([code, rows]) => [
 await writeFile(at('dist/assets/radio-dial-eu.js'), '// UKW: Wikipedia contributors, CC BY-SA 4.0. Quellen: THIRD_PARTY_NOTICES.md und BANDPLAN.md\nwindow.OpenSDRDialEU = ' + JSON.stringify(dialEU).replaceAll('<', '\\u003c') + ';\n');
 const dialDE = JSON.parse(await read('public/radio-dial-de.json'));
 await writeFile(at('dist/assets/radio-dial-de.js'), `// UKW: Wikipedia contributors, CC BY-SA 4.0. Quellen: THIRD_PARTY_NOTICES.md und BANDPLAN.md\nwindow.OpenSDRDialDE = ${JSON.stringify(dialDE).replaceAll('<', '\\u003c')};\n`);
+const cities = await read('public/metropolises.json');
+await writeFile(at('dist/assets/metropolises.js'), '// GeoNames (CC BY 4.0), Natural Earth (public domain). See THIRD_PARTY_NOTICES.md.\nwindow.OpenSDRMetropolises = '+cities.trim()+';\n');
+const regions = await read('public/regions.json');
+await writeFile(at('dist/assets/regions.js'), '// Natural Earth (public domain), IGN ADMIN EXPRESS COG CARTO PE 2026 (Licence Ouverte 2.0). See THIRD_PARTY_NOTICES.md.\nwindow.OpenSDRRegions = '+regions.trim()+';\n');
 const waters = await read('public/waterways.json');
 await writeFile(at('dist/assets/waterways.js'), '// Natural Earth, public domain. IGN BD CARTHAGE / AERM, Licence Ouverte 2.0. See THIRD_PARTY_NOTICES.md.\nwindow.OpenSDRWaterways = '+waters.trim()+';\n');
 await cp(at('src/logo.png'), at('dist/assets/logo.png'));
