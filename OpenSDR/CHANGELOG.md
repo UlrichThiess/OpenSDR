@@ -1,5 +1,21 @@
 # Änderungen
 
+## 2.9.0 – NAVTEX, APRS und HFDL · 30. Dezember 2026
+
+### Drei neue Decoder
+
+- **NAVTEX** empfängt Seewetter und nautische Warnungen über SITOR-B. Senderliste und Radioskala enthalten 269 Einträge aus 62 Ländern und Gebieten mit Sendezeiten in UTC.
+- **APRS** zeigt Amateurfunknachrichten, Status und Positionen. Die 17 Frequenzeinträge wählen je nach Kanal FM mit 1200 Baud oder SSB mit 300 Baud. Stationen und Objekte mit bekannten Koordinaten erscheinen auf der Weltkarte.
+- **HFDL** empfängt Flugzeugmeldungen auf Kurzwelle. Für 16 Bodenstationen sind 105 Frequenzen hinterlegt. SPDU-Meldungen markieren aktive Kanäle in Senderliste und Radioskala. **ADS-B / HFDL** zeigt Flugwege, Flugdaten und die sortierbare Meldungszahl. Der Verlauf je Flugzeug enthält Senderichtung, UTC-Zeit und verfügbare ACARS- und ADS-C-Inhalte.
+
+Alle drei Decoder haben eine Qualitätsanzeige und ein Testsignal für den Betrieb ohne Antenne.
+
+### Weltkarte und Senderliste
+
+Die Weltkarte passt ihren Ausschnitt beim Öffnen an die Positionen von Flugzeugen, Schiffen oder APRS-Stationen an. **Gewässer**, **Städte** und **Regionen** sind einzeln schaltbar. Beim Hineinzoomen erscheinen weitere Städte und feinere Verwaltungsgrenzen. **MUF** lässt sich abschalten. Beim Aufruf über das Globussymbol von ADS-B, HFDL oder AIS gilt die Änderung nur bis zum Schließen der Karte.
+
+Die Senderliste behält beim Empfängerwechsel Bandwahl, Suchbegriffe, Filter, Sortierung und Listenposition.
+
 ## 2.8.0.6 – HFDL-Flugdaten · 29. Dezember 2026
 
 - Flugzeugliste, Weltkarte und Meldungsprotokoll zeigen die übermittelten Flugdaten. Auch die Höhe aus ACARS-Reiseflugberichten wird ausgewertet.

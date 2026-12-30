@@ -602,3 +602,38 @@ test('AIS und WFAX zeigen drei vergroesserbare Aufnahmen mit Bildquellen in acht
         assert.match(text.wfaxFile, /PNG/, lang);
     }
 });
+
+test('NAVTEX, APRS und HFDL haben umschaltbare Testsignale in allen acht Sprachen', () => {
+    const section = website.split('id="neu">')[1].split('</section>')[0];
+    const context = vm.createContext({window:{}});
+    vm.runInContext(scripts.find(script=>script.includes('window.OpenSDRCopy =')),context);
+    const panels = new Map([...section.matchAll(/<article id="(sample-\w+)" class="rx-example"( hidden)?>/g)]
+        .map(([,id,hidden])=>[id,{hidden:Boolean(hidden)}]));
+    const buttons = [...section.matchAll(/aria-controls="(sample-\w+)" aria-pressed="(true|false)"/g)]
+        .map(([,id,pressed])=>({
+            'aria-controls':id, 'aria-pressed':pressed,
+            getAttribute(key) {return this[key];},
+            setAttribute(key,value) {this[key]=value;},
+            addEventListener(name,fn) {this[name]=fn;}
+        }));
+    const source=scripts.find(script=>script.includes('const stationButtons ='));
+    vm.runInNewContext(source.slice(source.indexOf('const stationButtons ='), source.indexOf('const dialButtons =')), {
+        document: {querySelectorAll: selector=>selector==='#neu .station-choices button' ? buttons : [], getElementById:id=>panels.get(id)}
+    });
+    assert.deepEqual([...panels.keys()],['sample-navtex','sample-aprs','sample-hfdl']);
+    assert.equal(buttons.length,3);
+    for (const active of [1,2,0]) {
+        buttons[active].click();
+        buttons.forEach((button,i)=>{
+            assert.equal(button['aria-pressed'],String(i===active));
+            assert.equal(panels.get(button['aria-controls']).hidden,i!==active);
+        });
+    }
+    for (const [lang,copy] of Object.entries(context.window.OpenSDRCopy)) {
+        assert.match(copy.navtexText,/490 kHz.*518 kHz/,lang);
+        assert.match(copy.aprsText,/144[.,]800 MHz.*10[.,]1476 MHz/,lang);
+        assert.match(copy.hfdlText,/SPDU.*ACARS/,lang);
+        assert.match(copy.mapDetails,/500[., ]000.*250[., ]000/,lang);
+        assert.doesNotMatch(copy.decoderText,/NAVTEX|WFAX|APRS|HFDL/,lang);
+    }
+});

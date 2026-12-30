@@ -53,7 +53,7 @@ Nach Änderungen an der Erweiterung unter `chrome://extensions` bei **OpenSDR Fe
 
 ## KiwiSDR ohne eigene Hardware
 
-OpenSDR 2.8.0 benötigt für KiwiSDR nur einen Browser und eine Internetverbindung. Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Für die Webseite genügt statisches Hosting. Ein Vermittlungsdienst entfällt.
+OpenSDR 2.9.0 benötigt für KiwiSDR nur einen Browser und eine Internetverbindung. Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Für die Webseite genügt statisches Hosting. Ein Vermittlungsdienst entfällt.
 
 1. **Einstellungen → Quelle → KiwiSDR…** öffnen und das Land wählen.
 2. Bei einem verfügbaren Empfänger auf **+** klicken, den Namen prüfen und speichern. Der Empfang startet sofort.
@@ -82,6 +82,16 @@ Beide Befehle aktualisieren Webseite und Programm gemeinsam. Bei manuell verscho
 ## Statisches Hosting
 
 Für die Bereitstellung das Release-Archiv einschließlich Quellen und Lizenztexten entpacken und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Statisches Hosting genügt für USB, Testsignal und KiwiSDR. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
+
+## NAVTEX, APRS und HFDL
+
+Alle drei Decoder laufen direkt im Browser. Unter **Einstellungen → Quelle** stehen lokale USB-Empfänger, KiwiSDR für den Fernempfang und das Testsignal zur Verfügung.
+
+- **NAVTEX** · In **See- und Binnenfunk → NAVTEX** einen Eintrag wählen. DDH49 Pinneberg sendet auf 490 kHz auf Deutsch, DDH51 auf 518 kHz auf Englisch. Der Zeitplan verwendet UTC. **Umschalt+N** aktiviert den Decoder auf der eingestellten Frequenz. Die Anzeige dient nur der Beobachtung.
+- **APRS** · **P** wählt in Europa für den lokalen Empfang 144,800 MHz FM, bei KiwiSDR 10,1476 MHz USB, sofern kein APRS-Kanal eingestellt ist. Der Decoder erkennt AX.25 mit 1200 Baud auf FM oder 300 Baud auf SSB. LoRa-APRS und 9600 Baud werden nicht unterstützt.
+- **HFDL** · In **Flugfunk → HFDL** eine Frequenz einer Bodenstation wählen. **H** stellt außerhalb eines bekannten Kanals 8,942 MHz USB ein. Der Decoder verarbeitet jeweils einen Kanal. Grün markiert die zuletzt von Bodenstationen als aktiv gemeldeten Frequenzen. Diese Markierung ist keine Empfangsgarantie.
+
+Beim Wechsel des Empfängers bleiben Bereich, Band, Suche, Filter, Sortierung und Listenposition erhalten. Eine Meldung ohne Koordinaten kann in der Empfangsliste erscheinen, ohne einen Punkt auf der Karte zu erzeugen.
 
 ## AIS auf beiden Schifffahrtskanälen
 
@@ -112,6 +122,9 @@ Unter **Einstellungen → Quelle → Testsignal** eine der folgenden Frequenzen 
 | SSTV | 14,230 MHz | Robot-36-Farbbild nach etwa 37 Sekunden. **PNG ↓** speichert das Bild. |
 | DCF77 | 77,5 kHz | Nach etwa 63 Sekunden erscheinen Datum, MEZ und UTC des Testsignals. |
 | DGNSS | 293,5 oder 284 kHz | Teststation 1001 mit 100 oder 200 bit/s und RTCM-2-Nachrichten der Typen 9 und 16. |
+| NAVTEX | 518 kHz | Die Testmeldung ZE01 erscheint mit dem Text OPENSDR NAVTEX TEST 12345. |
+| APRS | 144,800 MHz | TEST1-9 und TEST2 senden Positionen für die Weltkarte. |
+| HFDL | 8,942 MHz | Der Testflug TST001 meldet über ADS-C 35.000 ft, 480 kn und 90°. |
 | AIS | 162 MHz | Die Testschiffe DEMO BASEL und DEMO RHEIN erscheinen in der Liste und auf dem Rheinseitenkanal. |
 | WFAX | 7.878,1 kHz | Graustufenbild mit Start- und Stoppsignal. |
 | ADS-B | 1090 oder 978 MHz | TEST1234 (ABCDEF) mit 10 000 ft, 156 kt und 50° Kurs. Ein Klick auf den Eintrag zeigt das Flugzeug bei 47,94° N und 7,68° E auf der Weltkarte. |
@@ -137,6 +150,10 @@ Unter **Einstellungen → Quelle** das **Testsignal** wählen. Auf **147,3 kHz**
 
 ## Weltkarte
 
+**W** öffnet die Weltkarte. Bei ADS-B, HFDL, AIS und APRS zeigt die Übersicht alle empfangenen Positionen der gewählten Betriebsart. Ohne Positionsdaten bleibt die ganze Erde sichtbar. Das Globussymbol im Flugfunk- oder AIS-Fenster schaltet die MUF für diese Ansicht aus. Beim Schließen gilt wieder die bisherige Auswahl.
+
+**Gewässer**, **Städte** und **Regionen** sind einzeln schaltbar. Je nach Zoom kommen zu den Hauptstädten weitere Städte und zu den Bundesländern feinere Verwaltungsgrenzen hinzu.
+
 Die Karte öffnet sich unter **Einstellungen → Weltkarte…** direkt unter **Umkreis (km)** oder über den Punkt in der Bandwahl. Für aktuelle MUF(3000)- und foF2-Daten benötigt der Browser eine HTTPS-Verbindung zu [prop.kc2g.com](https://prop.kc2g.com/about/). Die Karte ist ohne Locator nutzbar. Mit Locator kommen die farbige Bandbewertung, Peilung und Entfernung hinzu. Der Locator bleibt lokal. Die mitgelieferten Senderlisten funktionieren auch ohne Kartendaten.
 
 Bei fehlenden aktuellen MUF-Messdaten nutzt OpenSDR das aktuelle Modell von NOAA WAM-IPE. Der Browser benötigt dafür Zugriff auf `services.swpc.noaa.gov`. Der lokale Python-Server kann die Rohdaten von `nomads.ncep.noaa.gov` abrufen. Bei statischem Hosting schätzt der Browser die Werte aus der NOAA-Karte. Gespeicherte Daten bleiben bei einem Ausfall sichtbar. Eine rote UTC-Uhrzeit kennzeichnet einen Stand älter als eine Stunde.
@@ -149,9 +166,9 @@ Für die optionale Anzeige **WSPR** benötigt der Browser Zugriff auf `db1.wspr.
 
 Für aktuelle DX-Spots ist Internetzugang erforderlich. Senderliste, Radioskala und Weltkarte teilen sich eine Abfrage, die bei Bedarf alle 30 Sekunden erfolgt. Der Anbieter erhält die IP-Adresse der Verbindung. Suchtext, Locator und eingestellte Frequenz werden dabei nicht übertragen. Bei Netzfehlern verlängert sich der Abstand zwischen den Abrufen. Das Bakenverzeichnis ist im Paket enthalten. Für die Anzeige des laufenden IBP-Sendeplatzes sollte die Rechneruhr sekundengenau gehen. [Quellen und Lizenzen](THIRD_PARTY_NOTICES.md)
 
-## Feste Version 2.8.0 installieren
+## Feste Version 2.9.0 installieren
 
-Das [Release 2.8.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.8.0) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
+Das [Release 2.9.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.0) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
 
 1. Unter **Assets → Source code (zip)** herunterladen und vollständig entpacken.
 2. Im entpackten Hauptverzeichnis `index.html` in Chrome/Edge öffnen und den Startbutton verwenden oder lokal mit `zsh Start.command` starten. Unter Windows: `py -3 OpenSDR/scripts/serve.py --root .`, danach `http://127.0.0.1:4173/` öffnen. Die Anwendung lässt sich auch direkt über `OpenSDR/index.html` öffnen.
@@ -161,7 +178,7 @@ Beim Aktualisieren auf dem Webserver die Projektwebseite, den Ordner `screenshot
 Alternativ einen getrennten Checkout der festen Version anlegen:
 
 ```sh
-git clone --branch v2.8.0 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.8.0
+git clone --branch v2.9.0 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.9.0
 ```
 
 Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfung. Bei einer Git-Installation bleibt `main` auf dem aktuellen Release. Für vierstellige Zwischenstände kann mit `git clone --branch develop https://github.com/UlrichThiess/OpenSDR.git OpenSDR-Entwicklung` eine separate Kopie angelegt werden. `Update.command` unter macOS und `git pull --ff-only` aktualisieren jeweils den gewählten Branch. Vor einer Umstellung unter **Einstellungen → Sichern…** sichern. Bei einem Wechsel der Browseradresse die Sicherung unter **Laden…** importieren.
@@ -177,7 +194,7 @@ Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfu
 - **RDS- und TMC-Zähler:** Rechts im Fenstertitel steht die aktuelle Meldungsanzahl. RDS zählt ohne gespeicherte Titel/Interpreten; TMC zeigt bei gewählter Region **Angezeigte Meldungen / Gesamtanzahl**, sonst nur die Gesamtanzahl. Ausländische Meldungen und Meldungen ohne Ortszuordnung zählen zur ersten Zahl mit. Ohne Meldungen bleibt die Anzeige verborgen.
 - **Diagrammeinstellungen:** Rechtsklick öffnet das Menü **Spektrum** oder **Wasserfall**. Im HF-Bereich enthalten beide Menüs einen gemeinsamen Zoom: Änderungen im Spektrum, Wasserfall oder per Mausrad/Tastatur gelten automatisch für beide Ansichten. Das HF-Spektrum bietet zusätzlich Glättung und Spitzenwerte, der HF-Wasserfall seine Geschwindigkeit. Im Audiofenster gibt es keine Zoomauswahl im Menü: Das Audiospektrum bietet Glättung und Spitzenwerte, der Audiowasserfall nur Geschwindigkeit. Die gemeinsamen Audioachsen bleiben direkt verstellbar; die Pegelskala gilt zugleich für Kurvenhöhe und Wasserfallfarben. **Umschalt+F10** oder die Menütaste öffnet das Menü im fokussierten Diagramm; **X**, **Escape** oder ein Klick außerhalb schließt es. Die oberen Zoomanzeigen und die zusätzliche Live-Signal-Anzeige entfallen. Die Werte werden im Browser und in JSON-Sicherungen gespeichert.
 
-- Das Standardlayout verwendet **fünf gleich breite Grundspalten**. Links liegen Abstimmung, Favoriten, Betriebsart, DAB, DVB-T / T2, RDS, TMC und Empfänger. Spektrum und Wasserfall belegen die Spalten 2 bis 4. Rechts folgen Audio, Bandwahl / Senderliste, FT4 / FT8, RTTY, CW, SSTV, WFAX, DCF77, DGNSS, ADS-B, AIS und DVB · Video. Bereits gespeicherte Anordnungen bleiben erhalten. **Einstellungen → Layout zurücksetzen** stellt den Standard wieder her.
+- Das Standardlayout verwendet **fünf gleich breite Grundspalten**. Links liegen Abstimmung, Favoriten, Betriebsart, DAB, DVB-T / T2, RDS, TMC und Empfänger. Spektrum und Wasserfall belegen die Spalten 2 bis 4. Rechts folgen Audio, Bandwahl / Senderliste, FT4 / FT8, RTTY, CW, SSTV, WFAX, NAVTEX, DCF77, DGNSS, ADS-B / HFDL, AIS, APRS und DVB · Video. Bereits gespeicherte Anordnungen bleiben erhalten. **Einstellungen → Layout zurücksetzen** stellt den Standard wieder her.
 - **Abstimmung**, **Betriebsart**, **Empfänger**, **Bandwahl / Senderliste** und **Favoriten** sind eigene Fenster. Jedes lässt sich unabhängig verschieben.
 - **Audio:** Rechts oben zeigt ein eigenes Fenster **Pegel**, **Spektrum** und **Wasserfall** für das demodulierte Audio (standardmäßig 50 Hz–20 kHz). Standard ist die **Balkenanzeige**. Der wählbare Zeigerbogen nutzt nahezu die gesamte Fensterbreite und zeigt den Pegel in dBFS; sein Drehpunkt liegt außerhalb des Ausschnitts. Der kräftige Farbbogen wird von der Zeigerspitze direkt überstrichen. Ein Klick auf die Pegelanzeige wechselt zwischen Zeiger und Balken; die Auswahl bleibt lokal und in JSON-Sicherungen gespeichert. Das Fenster lässt sich verschieben, einklappen und in der Höhe anpassen. Der **Trenner zwischen Spektrum und Wasserfall** stellt deren Höhenverhältnis ein; die Aufteilung bleibt beim Vergrößern und nach einem Neustart erhalten. Das Audiofenster hat standardmäßig seine Mindesthöhe von 420 Pixeln. Bei Mindesthöhe ist der Trenner gesperrt; Ziehen, Tastatur und Doppelklick verändern dann auch das gespeicherte Verhältnis nicht.
 - **Favoriten:** Das **+** rechts in der Kopfzeile speichert die aktuelle Frequenz samt Betriebsart unter einem Namen. Das Fenster passt seine Höhe dem Inhalt an und benötigt keinen Höhengriff. Es gibt keine vorgegebenen Favoriten; beim ersten Start ist die Liste leer. Eigene Einträge und ihre Reihenfolge bleiben lokal gespeichert. **Rechtsklick / F2** auf einen Favoriten öffnet den Bearbeitungsdialog für Name, Frequenz in MHz und Betriebsart. **Speichern** übernimmt die Korrektur an derselben Listenposition; **Abbrechen / Escape** verwirft sie. Einträge lassen sich innerhalb des Fensters durch Ziehen umsortieren; Loslassen außerhalb des Favoritenfensters entfernt den Eintrag. **Escape** bricht ab. Mit **Alt + Pfeiltasten** kann der fokussierte Favorit ebenfalls umsortiert, mit **Entf** entfernt werden.
