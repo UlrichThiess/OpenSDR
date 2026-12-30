@@ -517,6 +517,50 @@ test('Weltkarte ohne Ionosphaere laesst keine MUF-Meldungen stehen und behaelt d
     } finally { dialog.close(); }
 });
 
+test('HFDL-Globus startet bei jedem Klick ohne MUF und stellt die Auswahl erst beim Schliessen wieder her',()=>{
+    const {doc,Element}=mapTestDocument();
+    doc.hidden=true;
+    doc.defaultView=Object.assign(new EventTarget(),{
+        focus(){}, requestAnimationFrame:()=>1,
+        IntersectionObserver:class {observe(){}}, ResizeObserver:class {observe(){}}
+    });
+    const map=initBandMuf({dot:new Element(),locator:new Element(),adsbButton:new Element()});
+    const dialog=doc.body.children[0], layer=dialog.querySelector('.muf-layer');
+    const choose=value=>{layer.value=value; layer.dispatchEvent(new Event('change'));};
+    const globe=()=>map.openAircraft(undefined,'HFDL');
+    for (const prior of ['muf','fof2','off']) {
+        map.open();
+        choose(prior);
+        dialog.close();
+        map.setBand(band('air-hfdl'));
+        map.updateAircraft([],true);
+        globe();
+        assert.equal(layer.value,'off');
+        choose('fof2');
+        map.updateAircraft([],true);
+        map.openAircraft({id:'TST001',lat:48,lon:7},'HFDL');
+        assert.equal(layer.value,'fof2','Flugzeugauswahl ist kein erneuter Klick auf den Globus');
+        globe();
+        assert.equal(layer.value,'off');
+        choose(prior==='muf' ? 'fof2' : 'muf');
+        dialog.close();
+        assert.equal(layer.value,prior,'Auch bei laufendem HFDL-Empfang wiederherstellen');
+        map.open();
+        assert.equal(layer.value,prior);
+        dialog.close();
+        globe();
+        assert.equal(layer.value,'off');
+        map.updateShips([],true);
+        map.updateAircraft([],false);
+        map.updateShips([],false);
+        map.setBand(band('ham-20'));
+        assert.equal(layer.value,'off','Kein vorzeitiges Wiederherstellen bei Band- oder Ebenenwechsel');
+        choose(prior==='fof2' ? 'muf' : 'fof2');
+        dialog.close();
+        assert.equal(layer.value,prior);
+    }
+});
+
 test('Pfad schaltet SP und LP gemeinsam und kehrt nach ADS-B zur vorherigen Wahl zurueck',()=>{
     const {doc,Element}=mapTestDocument();
     let frame;

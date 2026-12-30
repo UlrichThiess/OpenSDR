@@ -179,6 +179,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     canvas.setAttribute('aria-label', mt('title'));
 
     let visible = false, currentBand, home, reading, trafficBand = false, layerBeforeTraffic;
+    let hfdlMap = false;
     let render, view, initialView, drag, frame, updateMenu, centered, cursor, daylightTimer;
     layer.value = desktop?.mapLayer ?? 'muf';
     const states = { muf:{}, fof2:{}, off:{} };
@@ -236,7 +237,7 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
     function syncTrafficMode() {
         // Nur beim Wechsel umschalten. Eine manuelle Wahl waehrend des
         // Schiffs- oder Flugfunks bleibt auch bei neuen Positionen erhalten.
-        const traffic = trafficBand || toggleShips.checked || toggleAir.checked;
+        const traffic = hfdlMap || trafficBand || toggleShips.checked || toggleAir.checked;
         if (traffic && layerBeforeTraffic == null) {
             layerBeforeTraffic = layer.value;
             layer.value = 'off';
@@ -494,6 +495,12 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
         sea.inspect(null);
         setTrafficLayer(toggleShips,false);
         setTrafficLayer(toggleAir,false);
+        if (hfdlMap) {
+            // Auch bei weiterhin ausgewaehltem Flugfunkband zur alten Ebene zurueck.
+            hfdlMap = false;
+            layer.value = layerBeforeTraffic;
+            layerBeforeTraffic = undefined;
+        }
         sync();
         returnFocus.focus({preventScroll:true});
     });
@@ -548,7 +555,14 @@ export function initBandMuf({ desktop, dot, locator, aprsButton, aisButton, adsb
                 if (dialog.open) update();
             } else if (toggleShips.checked) refreshTraffic();
         },
-        openAircraft(row) {
+        openAircraft(row, mode = currentBand?.mode) {
+            if (!row && mode === 'HFDL') {
+                // Der Globus startet immer ohne MUF. Ein erneuter Klick darf
+                // die urspruengliche Auswahl nicht durch die temporaere ersetzen.
+                layerBeforeTraffic ??= layer.value;
+                hfdlMap = true;
+                layer.value = 'off';
+            }
             setTrafficLayer(toggleAir,true);
             const first=planes.find(item=>item.lat!=null);
             const center=row || (first && {lat:first.lat,lon:first.lon});
