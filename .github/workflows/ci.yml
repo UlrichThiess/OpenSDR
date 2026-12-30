@@ -17,6 +17,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node --test ../.github/tests/deployment.test.mjs
+      - run: php ../.github/tests/usage-test.php
       - run: python3 ../.github/tests/server.test.py
       - run: python3 ../.github/tests/kiwi_relay_test.py
       - run: git -C .. diff --exit-code -- index.html OpenSDR/index.html OpenSDR/licenses.html OpenSDR/assets OpenSDR/vendor

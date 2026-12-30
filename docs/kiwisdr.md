@@ -1,6 +1,6 @@
 # KiwiSDR in OpenSDR
 
-[OpenSDR 2.9.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.0) verbindet den Browser direkt mit öffentlichen KiwiSDR-Empfängern. Für den Empfang über eine entfernte Antenne genügen Browser und Internetzugang. Die Website liefert statische Dateien aus. Sie leitet weder Statusabfragen noch Audio oder Spektrum weiter.
+[OpenSDR 2.9.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.1) verbindet den Browser direkt mit öffentlichen KiwiSDR-Empfängern. Für den Empfang über eine entfernte Antenne genügen Browser und Internetzugang. Die Website liefert statische Dateien aus. Sie leitet weder Statusabfragen noch Audio oder Spektrum weiter.
 
 Für [NAVTEX](../OpenSDR/README.md#navtex) die Senderliste nach **NAVTEX Pinneberg** durchsuchen. 490 kHz ist der deutschsprachige Kanal, 518 kHz der englischsprachige. Für [HFDL](../OpenSDR/README.md#hfdl) nach **HFDL** suchen und einen Kanal auswählen. [APRS](../OpenSDR/README.md#aprs) ist über KiwiSDR auf Kurzwelle möglich, etwa auf 10,1476 MHz USB. Für 144,800 MHz in Europa ist ein lokaler UKW-Empfänger erforderlich.
 
@@ -67,6 +67,10 @@ Die Statusprüfung berücksichtigt `status`, `offline`, `auth`, `users`, `users_
 
 ## Empfang
 
+Ein Doppelklick auf die Frequenzachse zwischen Spektrum und Wasserfall zeigt bei **1×** den gesamten Bereich des KiwiSDR, häufig 0 bis 30 MHz. Die Radioskala folgt dem Ausschnitt. Das Mausrad zoomt bis auf 1 kHz Anzeigebreite. Beim Zoomen bleiben Empfangsfrequenz und Audiofilter unverändert.
+
+Beim Verbindungsaufbau zu einem gespeicherten Empfänger gilt eine Frist von fünf Sekunden bis zum ersten Audiopaket. Darin enthalten sind bis zu zwei Sekunden für die Statusabfrage.
+
 OpenSDR unterstützt AM, USB, LSB, CW, RTTY, SSTV, WFAX, NAVTEX, APRS, HFDL, DCF77, DGNSS, FT4, FT8 und NFM. Die verfügbare Filterbreite richtet sich nach der Audio-Abtastrate des KiwiSDR und dem Tonversatz. Bei schmalen Filtern können Teile des Signals fehlen. **Auto** stellt die passende Breite wieder her. Bei RTTY decodiert der Browser das gefilterte Audio. Zum Empfang von DDH47 einen KiwiSDR mit Langwellenempfang wählen und in der Senderliste nach **DDH47** suchen. Audiofilter, Lautstärke und Stummschaltung von OpenSDR bleiben nutzbar. DAB und UKW-Stereo sowie lokale USB-Geräteeinstellungen werden für KiwiSDR nicht angeboten.
 
 Für **FT4 / FT8** in der Senderliste zum Beispiel **7,0475 MHz** oder **7,074 MHz** wählen. Über KiwiSDR empfängt OpenSDR das obere Seitenband und dekodiert beide Betriebsarten lokal im Browser. Die Stummschaltung unterbricht die Dekodierung nicht. [Meldungen, Filter und Weltkarte](../OpenSDR/README.md#ft4-und-ft8)
@@ -79,7 +83,7 @@ Im Fenster **Empfänger** werden die KiwiSDR-Einstellungen pro Adresse und Betri
 
 Das Erklärungsfenster der Datenrate zeigt die Audio-Abtastrate, den Audiopuffer und die Laufzeit einer Anfrage über den Audiokanal. Die erste Messung erfolgt beim Verbindungsaufbau. Sobald die Kanalnummer bekannt ist, fordert OpenSDR etwa alle 15 Sekunden eine Statusantwort an. Ein rotes **ADC!** warnt vor Übersteuerung am entfernten Empfänger.
 
-OpenSDR fordert zuerst den Wasserfall über `W/F` an. So kann der KiwiSDR einen Empfangskanal mit Spektrum zuweisen. Nach der Bestätigung startet der Audiokanal `SND` mit derselben Sitzungskennung. Ist kein Wasserfall frei oder bleibt die Bestätigung fünf Sekunden aus, versucht OpenSDR den Audioempfang trotzdem. Ein freier Audioplatz garantiert kein Spektrum.
+OpenSDR fordert zuerst den Wasserfall über `W/F` an. So kann der KiwiSDR einen Empfangskanal mit Spektrum zuweisen. Nach der Bestätigung startet der Audiokanal `SND` mit derselben Sitzungskennung. Ist kein Wasserfall frei oder fehlt die Bestätigung nach einer halben Sekunde, fordert OpenSDR den Ton bereits parallel an. Ein freier Audioplatz garantiert kein Spektrum.
 
 Fehlen fünf Sekunden lang verwertbare Spektrumsdaten, erscheint ein Hinweis im Frequenzspektrum. Bei einer offenen Verbindung fordert OpenSDR den Datenstrom erneut an. Ein Schließen dieser Verbindung könnte auch den Ton beenden. Ist die Verbindung abgebrochen, versucht OpenSDR bei laufendem Ton einmal, den Wasserfall in derselben Sitzung neu zu verbinden. Meldet der Empfänger ausdrücklich einen reinen Audiokanal, entfällt der Versuch. Sobald wieder passende Daten eintreffen, verschwindet der Hinweis. Empfangsstopp und Quellenwechsel beenden alle ausstehenden Versuche.
 
@@ -94,5 +98,7 @@ Die Anwendung nutzt den externen Kiwi-Protokollpfad. Die Statusantwort muss ausd
 Protokollreferenzen: [KiwiSDR](https://github.com/jks-prv/KiwiSDR), [kiwiclient](https://github.com/jks-prv/kiwiclient). Die OpenSDR-Implementierung verwendet eigene Parser und keinen übernommenen Kiwi-Quellcode.
 
 ## Bandwahl und Senderliste
+
+Sender und Favoriten außerhalb des Empfangsbereichs bleiben sichtbar und sind ausgegraut. Beim Empfängerwechsel prüft OpenSDR die Frequenzen erneut. Das Globussymbol neben der Trefferzahl öffnet die Weltkarte mit den Filtern der Senderliste.
 
 Für jede KiwiSDR-Adresse speichert OpenSDR Bereich, Band, Suchfelder, Filter, UTC-Zeitplan, Sortierung und Listenposition. Eine neue Adresse startet mit einer Kopie der zuletzt verwendeten KiwiSDR-Listenansicht. Ein zwischenzeitlicher Wechsel auf USB oder Testsignal ändert diese Vorlage nicht. Die Empfangseinstellungen je Betriebsart bleiben davon unabhängig.

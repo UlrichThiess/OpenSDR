@@ -47,6 +47,13 @@ class Deployment(unittest.TestCase):
                 self.assertEqual(body, (ROOT / path).read_bytes())
                 self.assertIn(b'Cache-Control: no-store', header)
 
+    def test_lokal_keine_zaehlung(self):
+        for method in ('GET', 'POST', 'HEAD'):
+            code, headers, body = request('/usage.php',method)
+            self.assertEqual((code,body),(204,b''))
+        config = ET.parse(ROOT / 'web.config').getroot()
+        self.assertIn('App_Data', {item.get('segment') for item in config.findall('.//hiddenSegments/add')})
+
     def test_favicon_und_desktop(self):
         self.assertIn(b'rel="icon"', request('/OpenSDR/desktop.html')[2])
         for root in [ROOT, ROOT / 'OpenSDR']:

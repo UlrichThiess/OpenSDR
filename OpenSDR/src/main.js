@@ -1,3 +1,4 @@
+import { trackAppWindow } from './usage.js';
 import { HfdlActivity } from './hfdl/activity.js';
 import HfdlWorker from './hfdl/worker.js?worker&inline';
 import { hfdlFrequencies, hfdlRows, withHfdl } from './hfdl/stations.js';
@@ -2992,6 +2993,7 @@ if (!window.isSecureContext || !navigator.usb) showMessage(t('Für USB-Empfang C
 // Die unabhaengige Versionsabfrage blockiert den Empfangsstart nicht.
 Promise.all([settingsRestored, stationsLoaded]).then(() => {
     window.OpenSDRStartup.ready();
+    trackAppWindow();
     // Erst nach Initialisierung der Listener und der Sichtbarkeit wieder auskoppeln.
     layout.restoreWindows();
     bandMuf?.restoreWindow();

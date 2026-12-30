@@ -53,11 +53,12 @@ Nach Änderungen an der Erweiterung unter `chrome://extensions` bei **OpenSDR Fe
 
 ## KiwiSDR ohne eigene Hardware
 
-OpenSDR 2.9.0 benötigt für KiwiSDR nur einen Browser und eine Internetverbindung. Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Für die Webseite genügt statisches Hosting. Ein Vermittlungsdienst entfällt.
+OpenSDR 2.9.1 benötigt für KiwiSDR nur einen Browser und eine Internetverbindung. Status, Audio und Wasserfall laufen direkt zwischen Browser und Empfänger. Für die Webseite genügt statisches Hosting. Ein Vermittlungsdienst entfällt.
 
 1. **Einstellungen → Quelle → KiwiSDR…** öffnen und das Land wählen.
 2. Bei einem verfügbaren Empfänger auf **+** klicken, den Namen prüfen und speichern. Der Empfang startet sofort.
-3. Für eine erneute Verbindung den gespeicherten Namen unter **Einstellungen** wählen.
+3. Für eine erneute Verbindung den gespeicherten Namen unter **Einstellungen** wählen. Trifft innerhalb von fünf Sekunden kein Audiopaket ein, endet der Versuch.
+4. Zum Anzeigen des gesamten Empfangsbereichs auf die Frequenzachse zwischen Spektrum und Wasserfall doppelklicken. Auf einem reinen Audiokanal stehen keine Spektrumsdaten zur Verfügung.
 
 **HTTPS** mit sicheren WebSockets benötigt keine Ausnahme für unsichere Inhalte. Bei Problemen mit **HTTP** öffnet die farbige Schaltfläche in der Kopfzeile die Anleitung für Chrome auf Mac und Windows. Nach einer Änderung der Berechtigung startet **Webseite neu laden** die Prüfung der bisherigen Auswahl erneut und beendet den laufenden Empfang.
 
@@ -82,6 +83,16 @@ Beide Befehle aktualisieren Webseite und Programm gemeinsam. Bei manuell verscho
 ## Statisches Hosting
 
 Für die Bereitstellung das Release-Archiv einschließlich Quellen und Lizenztexten entpacken und `index.html` als Startdokument konfigurieren. Die Anwendung benötigt HTTPS oder einen lokalen sicheren Browserkontext. Statisches Hosting genügt für USB, Testsignal und KiwiSDR. Der SDR-Stick steckt am Rechner des Browser-Benutzers. `OpenSDR/dist/` ist ein optionales eigenständiges Anwendungspaket nach einem Entwickler-Build; es enthält nicht die Projektwebseite.
+
+### Optionaler Nutzungszähler auf IIS mit PHP
+
+Der Zähler neben OpenSDR im Fußbereich zeigt links die offenen Hauptfenster und rechts die Gesamtzahl erfolgreicher App-Starts seit Einrichtung des Zählers. Ein Neuladen zählt als neuer Start. Die Projektseite liest die Werte nur. Empfangswechsel und separate Bedienfenster zählen nicht mit.
+
+1. Im Stammverzeichnis der Website `usage.php`, `web.config` und den Ordner `App_Data` aus dem Release bereitstellen. Für den Zähler muss IIS PHP über FastCGI ausführen können.
+2. Dem ausführenden PHP-Konto ausschließlich für `App_Data` das Recht **Ändern** erteilen. Der Ordner ist in `web.config` für Browserzugriffe gesperrt. Die Datei `App_Data/usage.json` bei Updates erhalten und in die Sicherung einbeziehen.
+3. `/usage.php` im Browser aufrufen. Vor dem ersten Start lautet die Antwort `{"active":0,"total":0}`. Das Öffnen der Anwendung in einem neuen Tab erhöht beide Werte. Der Fußbereich aktualisiert sich bei Sichtbarkeit alle 20 Sekunden.
+
+Pro Hauptfenster wird eine zufällige Kennung im Arbeitsspeicher erzeugt. Solange das Fenster geöffnet ist, meldet es sich alle 45 Sekunden beim eigenen Server. Nach einem Verbindungsabbruch fällt es nach 150 Sekunden aus der aktiven Anzahl. Die nächste Anfrage entfernt abgelaufene Einträge. Hintergrundtabs im Tiefschlaf können bis zur nächsten Meldung fehlen. Der Zähler erfasst weder Empfangsinhalte noch eindeutige Personen. Lokale Dateien und der mitgelieferte Python-Testserver melden keine Starts an die Projektseite. Ohne verfügbaren PHP-Zähler bleibt die Anzeige leer.
 
 ## NAVTEX, APRS und HFDL
 
@@ -166,9 +177,9 @@ Für die optionale Anzeige **WSPR** benötigt der Browser Zugriff auf `db1.wspr.
 
 Für aktuelle DX-Spots ist Internetzugang erforderlich. Senderliste, Radioskala und Weltkarte teilen sich eine Abfrage, die bei Bedarf alle 30 Sekunden erfolgt. Der Anbieter erhält die IP-Adresse der Verbindung. Suchtext, Locator und eingestellte Frequenz werden dabei nicht übertragen. Bei Netzfehlern verlängert sich der Abstand zwischen den Abrufen. Das Bakenverzeichnis ist im Paket enthalten. Für die Anzeige des laufenden IBP-Sendeplatzes sollte die Rechneruhr sekundengenau gehen. [Quellen und Lizenzen](THIRD_PARTY_NOTICES.md)
 
-## Feste Version 2.9.0 installieren
+## Feste Version 2.9.1 installieren
 
-Das [Release 2.9.0](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.0) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
+Das [Release 2.9.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.1) enthält die Projektwebseite im Hauptverzeichnis und die startfertige Anwendung unter `OpenSDR/index.html` samt `OpenSDR/assets/` und `OpenSDR/vendor/`. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur.
 
 1. Unter **Assets → Source code (zip)** herunterladen und vollständig entpacken.
 2. Im entpackten Hauptverzeichnis `index.html` in Chrome/Edge öffnen und den Startbutton verwenden oder lokal mit `zsh Start.command` starten. Unter Windows: `py -3 OpenSDR/scripts/serve.py --root .`, danach `http://127.0.0.1:4173/` öffnen. Die Anwendung lässt sich auch direkt über `OpenSDR/index.html` öffnen.
@@ -178,7 +189,7 @@ Beim Aktualisieren auf dem Webserver die Projektwebseite, den Ordner `screenshot
 Alternativ einen getrennten Checkout der festen Version anlegen:
 
 ```sh
-git clone --branch v2.9.0 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.9.0
+git clone --branch v2.9.1 --depth 1 https://github.com/UlrichThiess/OpenSDR.git opensdr-2.9.1
 ```
 
 Die Kopfzeile zeigt die installierte Version sowie das Ergebnis der Updateprüfung. Bei einer Git-Installation bleibt `main` auf dem aktuellen Release. Für vierstellige Zwischenstände kann mit `git clone --branch develop https://github.com/UlrichThiess/OpenSDR.git OpenSDR-Entwicklung` eine separate Kopie angelegt werden. `Update.command` unter macOS und `git pull --ff-only` aktualisieren jeweils den gewählten Branch. Vor einer Umstellung unter **Einstellungen → Sichern…** sichern. Bei einem Wechsel der Browseradresse die Sicherung unter **Laden…** importieren.

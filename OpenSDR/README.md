@@ -2,13 +2,19 @@
 
 Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
 
-**Release 2.9.0 · NAVTEX, APRS und HFDL** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.0) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Standardbranch `main` enthält die aktuelle Freigabe. Die neuesten Zwischenstände stehen auf [develop](https://github.com/UlrichThiess/OpenSDR/tree/develop).
+**Release 2.9.1 · Sender auf der Weltkarte, KiwiSDR-Spektrum und RC-28** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.1) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Standardbranch `main` enthält die aktuelle Freigabe. Die neuesten Zwischenstände stehen auf [develop](https://github.com/UlrichThiess/OpenSDR/tree/develop).
 
 OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RSP.md) sowie den Fernempfang mit [KiwiSDR](../docs/kiwisdr.md).
 
 Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW/RTTY/SSTV/WFAX/NAVTEX/DCF77/DGNSS/ADS-B/HFDL/AIS/APRS/FT4/FT8, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
 
-## Fenster und Empfang in 2.9.0
+## Neu in 2.9.1
+
+- **[Sender auf der Weltkarte](#frequenzbänder)** · Das Globussymbol über der Senderliste öffnet die Kartenansicht mit den aktuellen Filtern. **Esc** schließt sie, **W** öffnet die allgemeine Weltkarte.
+- **[KiwiSDR](../docs/kiwisdr.md)** · Ein Doppelklick auf die Frequenzachse zeigt den gesamten Empfangsbereich. Der Verbindungsaufbau zu gespeicherten Empfängern dauert höchstens fünf Sekunden.
+- **[ICOM RC-28](#icom-rc-28)** · Die Achse zeigt die passende Zahl von Nachkommastellen. Bei einer größeren Schrittweite rundet OpenSDR auf die neu gewählte Stelle.
+
+## Fenster und Empfang
 
 **[NAVTEX](#navtex)** · Seewetter und nautische Warnungen mit Sendezeiten in UTC. Zum Einstieg in der Senderliste nach **NAVTEX Pinneberg** suchen.
 

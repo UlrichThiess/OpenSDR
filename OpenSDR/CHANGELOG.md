@@ -1,5 +1,25 @@
 # Änderungen
 
+## 2.9.1 – Sender auf der Weltkarte, KiwiSDR-Spektrum und RC-28 · 30. Dezember 2026
+
+### Senderliste auf der Weltkarte
+
+Das Globussymbol neben der Trefferzahl öffnet die Weltkarte mit allen passenden Sendern. Suche, Bereich, Band, Spektrum, Umkreis und Zeitplan gelten auch auf der Karte. Bekannte Standorte erscheinen türkis. Ist nur das Land bekannt, steht ein grauer Punkt in der Landesmitte. **Esc** schließt die Senderkarte. **W** öffnet die allgemeine Weltkarte mit den bisherigen Einstellungen.
+
+### Das gesamte KiwiSDR-Spektrum
+
+Ein Doppelklick auf die Frequenzachse zeigt den gesamten Bereich des Empfängers in Spektrum, Wasserfall und Radioskala, bei vielen KiwiSDR von 0 bis 30 MHz. Das Mausrad vergrößert den Ausschnitt bis auf 1 kHz Breite. Die Empfangsfrequenz bleibt dabei erhalten.
+
+Beim Verbinden mit einem gespeicherten KiwiSDR wartet OpenSDR höchstens fünf Sekunden auf das erste Audiopaket. Favoriten und Sender außerhalb des Empfangsbereichs sind ausgegraut. Favoriten bleiben bearbeitbar.
+
+### Abstimmen mit dem ICOM RC-28
+
+Raster und Nachkommastellen der Frequenzachse folgen der gewählten Schrittweite. Beim Wechsel nach links rundet OpenSDR auf die neu gewählte Stelle. Bei 10 Hz Schrittweite werden aus 5.209.123 Hz genau 5.209.120 Hz und aus 5.209.125 Hz genau 5.209.130 Hz.
+
+### Projektwebseite
+
+Der optionale [Nutzungszähler](INSTALLATION.md#optionaler-nutzungszähler-auf-iis-mit-php) erfasst geöffnete Hauptfenster und App-Starts. Besuche der Webseite und separate Bedienfenster zählen nicht mit.
+
 ## 2.9.0.5 – Schrittweite und Frequenzachse
 
 Das Raster zwischen Signal-Spektrum und Wasserfall folgt der markierten Frequenzstelle. Beim Drehen des ICOM RC-28 zeigt die Achse sofort die eingestellte Frequenz. Beim Wechsel auf eine gröbere Schrittweite rundet OpenSDR die Empfangsfrequenz auf die neu gewählte Stelle.

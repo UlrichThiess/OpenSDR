@@ -33,6 +33,7 @@
 | 2.7.0 | ADS-B auf 1090 und 978 MHz, Flugspuren, wiederhergestellte Fenster und Senderlistenprofile |
 | 2.8.0 | Zweikanal-AIS mit Schiffsspuren auf der Weltkarte und WFAX mit Sendeplänen und PNG-Export |
 | 2.9.0 | NAVTEX, APRS und HFDL, automatische Kartenübersicht und zoomabhängige Orts- und Verwaltungsdaten |
+| 2.9.1 | Gefilterte Senderliste auf der Weltkarte, gesamtes KiwiSDR-Spektrum und Frequenzraster für den ICOM RC-28 |
 
 Ab 2.3.0 bleibt der Standardbranch `main` auf dem letzten freigegebenen Stand. Alle neuen Arbeiten beginnen auf `origin/develop`. Vierstellige Zwischenstände wie `2.3.0.1` ausschließlich auf `develop` veröffentlichen. Die Versionsanzeige der Zwischenstände verlinkt auf diesen Branch. Der Release-Tag bezeichnet dauerhaft die jeweilige Freigabe.
 

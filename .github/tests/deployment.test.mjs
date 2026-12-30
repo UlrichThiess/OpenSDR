@@ -142,7 +142,7 @@ test('Webseite, Programm und Lizenzseite finden ihre lokalen Dateien', () => {
 });
 
 test('Die eingebetteten Website-Skripte sind gueltiges JavaScript', () => {
-    assert.equal(scripts.length, 3);
+    assert.equal(scripts.length, 4);
     scripts.forEach(script => new vm.Script(script));
 });
 
@@ -636,4 +636,48 @@ test('NAVTEX, APRS und HFDL haben umschaltbare Testsignale in allen acht Sprache
         assert.match(copy.mapDetails,/500[., ]000.*250[., ]000/,lang);
         assert.doesNotMatch(copy.decoderText,/NAVTEX|WFAX|APRS|HFDL/,lang);
     }
+});
+
+test('Senderkarte, KiwiSDR-Gesamtspektrum und RC-28 sind in allen acht Sprachen beschrieben', () => {
+    const context = vm.createContext({ window: {} });
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
+    const translations = context.window.OpenSDRCopy;
+    const keys = ['stationMapTitle', 'stationMapIntro', 'stationMapFilters', 'stationMapFilterText',
+        'kiwiRangeTitle', 'kiwiRangeText', 'rcGridTitle', 'rcGridText', 'mufStations', 'kiwiConnectTime'];
+    for (const key of keys) {
+        assert.ok(website.includes('data-i18n="' + key + '">' + translations.de[key] + '<'),key);
+    }
+    for (const lang of ['de','en','fr','it','es','nl','pl','pt']) {
+        const copy = translations[lang];
+        for (const key of keys) assert.ok(copy[key]?.trim(),lang + ' ' + key);
+        assert.match(copy.kiwiRangeText, /30 MHz.*1 kHz/,lang);
+        assert.match(copy.rcGridTitle, /RC-28/,lang);
+        assert.match(copy.rcGridText.replace(/[^0-9]/g, ''), /52091235209120/,lang);
+        assert.ok(copy.mufStations.includes('<strong>W</strong>'),lang);
+    }
+});
+
+test('Die Projektseite liest den Zaehler nur und setzt aktuell vor gesamt direkt hinter OpenSDR', async () => {
+    assert.match(website, /<footer [^>]+>.*Open<span class="accent">SDR<\/span><\/span><small id="usage-count" hidden><\/small>/);
+    const counter = {hidden:true,closest:()=>({})};
+    let observe, calls = 0;
+    const context = {
+        location:{protocol:'https:'}, document:{getElementById:()=>counter,addEventListener(){}},
+        IntersectionObserver:class {constructor(fn){observe=fn;} observe(){}}, AbortSignal,
+        clearTimeout(){},setTimeout(){},
+        async fetch(path,options){
+            calls++;
+            assert.equal(path,'./usage.php');
+            assert.equal(options.method ?? 'GET','GET');
+            assert.equal(options.body,undefined);
+            return Response.json({active:3,total:124});
+        }
+    };
+    vm.runInNewContext(scripts.find(s=>s.includes("getElementById('usage-count')")),context);
+    assert.equal(calls,0);
+    observe([{isIntersecting:true}]);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(calls,1);
+    assert.equal(counter.textContent,'3 / 124');
+    assert.equal(counter.hidden,false);
 });

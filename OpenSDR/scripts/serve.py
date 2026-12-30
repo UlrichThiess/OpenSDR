@@ -47,6 +47,13 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header('X-Content-Type-Options', 'nosniff')
         super().end_headers()
 
+    def do_POST(self):
+        if self.path != '/usage.php':
+            return self.send_error(404)
+        # Der lokale Testserver registriert keine Programmstarts.
+        self.send_response(204)
+        self.end_headers()
+
     def do_GET(self):
         if not self.path.startswith('/api/wam-ipe/'):
             return super().do_GET()
@@ -69,11 +76,15 @@ class Handler(SimpleHTTPRequestHandler):
     def send_head(self):
         path = unquote(urlsplit(self.path).path)
         # Browser fordern das Symbol mitunter auch am Serverstamm an.
+        if path == '/usage.php':
+            self.send_response(204)
+            self.end_headers()
+            return None
         if path == '/favicon.ico':
             self.path = '/OpenSDR/assets/logo.png' if (ROOT / 'OpenSDR/assets/logo.png').is_file() else '/assets/logo.png'
             path = self.path
         target = (ROOT / path.lstrip('/')).resolve()
-        if not target.is_relative_to(ROOT) or any(part.startswith('.') or part == 'node_modules' for part in Path(path).parts):
+        if not target.is_relative_to(ROOT) or any(part.startswith('.') or part.lower() in ('node_modules', 'app_data') for part in Path(path).parts):
             self.send_error(404)
             return
         return super().send_head()
