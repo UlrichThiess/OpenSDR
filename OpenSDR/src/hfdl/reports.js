@@ -3,7 +3,7 @@ import { stationName } from './stations.js';
 
 const lang=['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels={
-    LOGON:['Anmeldeanfrage','Logon request','Demande de connexion','Richiesta di accesso','Solicitud de conexión','Aanmeldverzoek','Żądanie logowania','Pedido de ligação'],
+    LOGON:['Anmelden','Logon request','Demande de connexion','Richiesta di accesso','Solicitud de conexión','Aanmeldverzoek','Żądanie logowania','Pedido de ligação'],
     CONFIRM:['Anmeldebestätigung','Logon confirmation','Confirmation de connexion','Conferma di accesso','Confirmación de conexión','Aanmeldbevestiging','Potwierdzenie logowania','Confirmação de ligação'],
     DENIED:['Anmeldung abgelehnt','Logon denied','Connexion refusée','Accesso negato','Conexión denegada','Aanmelding geweigerd','Odmowa logowania','Ligação recusada'],
     RESUME:['Anmeldung fortsetzen','Resume logon','Reprise de connexion','Ripresa della connessione','Reanudar conexión','Aanmelding hervatten','Wznowienie logowania','Retomar ligação'],
@@ -86,7 +86,7 @@ export function appendReport(row,item,now) {
     row.lastReport=key;
     row.reportAt=now;
     const date=new Date(now).toISOString().slice(0,10).split('-').reverse().join('.');
-    const message=direction+date+' '+time(now)+' · '+content;
+    const message=direction+date+' '+time(now)+'\n'+content;
     const reports=row.reports ??= [];
     reports.push(message);
     if (reports.length>200) reports.shift();

@@ -121,7 +121,7 @@ Ohne angeschlossenen Empfänger zeigen **Einstellungen → Quelle → Testsignal
 
 Das Fenster **ADS-B / HFDL** zeigt die Flugzeuge. Die sortierbare Spalte **Meldungen** zählt alle dem Flugzeug zugeordneten Meldungen, auch Wiederholungen und Meldungen ohne Klartext. Bei HFDL bleiben die Zähler bekannter Flugzeuge über einen Kanalwechsel erhalten. Eindeutige zweistellige IATA-Kürzel werden bei der Zuordnung zur Fluggesellschaft berücksichtigt.
 
-Der Pfeil vor dem Zeitstempel zeigt die Senderichtung der HFDL-Meldung. **↓** bedeutet vom Flugzeug zur Bodenstation, **↑** von der Bodenstation zum Flugzeug. Die Legende steht auch im Hilfetext der Spalte **Meldungen**.
+Die erste Zeile jeder HFDL-Meldung zeigt Senderichtung, Datum und Uhrzeit in UTC. Darunter stehen Meldungsart und Bodenstation. **↓** bedeutet vom Flugzeug zur Bodenstation, **↑** von der Bodenstation zum Flugzeug. Die Legende steht auch im Hilfetext der Spalte **Meldungen**.
 
 Beim Überfahren eines Eintrags oder seines Symbols in der Weltkarte erscheinen die zugehörigen Meldungen. Bei Meldungen ohne Nachrichtentext steht dort der erkannte Typ, etwa **Anmeldebestätigung**, **Verbindungstest** oder **Statusmeldung**. Unbekannte ACARS-Typen behalten ihre Kennung mit dem Hinweis **Ohne Klartext**. Datum und Uhrzeit vor jeder Meldung geben den Empfang in UTC an. Neue Meldungen kommen unten hinzu. Das Mausrad blättert durch längere Verläufe, solange der Zeiger auf dem Flugzeug steht. Pro Flugzeug bleiben die letzten 200 Einträge bis zum Entfernen des Flugzeugs verfügbar.
 

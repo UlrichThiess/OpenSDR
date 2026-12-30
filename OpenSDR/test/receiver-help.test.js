@@ -302,22 +302,24 @@ test('Flugzeugdaten werden erst beim Oeffnen der Hilfe angefordert, auch per Tas
 test('Flugzeughilfe gruppiert Klartext sicher, aktualisiert den Verlauf und scrollt nur in der Meldungsliste',()=>{
     const { setting, hover, tick, popup, window, help }=fixture();
     setting.dataset.aircraft='TST001';
-    setting.dataset.help='TST001\n48°, 7°\n\n30.12.2026 01:02:03 UTC · ACARS H1\nGATE <A>';
+    setting.dataset.help='TST001\n48°, 7°\n\n↑ 30.12.2026 01:02:03 UTC\nACARS H1 · Shannon\nGATE <A>';
     hover(); tick(400);
     const [summary,list]=popup.children;
     assert.equal(summary.textContent,'TST001\n48°, 7°');
     assert.equal(list.className,'flight-reports');
-    assert.equal(list.children[0].firstElementChild.textContent,'30.12.2026 01:02:03 UTC · ACARS H1');
-    assert.equal(list.children[0].children[1],'\nGATE <A>');
+    assert.equal(list.children[0].firstElementChild.textContent,'↑ 30.12.2026 01:02:03 UTC');
+    assert.equal(list.children[0].children[1],'\nACARS H1 · Shannon\nGATE <A>');
     Object.assign(list,{scrollTop:90,scrollHeight:180,clientHeight:90});
     const event=setting.fire('wheel',{deltaY:-30});
     assert.ok(event.prevented && event.stopped);
     assert.equal(list.scrollTop,60);
     window.fire('scroll',{target:list});
     assert.equal(popup.hidden,false);
-    setting.dataset.help+='\n\n30.12.2026 01:05:00 UTC · ACARS H1\nGATE B';
+    setting.dataset.help+='\n\n↓ 30.12.2026 01:05:00 UTC\nAnmelden · Frequenzbericht · Reykjavík';
     hover(setting,'pointermove');
     assert.equal(list.children.length,2);
+    assert.equal(list.children[1].firstElementChild.textContent,'↓ 30.12.2026 01:05:00 UTC');
+    assert.equal(list.children[1].children[1],'\nAnmelden · Frequenzbericht · Reykjavík');
     assert.equal(list.scrollTop,60);
     help.hide();
     assert.equal(setting.listeners.wheel.length,0);

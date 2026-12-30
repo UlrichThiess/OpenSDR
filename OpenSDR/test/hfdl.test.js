@@ -62,7 +62,7 @@ test('HFDL-Testsignal durch I/Q, USB, Audiofilter, WASM und Paketprüfung',()=>{
     const model=new HfdlAircraft();
     model.receive(item,0);
     const [row]=model.snapshot(0);
-    assert.match(row.reportText,/^↓ 01\.01\.1970 00:00:00 UTC · ADS-C · Shannon/);
+    assert.match(row.reportText,/^↓ 01\.01\.1970 00:00:00 UTC\nADS-C · Shannon/);
     assert.match(row.reportText,/35000 ft · 480 kn · 90°/);
     assert.doesNotMatch(row.reportText,/TEST\.ADS/);
     assert.equal(item.call,'TST001');
@@ -216,7 +216,7 @@ test('Performance und ACARS bleiben mit Empfangszeit beim Flugzeug, auch nach Ka
     model.receive(item,now+1);
     const [row]=model.snapshot(now+2);
     assert.equal(row.reports.length,1);
-    assert.match(row.reportText,/^↓ 30\.12\.2026 23:59:58 UTC · Performance · Shannon · Kanal-ID 2\n23:59:40 UTC/);
+    assert.match(row.reportText,/^↓ 30\.12\.2026 23:59:58 UTC\nPerformance · Shannon · Kanal-ID 2\n23:59:40 UTC/);
     assert.match(row.reportText,/10 empfangen, 2 fehlerhaft, 3 gesendet, 2 beim ersten Versuch bestätigt/);
     assert.match(row.reportText,/259 empfangen, 5 fehlerhaft oder verpasst/);
     assert.match(row.reportText,/Frequenzwechsel 259 .*HFDL deaktiviert 6 s/);
@@ -230,7 +230,7 @@ test('Performance und ACARS bleiben mit Empfangszeit beim Flugzeug, auch nach Ka
     model.receive({...acars,message:'UNKNOWN'},now+3300);
     model.receive({...acars,call:item.call,gs:3,message:'FINAL'},now+4000);
     assert.equal(row.reports.length,4);
-    assert.match(row.reportText,/\n\n31\.12\.2026 00:00:01 UTC · ACARS H1 · Shannon\nGATE 14\nCALL OPS\n\n31\.12\.2026 00:00:01 UTC · ACARS H1 · Ohne Klartext · Shannon\n\n31\.12\.2026 00:00:02 UTC · ACARS H1 · Reykjavík\nFINAL$/);
+    assert.match(row.reportText,/\n\n31\.12\.2026 00:00:01 UTC\nACARS H1 · Shannon\nGATE 14\nCALL OPS\n\n31\.12\.2026 00:00:01 UTC\nACARS H1 · Ohne Klartext · Shannon\n\n31\.12\.2026 00:00:02 UTC\nACARS H1 · Reykjavík\nFINAL$/);
     assert.doesNotMatch(row.reportText,/OTHER|UNKNOWN/);
     assert.equal(model.snapshot(now+4000).length,2);
     for(let i=0;i<210;i++) model.receive({...acars,gs:3,message:String(i)},now+5000+i);
@@ -264,14 +264,14 @@ test('Textlose HFDL-Meldungen zeigen Typ, Empfangszeit und Bodenstation beim zug
         'Anmeldebestätigung','Wiederanmeldung bestätigt','ACARS _d · Empfangsbestätigung · Block 2',
         'ACARS _d · Allgemeine Antwort','ACARS SA · Statusmeldung','ACARS H1 · Wiederholung',
         'ACARS H1','Systemtabelle','Systemtabelle angefordert','Echomeldung','Datenmeldung'
-    ].map(label=>'↑ 30.12.2026 00:25:23 UTC · '+label+' · Shannon'+(label==='ACARS H1' ? '\nGATE 14' : '')));
+    ].map(label=>'↑ 30.12.2026 00:25:23 UTC\n'+label+' · Shannon'+(label==='ACARS H1' ? '\nGATE 14' : '')));
     assert.equal(row.count,row.reports.length);
     assert.equal(row.reportText,row.reports.join('\n\n'));
     model.receive({gs:7,ac:42,link:'LOGON',kind:'Frequency',icao:row.icao},now+1000);
-    assert.match(row.reportText,/00:25:24 UTC · Anmeldeanfrage · Frequenzbericht · Shannon$/);
+    assert.match(row.reportText,/00:25:24 UTC\nAnmelden · Frequenzbericht · Shannon$/);
     model.receive({gs:7,ac:42,link:'LOGOFF',icao:row.icao},now+2000);
     receive([0x1d]);
-    assert.match(row.reportText,/00:25:25 UTC · Abmeldeanfrage · Shannon$/);
+    assert.match(row.reportText,/00:25:25 UTC\nAbmeldeanfrage · Shannon$/);
 });
 
 test('Gleiche ACARS-Texte in Gegenrichtung bleiben sichtbar, unbekannte Richtung bleibt offen',()=>{
@@ -283,9 +283,9 @@ test('Gleiche ACARS-Texte in Gegenrichtung bleiben sichtbar, unbekannte Richtung
     model.receive(item,3000);
     const [row]=model.snapshot(3000);
     assert.deepEqual(row.reports,[
-        '↑ 01.01.1970 00:00:00 UTC · ACARS H1 · Shannon\nTEST',
-        '↓ 01.01.1970 00:00:01 UTC · ACARS H1 · Shannon\nTEST',
-        '01.01.1970 00:00:03 UTC · ACARS H1 · Shannon\nTEST'
+        '↑ 01.01.1970 00:00:00 UTC\nACARS H1 · Shannon\nTEST',
+        '↓ 01.01.1970 00:00:01 UTC\nACARS H1 · Shannon\nTEST',
+        '01.01.1970 00:00:03 UTC\nACARS H1 · Shannon\nTEST'
     ]);
 });
 
