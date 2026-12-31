@@ -118,7 +118,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
         if (silent === next) return;
         silent = next;
         if (!silent) return;
-        // ADS-B liefert keine Audiobloecke, die die alte Anzeige ersetzen koennten.
+        // Keine alten Kurven oder Wasserfallzeilen in die neue Betriebsart uebernehmen.
         analysis.reset();
         resetHistory();
         smooth.fill(-120);

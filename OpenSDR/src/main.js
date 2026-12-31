@@ -109,7 +109,7 @@ import { DemoSource } from './demo.js';
 import { initFavorites, normalizeFavorites, sortFavorites, saveStationFavorite, isFavoriteActive } from './favorites.js';
 import { initStationMenu } from './station-menu.js';
 import { initFavoriteSortMenu } from './favorite-sort-menu.js';
-import { initLayout } from './layout.js';
+import { decodesBeforeAudioFilter, initLayout } from './layout.js';
 import { initSettingsMenu, storeBackup } from './settings-backup.js';
 import { settingsStateKey, hasNewLocalSettings } from './settings-storage.js';
 import { initVersionCheck } from './version-view.js';
@@ -417,7 +417,7 @@ async function searchDabChannels() {
 
 function updateReceptionPanels() {
     cw.sync(state, receiverSource());
-    audioView?.setSilent(state.playing && ['ADS-B','AIS'].includes(state.mode));
+    audioView?.setSilent(decodesBeforeAudioFilter(state.mode));
     layout.setReception(state.mode, state.playing, $('all-panels').checked, cw.ndb);
 }
 

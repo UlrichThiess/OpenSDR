@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.1.6 – Audiofenster · 31. Dezember 2026
+
+Beim Wechsel zu ADS-B, AIS, DAB, DVB, DMR oder DRM klappt das Audiofenster zu. Audiospektrum und Audiowasserfall werden geleert. Die Tonwiedergabe und das gespeicherte Fensterlayout bleiben erhalten.
+
 ## 2.9.1.5 – Digital Radio Mondiale · 31. Dezember 2026
 
 **DRM30** empfängt digitalen Rundfunk über USB-Empfänger und KiwiSDR. Das DRM-Fenster zeigt die Programme, die Audioqualität in der Kopfzeile, Radiotext und übertragene Bilder. AAC, HE-AAC und xHE-AAC werden lokal dekodiert.

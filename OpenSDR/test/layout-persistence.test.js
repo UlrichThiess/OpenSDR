@@ -1338,34 +1338,71 @@ test('Verschieben oder Abbrechen oeffnet das eingeklappte Audiofenster nicht', (
     });
 });
 
-test('ADS-B klappt Audio nur waehrend des Empfangs zu und erhaelt das gespeicherte Layout',()=>{
+const beforeAudioFilter = ['ADS-B','AIS','DAB','DVB','DMR','DRM'];
+
+test('Decoder vor dem Audiofilter klappen Audio bei Auswahl und Start zu und erhalten das Layout',()=>{
     for (const folded of [false,true]) fixture(memory(),({layout,panels})=>{
         const audio = panels.audio.querySelector('.panel-content');
         if (folded) panels.audio.querySelector('.panel-toggle').fire('click');
         layout.setReception('ADS-B',false,true);
         assert.equal(audio.hidden,folded);
-        layout.setReception('ADS-B',true,true);
-        assert.equal(audio.hidden,true);
-        assert.equal(layout.snapshot().collapsed.audio,folded);
-        layout.setReception('ADS-B',true,false);
-        layout.setReception('USB',true,false);
-        assert.equal(audio.hidden,folded);
-        layout.setReception('ADS-B',true,false);
-        assert.equal(audio.hidden,true);
-        layout.setReception('ADS-B',false,false);
-        assert.equal(audio.hidden,folded);
+        for (const mode of beforeAudioFilter) {
+            layout.setReception('AM',false,true);
+            layout.setReception(mode,false,true);
+            assert.equal(audio.hidden,true,mode);
+            assert.equal(layout.snapshot().collapsed.audio,folded);
+            layout.showPanel('audio');
+            layout.setReception(mode,false,false);
+            assert.equal(audio.hidden,false);
+            layout.setReception(mode,true,false);
+            assert.equal(audio.hidden,true,mode);
+            layout.setReception(mode,false,false);
+            assert.equal(audio.hidden,folded);
+            layout.setReception(mode,true,true);
+            assert.equal(audio.hidden,true);
+            layout.setReception('USB',true,true);
+            assert.equal(audio.hidden,folded);
+        }
     });
 });
 
-test('Separiertes Audiofenster kehrt nach ADS-B an seinen Platz zurueck',()=>{
+test('Audio bleibt von Hand aufklappbar und wird erst beim naechsten Decoderwechsel erneut zugeklappt',()=>{
+    fixture(memory(),({layout,panels})=>{
+        const audio = panels.audio.querySelector('.panel-content');
+        layout.setReception('AM',true,true);
+        for (const mode of beforeAudioFilter) {
+            layout.setReception(mode,true,true);
+            assert.equal(audio.hidden,true,mode);
+            assert.equal(layout.snapshot().collapsed.audio,false);
+            panels.audio.querySelector('.panel-toggle').fire('click');
+            layout.setReception(mode,true,false);
+            layout.setReception(mode,true,true);
+            assert.equal(audio.hidden,false,mode);
+        }
+        layout.setReception('DAB',true,true);
+        layout.setReception('DRM',true,true);
+        assert.equal(audio.hidden,true);
+        assert.equal(layout.snapshot().collapsed.audio,false);
+        for (const mode of ['AM','NBFM','WBFM','USB','LSB','CW','RTTY','SSTV','WFAX','FT4','FT8',
+            'DCF77','DGNSS','APRS','NAVTEX','HFDL','STANAG']) {
+            layout.setReception(mode,true,true);
+            assert.equal(audio.hidden,false,mode);
+        }
+    });
+});
+
+test('Separiertes Audiofenster kehrt nach mehreren Decoderwechseln an seinen Platz zurueck',()=>{
     fixture(memory(),state=>{
         const opened = desktopFixture(state), {layout,panels} = state;
         layout.setReception('AM',true,false);
         mouseDrag(state,'side','audio').fire('pointerup',{buttons:0,clientX:-7});
         assert.equal(panels.audio.parentElement,opened[0].child.document.body);
-        layout.setReception('ADS-B',true,false);
-        assert.ok(opened[0].child.closed);
-        assert.ok(panels.audio.querySelector('.panel-content').hidden);
+        for (const mode of beforeAudioFilter) {
+            layout.setReception(mode,true,false);
+            assert.ok(opened[0].child.closed);
+            assert.ok(panels.audio.querySelector('.panel-content').hidden);
+            assert.equal(opened.length,1);
+        }
         layout.setReception('AM',true,false);
         assert.equal(panels.audio.parentElement,opened[1].child.document.body);
     });

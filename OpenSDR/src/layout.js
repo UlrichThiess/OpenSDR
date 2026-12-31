@@ -142,6 +142,12 @@ export function normalizeLayout(value) {
     return result;
 }
 
+// Diese Decoder verarbeiten I/Q oder den FM-Diskriminator vor dem Audiofilter.
+// Eine anschliessende Tonwiedergabe ist davon unabhaengig.
+export function decodesBeforeAudioFilter(mode) {
+    return ['ADS-B', 'AIS', 'DAB', 'DVB', 'DMR', 'DRM'].includes(mode);
+}
+
 // Sichtbarkeit und gespeicherter Einklappzustand bleiben unabhaengig.
 export function receptionPanels(mode, playing, all, ndb = false) {
     const broadcast = mode === 'WBFM' || mode === 'DAB';
@@ -652,29 +658,34 @@ export function initLayout({ onStorageError = () => {}, onPopupError = () => {},
     });
     for (const panel of Object.values(panels)) sizeObserver.observe(panel);
     window.addEventListener('pagehide', save);
-    let wasPlaying = false;
+    let wasPlaying = false, previousMode;
     function setReception(mode, playing, all, ndb = false) {
         const starting = playing && !wasPlaying;
+        const stopping = !playing && wasPlaying;
+        const modeChanged = previousMode != null && previousMode !== mode;
+        previousMode = mode;
         wasPlaying = playing;
         const visibility = receptionPanels(mode,playing,all,ndb);
         if (pendingReveal && pendingReveal.mode !== mode && !(pendingReveal.id === 'adsb' && mode === 'HFDL')) pendingReveal = null;
         const changes = Object.keys(visibility).filter(id => Boolean(panels[id].hidden) !== !visibility[id]);
-        const silent = playing && (mode === 'ADS-B' || mode === 'AIS');
-        const switchAudio = silent !== (savedAudio != null);
+        // Manuelles Aufklappen bis zum naechsten Wechsel respektieren.
+        const foldAudio = (modeChanged || starting) && decodesBeforeAudioFilter(mode);
+        const restoreAudio = savedAudio != null && !foldAudio && (modeChanged || stopping);
+        const switchAudio = foldAudio || restoreAudio;
         if (starting) {
             // Auch nach einer Popup-Sperre beim Programmstart erneut versuchen.
             for (const id of Object.keys(panels)) {
-                if (!(id==='audio' && silent) && !changes.includes(id)) resumePanel(id);
+                if (!(id==='audio' && foldAudio) && !changes.includes(id)) resumePanel(id);
             }
         }
         if (!changes.length && !switchAudio) return;
         if (drag && (changes.includes(drag.panel.dataset.panel) || (switchAudio && drag.panel === panels.audio))) finishDrag(true);
-        // Die temporaere Audiopause darf das gespeicherte Layout nicht aendern.
-        if (switchAudio && silent) {
-            savedAudio = collapsed.audio;
+        // Auch bei mehreren Wechseln die urspruengliche Fensterstellung behalten.
+        if (foldAudio) {
+            savedAudio ??= collapsed.audio;
             desktop.suspend('audio');
             setCollapsed('audio', true);
-        } else if (switchAudio) {
+        } else if (restoreAudio) {
             setCollapsed('audio', savedAudio);
             savedAudio = undefined;
             resumePanel('audio');
