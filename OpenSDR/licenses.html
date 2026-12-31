@@ -171,6 +171,10 @@ nav { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 24px; } li { mar
 <tr><td>Kurzwelle</td><td>Nagoya DXers Circle, <a href="https://ndxc.info/freqdb/" target="_blank" rel="noopener">Aoki B26</a>, <a href="https://ndxc.info/wordpress/wp-content/uploads/freqdb/sked.csv" target="_blank" rel="noopener">CSV</a></td><td>Abgleich mit EiBi und HFCC. Nur Daten zu 69 fehlenden Frequenzen im Bereich von 3 bis unter 30 MHz sind enthalten.</td></tr>
 <tr><td>Digital Radio Mondiale</td><td><a href="https://www.drm.org/drm-in-the-world/broadcast-schedule/" target="_blank" rel="noopener">DRM Consortium, Broadcast Schedule</a></td><td>Bestätigte KW-Sendezeiten für B26 und indische Mittelwellensender.</td></tr>
 <tr><td>Wetterfunk und Wetterfax</td><td>NOAA / National Weather Service, <a href="https://www.weather.gov/nwr/station_search" target="_blank" rel="noopener">NWR Station Search</a>, <a href="https://www.weather.gov/source/nwr/JS/ccl-data.js" target="_blank" rel="noopener">Standortdaten</a>, <a href="https://www.weather.gov/media/marine/rfax.pdf" target="_blank" rel="noopener">Worldwide Marine Radiofacsimile Broadcast Schedules</a> vom 7. März 2025</td><td>Eigene Zusammenstellung von Frequenzen, Standorten, Betriebsfenstern und Bildstarts. Keine laufenden Ausfallmeldungen. <a href="https://www.weather.gov/disclaimer" target="_blank" rel="noopener">NWS-Nutzungshinweise</a>.</td></tr>
+<tr><td>DMR</td><td><a href="https://www.etsi.org/deliver/etsi_ts/102300_102399/10236101/02.07.01_60/ts_10236101v020701p.pdf" target="_blank" rel="noopener">ETSI TS 102 361-1 V2.7.1</a></td><td>Eigene Implementierung der 4FSK-Demodulation, Synchronisation, Rufsignalisierung und Fehlerprüfung in JavaScript.</td></tr>
+<tr><td>DMR-Sprachdecoder</td><td><a href="https://github.com/szechyjs/mbelib/tree/9a04ed5c78176a9965f3d43f7aa1b1f5330e771f" target="_blank" rel="noopener">mbelib</a>, Copyright (C) 2010 mbelib Author</td><td>ISC. AMBE+2-Empfang in WebAssembly. <a href="third_party/mbelib/COPYRIGHT" target="_blank" rel="noopener">Lizenz</a>, <a href="third_party/mbelib/README.md" target="_blank" rel="noopener">Patenthinweis des Projekts</a> und <a href="third_party/mbelib/OPENSDR.md" target="_blank" rel="noopener">Bauanleitung</a>.</td></tr>
+<tr><td>DMR-Testsignal</td><td><a href="https://github.com/nostar/DroidStar/tree/53aa878632b5e9329e43fab87ecee768312dcc0f" target="_blank" rel="noopener">DroidStar</a>, <a href="https://github.com/g4klx/MMDVMHost/tree/3d7f5c183555cde9b1baee47804cc72004cdfa85" target="_blank" rel="noopener">MMDVMHost</a>, <a href="https://github.com/g4klx/DMRGateway/tree/45135141068e2f3581806c5c1600237841daa93e" target="_blank" rel="noopener">DMRGateway</a></td><td>Externe Werkzeuge zur Kodierung eigener synthetischer Vokale und zur Erzeugung von Referenzrahmen. Die Sprachbeispiele von DMRGateway dienten ausschließlich dem Hörtest. Die Werkzeuge und fremden Aufnahmen werden nicht mitgeliefert.</td></tr>
+<tr><td>STANAG 4285</td><td><a href="https://priyom.org/military-stations/france/navy" target="_blank" rel="noopener">Priyom</a> (CC BY-NC-SA 4.0), <a href="https://www.udxf.nl/CARB.pdf" target="_blank" rel="noopener">UDXF</a>, <a href="https://i56578-swl.blogspot.com/2018/02/french-navy-fue-stanag-4285.html" target="_blank" rel="noopener">I56578</a> und [weitere Empfangsberichte](BANDPLAN.md#stanag-4285)</td><td>Eigene Zusammenstellung technischer Angaben zu Frequenzen, Rufzeichen und Zeichenformaten.</td></tr>
 <tr><td>HFDL und Bodenstationen</td><td><a href="https://github.com/szpajder/dumphfdl" target="_blank" rel="noopener">dumphfdl</a> von Tomasz Lemiech, Systemtabelle 52</td><td>GPL-3.0-or-later. Empfang eines USB-Kanals in WebAssembly, Rahmenauswertung und Testsignal in JavaScript. Enthält libfec von Phil Karn, Copyright 2004, LGPL.</td></tr>
 <tr><td>HFDL-Signalverarbeitung</td><td><a href="https://github.com/jgaeddert/liquid-dsp" target="_blank" rel="noopener">liquid-dsp 1.6.0</a> von Joseph Gaeddert</td><td>MIT. Die für den Demodulator benötigten DSP-Funktionen.</td></tr>
 <tr><td>ACARS über HFDL</td><td><a href="https://github.com/szpajder/libacars" target="_blank" rel="noopener">libacars</a> von Tomasz Lemiech</td><td>MIT, einschließlich ASN.1 von Lev Walkin (BSD). Quellarchive, Lizenzen und Bauanleitung in <a href="third_party/hfdl/README.md" target="_blank" rel="noopener">third_party/hfdl</a>.</td></tr>
@@ -1109,6 +1113,21 @@ SOFTWARE.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+</pre></details>
+<details><summary>DMR: mbelib (ISC)</summary><pre>Copyright (C) 2010 mbelib Author
+GPG Key ID: 0xEA5EFE2C (9E7A 5527 9CDC EBF7 BF1B  D772 4F98 E863 EA5E FE2C)
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot; AND ISC DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS.  IN NO EVENT SHALL ISC BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
+OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
 </pre></details>
 <details><summary>libacars und ASN.1</summary><pre>libacars, Copyright (c) 2018-2026 Tomasz Lemiech &lt;szpajder@gmail.com&gt;
 

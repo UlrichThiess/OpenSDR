@@ -390,7 +390,7 @@ export function stationMode(row) {
 
 // Bandbreiten der Signalrahmen in Hz. Kanalplaene liefern die Breite
 // direkt. Fuer Sendeplaene und Beobachtungen gelten die Werte der Skala.
-export const channelWidths = Object.freeze({ CW: 50, RTTY: 500, SSTV: 3000, HFDL: 3000, STANAG: 3300, WFAX: faxSignalWidth, NAVTEX: navtexWidth, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
+export const channelWidths = Object.freeze({ DMR: 12500, CW: 50, RTTY: 500, SSTV: 3000, HFDL: 3000, STANAG: 3300, WFAX: faxSignalWidth, NAVTEX: navtexWidth, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
 export function stationWidth(row) {
     if (row.width > 0) return row.width;
     if (row.mode==='APRS') return aprsWidth(row.hz ?? Math.round(row.khz*1000));

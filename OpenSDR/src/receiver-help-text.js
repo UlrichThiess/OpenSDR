@@ -439,6 +439,15 @@ export const modeHelp = [
         }
     },
     {
+        mode: 'DMR', selector: '.mode[data-mode="DMR"]',
+        text: {
+            de: 'Digital Mobile Radio mit zwei Zeitschlitzen. 12,5 kHz Kanalbreite. Auto gibt den ersten offenen Sprachruf wieder. Filter {bandwidth}.',
+            en: 'Digital Mobile Radio with two time slots. 12.5 kHz channel. Auto plays the first clear voice call. Filter {bandwidth}.',
+            fr: 'Digital Mobile Radio à deux créneaux. Canal de 12,5 kHz. Auto diffuse le premier appel vocal en clair. Filtre {bandwidth}.',
+            it: 'Digital Mobile Radio con due slot. Canale da 12,5 kHz. Auto riproduce la prima chiamata in chiaro. Filtro {bandwidth}.'
+        }
+    },
+    {
         mode: 'NBFM', selector: '.mode[data-mode="NBFM"]',
         text: {
             de: 'Schmalband-FM für analogen Sprechfunk. Empfangsfilterbandbreite: {bandwidth}, per Rechtsklick im Spektrum oder Wasserfall wählbar. Ein schmalerer Filter verringert Rauschen und Nachbarkanäle, kann aber die Sprache verzerren.',

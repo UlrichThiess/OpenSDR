@@ -236,7 +236,8 @@ test('F1ZBU bleibt ein Multimode-Relais mit einer Eingabe in Liste und Skala', (
         assert.equal(stationHelp(row).split('\n').at(-1),'-1.6 MHz : 431.425 MHz');
         const [group] = dialEntries({min:433024999,max:433025001,country:'FR',plan:dialPlan('1','FR'),index:stationIndex(rows),query});
         assert.equal(group.help,stationHelp(row));
-        const first = toggleRepeater({hz:433025000,mode:'NBFM',tunedStation:row});
+        assert.equal(row.mode,'DMR');
+        const first = toggleRepeater({hz:433025000,mode:'DMR',tunedStation:row});
         assert.equal(first.hz,431425000);
         assert.equal(toggleRepeater({...first,tunedStation:first.station}).hz,433025000);
     }

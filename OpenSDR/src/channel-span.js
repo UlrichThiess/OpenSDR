@@ -6,6 +6,7 @@ export const hasChannelSpan = mode => mode==='HFDL' || mode==='APRS' || mode==='
 
 // Gemeinsame Wahl fuer Empfaenger, Filter, Pegelmesser und Skala.
 export function channelScheme(mode,hz) {
+    if (mode==='DMR') return 'NBFM';
     if (mode==='STANAG') return stanagScheme(hz);
     if (mode==='HFDL') return 'USB';
     if (mode==='SSTV') return sstvScheme(hz);

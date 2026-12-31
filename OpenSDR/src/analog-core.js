@@ -1,3 +1,4 @@
+import { DmrDecoder } from './dmr/decoder.js';
 import { dgnssTone } from './dgnss/decoder.js';
 import { dcfTone } from './dcf77/decoder.js';
 import { rttyTone } from './rtty.js';
@@ -15,6 +16,7 @@ export class AnalogCore {
         const reset = JSON.stringify([config.rate, config.outputRate, config.reset, config.audioGeneration]);
         if (reset !== this.resetKey) {
             this.resetKey = reset;
+            this.dmr=null;
             this.rds = new RdsDecoder(data => this.messages.push(structuredClone(data)));
             this.rds.setSampleRate(config.rate, config.mode.scheme === 'WBFM' ? config.mode.bandwidth : undefined);
             this.filter = new AudioFilterProcessor(config.outputRate, config.filter);
@@ -22,6 +24,9 @@ export class AnalogCore {
                 sampleRate: config.outputRate,
                 play: (left, right) => {
                     const start = this.measuring ? performance.now() : 0;
+                    // Den FM-Diskriminator vor dem Audiofilter auswerten. Nur
+                    // dekodierte Sprache oder Stille an die Lautsprecher geben.
+                    if (this.dmr) left=right=this.dmr.process(left,this.dmrSlot);
                     const [l, r] = this.filter.process(left, right);
                     const filtered = this.measuring ? performance.now() : 0;
                     // Bibliothekspools nicht durch Transferieren ihrer Buffer abtrennen.
@@ -34,6 +39,14 @@ export class AnalogCore {
         }
         const key = JSON.stringify(controls);
         if (key !== this.controlsKey) { this.audio.configureAudio(controls); this.controlsKey = key; }
+        if (config.mode.dmr) {
+            if (!this.dmr || this.frequency!==block.frequency || this.gaps!==config.gaps) {
+                this.dmr=new DmrDecoder(config.outputRate);
+                this.frequency=block.frequency;
+                this.gaps=config.gaps;
+            }
+            this.dmrSlot=config.dmrSlot;
+        } else this.dmr=null;
         this.audio.setMode(config.mode);
         if (config.mode.scheme === 'WBFM') this.rds.setBandwidth(config.mode.bandwidth ?? 150000);
         this.rds.setEnabled(config.rdsEnabled);
@@ -45,7 +58,7 @@ export class AnalogCore {
         const decoded = measure ? now() : 0;
         this.audio.receiveSamples(block);
         const finished = now();
-        return { ...this.pcm, workMs: finished - start, messages: this.messages, stationName: this.rds.stationName, diagnostics: this.rds.diagnostics(),
+        return { ...this.pcm, ...(this.dmr && {dmr:this.dmr.events}), workMs: finished - start, messages: this.messages, stationName: this.rds.stationName, diagnostics: this.rds.diagnostics(),
             timings: measure ? { 'Konfiguration Worker': configured - start, 'RDS Worker': decoded - configured,
                 ...rdsTimings, 'Audiofilter Worker': this.filterMs, 'Audio-Kopie Worker': this.copyMs,
                 'Demodulation Worker': Math.max(0, finished - decoded - this.filterMs - this.copyMs),

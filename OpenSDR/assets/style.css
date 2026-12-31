@@ -729,16 +729,16 @@ button.adsb-row:is(:hover,:focus-visible) { background: #2a4258; }
     [data-panel=ft8] .panel-bar.has-caption { grid-template-columns: minmax(0, 1fr) 44px; }
     [data-panel=ft8] .panel-bar #ft8-caption { grid-column: 1 / -1; }
 }
-:is([data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar.has-caption { grid-template-columns: minmax(0, 1fr) clamp(44px, 22%, 76px) minmax(0, 1fr); }
-:is([data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar .panel-grip { padding-inline: 1px; }
-#stanag-quality, #navtex-quality, #cw-quality, #rtty-quality, #ft8-quality, #dcf-quality, #dgnss-quality, #adsb-quality, #ais-quality, #aprs-quality, #sstv-quality, #wfax-quality { --rate-fill: 0%; --rate-color: #45c79b; display: grid; gap: 2px; font: 500 11px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-#stanag-caption, #navtex-caption, #cw-caption, #rtty-caption, #ft8-caption, #dcf-caption, #dgnss-caption, #sstv-caption, #wfax-caption { font-size: 11px; text-align: right; overflow-wrap: anywhere; white-space: normal; padding: 0 2px; max-width: 100%; }
+:is([data-panel=dmr], [data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar.has-caption { grid-template-columns: minmax(0, 1fr) clamp(44px, 22%, 76px) minmax(0, 1fr); }
+:is([data-panel=dmr], [data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar .panel-grip { padding-inline: 1px; }
+#dmr-quality, #stanag-quality, #navtex-quality, #cw-quality, #rtty-quality, #ft8-quality, #dcf-quality, #dgnss-quality, #adsb-quality, #ais-quality, #aprs-quality, #sstv-quality, #wfax-quality { --rate-fill: 0%; --rate-color: #45c79b; display: grid; gap: 2px; font: 500 11px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#dmr-caption, #stanag-caption, #navtex-caption, #cw-caption, #rtty-caption, #ft8-caption, #dcf-caption, #dgnss-caption, #sstv-caption, #wfax-caption { font-size: 11px; text-align: right; overflow-wrap: anywhere; white-space: normal; padding: 0 2px; max-width: 100%; }
 .rtty-settings { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); align-items: center; gap: 5px 8px; font-size: 12px; }
 .rtty-settings label { color: #bcd0df; }
 .rtty-settings select { min-width: 0; width: 100%; padding: 4px; font-size: 12px; background: #1b2b3b; border: 1px solid #394d60; color: #e5f1f8; border-radius: 5px; }
 @container (max-width: 300px) {
-    :is([data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar .panel-toggle { flex-basis: 24px; width: 24px; }
-    :is([data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar .panel-grip { font-size: 12px; }
+    :is([data-panel=dmr], [data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar .panel-toggle { flex-basis: 24px; width: 24px; }
+    :is([data-panel=dmr], [data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar .panel-grip { font-size: 12px; }
     .rtty-card { padding-inline: 6px; }
     .rtty-settings { column-gap: 3px; font-size: 11px; }
     .rtty-settings select { padding-inline: 1px; font-size: 11px; }
@@ -756,7 +756,7 @@ button.adsb-row:is(:hover,:focus-visible) { background: #2a4258; }
 [data-panel=stanag] .panel-bar .panel-grip { white-space: normal; line-height: 1.15; }
 .dock-panel[data-panel=navtex] { height: 300px; min-height: 160px; }
 .dock-panel[data-panel=cw] { height: 224px; min-height: 160px; }
-.stanag-card, .navtex-card, .cw-card { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; padding: 9px; gap: 6px; }
+.dmr-card, .stanag-card, .navtex-card, .cw-card { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; padding: 9px; gap: 6px; }
 #stanag-status, #navtex-status, #cw-status, #cw-site { font-size: 12px; color: #b7cbdc; font-variant-numeric: tabular-nums; }
 #cw-site { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #60e8ac; }
 #stanag-text, #navtex-text, #cw-text, #rtty-text, #ft8-text { flex: 1 1 auto; min-height: 50px; overflow: auto; margin: 0; padding: 8px; border-radius: 5px;
@@ -1445,3 +1445,14 @@ body.desktop-host { min-width: 280px; min-height: 100dvh; }
 .muf-dialog .kiwi-heading { cursor: grab; touch-action: none; user-select: none; }
 .desktop-host .muf-dialog .kiwi-heading { cursor: default; }
 .desktop-host .muf-dialog[open][data-maximized=true] { --map-margin: 0px; border: 0; border-radius: 0; }
+
+.dmr-select { display:flex; align-items:center; gap:8px; color:#bcd0df; font-size:12px; }
+.dmr-select select { flex:1; min-width:64px; }
+.dmr-row { display:grid; grid-template-columns:40px minmax(0,1fr); align-items:center; padding:5px 0; border-top:1px solid #2d3f51; font:12px/1.35 system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+.dmr-row strong { grid-row:1 / 3; color:#b7cbdc; }
+.dmr-row small { grid-column:2; color:#a2b8c9; font-size:11px; }
+.dmr-row span { overflow-wrap:anywhere; }
+.dmr-row.dmr-audible :is(strong,span) { color:#60e8ac; }
+#dmr-history { flex:1 1 auto; min-height:46px; max-height:190px; overflow:auto; background:#0b141f; font:11px/1.45 ui-monospace,monospace; color:#bbcede; border-radius:4px; }
+#dmr-history div { padding:4px 6px; border-bottom:1px solid #263749; }
+#dmr-history div:first-child { color:#77dad2; }

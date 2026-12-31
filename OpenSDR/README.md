@@ -282,6 +282,18 @@ Zum Testen ohne Empfänger unter **Einstellungen → Quelle** das **Testsignal**
 
 ![RTTY-Testsignal mit 50 Baud, 85 Hz Shift und den gemessenen Tonfrequenzen](../screenshots/rtty.jpg)
 
+## DMR
+
+Mit RTL-SDR oder RSPduo in der Senderliste nach **DMR** suchen und ein Relais auswählen. Senderliste und Radioskala stellen **DMR** und 12,5 kHz Filterbreite ein. Bei manueller Abstimmung **DMR** wählen oder **Umschalt+D** drücken. Für analoge Rufe auf einem gemischten Relais auf **NFM** wechseln.
+
+Das DMR-Fenster zeigt beide Zeitschlitze unabhängig voneinander. **CC** bezeichnet den Color Code. Links vom Pfeil steht die Absender-ID, rechts die Gesprächsgruppe (**TG**) oder die Ziel-ID eines Einzelrufs. Die grüne Zeile zeigt die Wiedergabe. **Auto** folgt dem ersten unverschlüsselten Sprachruf. **TS 1** oder **TS 2** legt den Zeitschlitz fest. Die Auswahl bleibt gespeichert. Die Liste führt die letzten 100 Rufe seit dem Empfangsstart oder Frequenzwechsel mit UTC-Uhrzeit auf.
+
+Der Qualitätsbalken zeigt, wie gut die empfangenen Symbole zu den vier erwarteten Frequenzstufen passen. Der Wert ist keine Bitfehlerrate. Der Decoder wertet das Signal vor dem Audiofilter aus. Er prüft die Rufinformationen im Kopf und in den wiederholten Sprachblöcken, sodass auch der Einstieg in einen laufenden Ruf möglich ist. Als verschlüsselt erkannte Rufe bleiben stumm. Die Wiedergabe unterstützt konventionellen DMR-Sprechfunk. Dateninhalte und eine automatische Kanalverfolgung im Bündelfunk (Tier III) sind nicht enthalten. DMR steht bei KiwiSDR nicht zur Verfügung.
+
+**Test ohne Antenne** – Unter **Einstellungen → Quelle → Testsignal** die Betriebsart **DMR** wählen und den Empfang starten. Bei CC 1 erscheinen auf TS 1 **101 → TG 9** und auf TS 2 **102 → TG 262**. Beide übertragen synthetische Vokale in unterschiedlicher Tonlage.
+
+Die [Bauanleitung für Sprachdecoder und Testsignal](third_party/mbelib/OPENSDR.md) beschreibt den optionalen Neubau. Der normale Build verwendet die mitgelieferten Daten.
+
 ## STANAG 4285
 
 In der Senderliste unter **Daten · Satelliten · SRD → STANAG 4285** einen Kanal wählen oder nach **STANAG FUE**, **ITA2** oder **5N1** suchen. Die 83 [dokumentierten Frequenzen](BANDPLAN.md#stanag-4285) umfassen auch zeitweilige Tests. Ein Klick in der Liste oder Radioskala wählt **STANAG** mit dem passenden Seitenband. Das Erklärungsfenster nennt Seitenband und beobachtetes Textformat.

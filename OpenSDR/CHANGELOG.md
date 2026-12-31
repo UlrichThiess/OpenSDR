@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.9.1.4 – DMR · 31. Dezember 2026
+
+**DMR** empfängt digitalen Sprechfunk mit RTL-SDR und RSPduo. Das neue Fenster zeigt für beide Zeitschlitze den Color Code, die Absender-ID und die Gesprächsgruppe oder Ziel-ID. Die Wiedergabe folgt automatisch einem offenen Ruf oder bleibt auf dem gewählten Zeitschlitz. Verschlüsselte Rufe bleiben stumm.
+
+Senderliste und Radioskala schalten bei 4.434 als DMR gekennzeichneten Relais auf den Decoder. Das Testsignal enthält zwei gleichzeitige Gruppenrufe.
+
 ## 2.9.1.3 – Betriebsart in der Senderliste und ITA2 für STANAG 4285 · 30. Dezember 2026
 
 Die Senderliste zeigt in der sortierbaren Spalte **Betriebsart** immer den Empfangsmodus, den ein Klick auf den Sender einschaltet. Die Programmsprache bleibt über die Suche und den Sendeplan im Erklärungsfenster zugänglich.

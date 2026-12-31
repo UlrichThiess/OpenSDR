@@ -2,6 +2,7 @@ import { trackAppWindow } from './usage.js';
 import { HfdlActivity } from './hfdl/activity.js';
 import HfdlWorker from './hfdl/worker.js?worker&inline';
 import { hfdlFrequencies, hfdlRows, withHfdl } from './hfdl/stations.js';
+import { initDmr } from './dmr/view.js';
 import { initAprs } from './aprs/view.js';
 import { aprsScheme, aprsChannels } from './aprs/channels.js';
 import { stanagRows, withStanag } from './stanag/stations.js';
@@ -305,7 +306,7 @@ window.OpenSDRPerformance = Object.freeze({ start: seconds => performanceDiagnos
 const radio = new Radio({ get: async () => {
     const source = $('source').value === 'demo' ? new DemoSource(() => state.mode)
         : new DcCorrectedSource(await usbProvider.get(), state.rf.offset, activeMaxHz,
-            () => !['DAB','DVB','ADS-B','AIS','WBFM','NBFM'].includes(state.mode));
+            () => !['DAB','DVB','ADS-B','AIS','WBFM','NBFM','DMR'].includes(state.mode));
     return new AnalogProcessingSource(source, demodulator);
 } }, performanceDiagnostics.receiver(CompositeReceiver.of(spectrum, { setSampleRate: rate => { demodulator.setSampleRate(rate); dab.setSampleRate(rate); dvb?.setSampleRate(rate); }, receiveSamples: block => {
     // RTL-SDR liefert je ein Byte fuer I und Q pro komplexem Sample.
@@ -434,6 +435,7 @@ function status(label, kind = '') {
     if (kind !== 'connected') signalCapture.cancel();
     if (state.mode === 'RTTY') rtty.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'DCF77') dcf77.sync(state,receiverSource(),kind === 'connected');
+    if (state.mode === 'DMR') dmr.sync(state,kind === 'connected');
     if (state.mode === 'AIS') ais.sync(state,kind === 'connected');
     if (state.mode === 'ADS-B' || state.mode === 'HFDL') adsb.sync(state,kind === 'connected');
     if (state.mode === 'DGNSS') dgnss.sync(state,receiverSource(),kind === 'connected');
@@ -622,6 +624,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
         station = choice;
     }
     state.tunedStation = station;
+    if (state.mode === 'DMR') dmr.sync(state);
     if (state.mode === 'WFAX') wfax.sync(state,receiverSource());
     if (!station && !mode && previous !== state.hz && filter.filterRange?.preferred) {
         const old = filterWidth(filter);
@@ -735,13 +738,14 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     const useCw = mode === 'RTTY' || mode === 'DCF77' || mode === 'DGNSS' || mode === 'NAVTEX';
     const scheme = mode === 'WFAX' || isFtMode(mode) ? 'USB' : channelScheme(mode,hz);
     const params = modeParameters(getMode(digital ? 'WBFM' : useCw ? 'CW' : scheme));
+    if (mode === 'DMR') params.mode.dmr = true;
     if (mode === 'WFAX') params.mode.wfax = true;
     if (mode === 'NAVTEX') params.mode.navtex = true;
     if (mode === 'DGNSS') params.mode.dgnss = true;
     if (mode === 'DCF77') params.mode.dcf77 = true;
     if (mode === 'RTTY') params.mode.rtty = true;
     if (mode === 'WBFM') params.setStereo($('stereo').checked);
-    if (params.hasSquelch()) params.setSquelch(autoPassband(mode) ? 0 : Number($('squelch').value));
+    if (params.hasSquelch()) params.setSquelch(mode === 'DMR' || autoPassband(mode) ? 0 : Number($('squelch').value));
     const width = selectBandwidth($('bandwidth'), mode, hz, bandwidth, isKiwi(), state.rf.capacity?.(), autoFilterHz);
     state.rf.refresh();
     state.rf.followRate();
@@ -751,7 +755,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
         demodulator.setMode(params.mode);
     }
     $('stereo').disabled = mode !== 'WBFM';
-    $('squelch').disabled = digital || autoPassband(mode) || isKiwi() || !params.hasSquelch();
+    $('squelch').disabled = digital || mode === 'DMR' || autoPassband(mode) || isKiwi() || !params.hasSquelch();
     $('deemphasis').disabled = mode !== 'WBFM';
     $('cw-tone').disabled = mode !== 'CW';
     updateReceptionPanels();
@@ -764,6 +768,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     }
     if (isFtMode(mode) || isFtMode(previousMode)) ft8.sync({...state,hz},receiverSource());
     if (mode === 'DCF77' || previousMode === 'DCF77') dcf77.sync({...state,hz},receiverSource());
+    if (mode === 'DMR' || previousMode === 'DMR') dmr.sync({...state,hz});
     if (mode === 'AIS' || previousMode === 'AIS') ais.sync({...state,hz});
     if (['ADS-B','HFDL'].includes(mode) || ['ADS-B','HFDL'].includes(previousMode)) adsb.sync({...state,hz});
     if (mode === 'NAVTEX' || previousMode === 'NAVTEX') navtex.sync({...state,hz},receiverSource());
@@ -931,7 +936,7 @@ async function applyUsbDevice(device) {
     $('usb-receiver').value = usbProvider.useDevice(device);
     const saved = receiverProfiles.select(device, usbProvider.kind, previous, state.mode);
     // Vor Empfangsstart eingestellte Breiten und Favoriten haben Vorrang vor dem USB-Profil.
-    if (state.bandwidthSelected || state.mode === 'STANAG' || state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'WFAX' || state.mode === 'DCF77' || state.mode === 'DGNSS' || state.mode === 'NAVTEX' || state.mode === 'APRS' || state.mode === 'HFDL') saved.bandwidth = previous.bandwidth;
+    if (state.bandwidthSelected || state.mode === 'DMR' || state.mode === 'STANAG' || state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'WFAX' || state.mode === 'DCF77' || state.mode === 'DGNSS' || state.mode === 'NAVTEX' || state.mode === 'APRS' || state.mode === 'HFDL') saved.bandwidth = previous.bandwidth;
     if (state.selectedRate != null) {
         const requested = String(state.selectedRate);
         const rates = usbProvider.kind === 'sdrplay' ? RSP_RATES : RTL_RATES;
@@ -2776,6 +2781,9 @@ const adsb = initAdsb({ $, onSquitter: (item,hz,now) => {
     updateMap: (rows,receiving) => bandMuf?.updateAircraft(rows,receiving),
     openMap: row => bandMuf?.openAircraft(row) });
 const navtex = initNavtex({ $, onCopy:onDecoderCopy, reveal: () => layout.showPanel('navtex',true) });
+const dmr = initDmr({ $, isDemo: () => receiverSource()==='demo', reveal: () => layout.showPanel('dmr',true),
+    setSlot: value => { demodulator.dmrSlot=value; } });
+demodulator.onDmr=dmr.receive;
 const stanag = initStanag({ $, onCopy:onDecoderCopy, reveal: () => layout.showPanel('stanag',true) });
 const dgnss = initDgnss({ $, reveal: () => layout.showPanel('dgnss',true) });
 const dcf77 = initDcf77({ $, reveal: () => layout.showPanel('dcf77',true) });
