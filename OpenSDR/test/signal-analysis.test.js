@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { capturePlan, SignalRecording, signalSpectrum } from '../src/signal-analysis.js';
 import { analyzeStanag4285, measureStanag4285 } from '../src/signal-stanag.js';
+import { analyzeOthr, measureOthr } from '../src/signal-othr.js';
 import { analyzeFsk, measureFsk } from '../src/signal-fsk.js';
 import { signalWav, makeSignalReport } from '../src/signal-report.js';
 import { initSignalCapture } from '../src/signal-capture.js';
@@ -343,6 +344,7 @@ test('Signalanalyse misst unbekannte FSK trotz abweichendem RTTY-Profil und meld
     const {zip,fsk} = (await processCapture(t,workers[0])).at(-1);
     const files = await entries(zip);
     const info = JSON.parse(new TextDecoder().decode(files['signal.json']));
+    assert.equal(info.othr,null);
     assert.deepEqual(info.rtty,current.rtty);
     assert.deepEqual(info.gapPositionsSamples,[4000]);
     assert.deepEqual(info.fsk,fsk);
@@ -391,6 +393,7 @@ test('Keine Baudrate aus kurzen Aufnahmen, Rauschen, Dauertoenen oder einem fest
         wave((t,i)=>Math.sin((Math.floor(i/240)%2 ? 750 : 1050)*t))]) {
         assert.equal(analyzeFsk(samples,rate),null);
         assert.equal(analyzeStanag4285(samples,rate),null);
+        assert.equal(analyzeOthr(samples,rate),null);
     }
 });
 
@@ -442,6 +445,7 @@ test('STANAG 4285 mit Kiwi-Takt und Verstimmung im Worker, in der Anzeige und im
     const files = await entries(zip);
     const info = JSON.parse(new TextDecoder().decode(files['signal.json']));
     assert.deepEqual(info.stanag4285,stanag4285);
+    assert.equal(info.othr,null);
     assert.equal(info.fsk,null);
     assert.equal(info.mode,'AM');
     assert.equal(info.tracks['audio.wav'].samples,I.length+512);
@@ -477,4 +481,124 @@ test('Kein STANAG 4285 aus Zweiton-FSK, kurzen Folgen, fehlender Synchronisation
     s.append({I});
     s.append({I,gap:true});
     assert.equal(measureStanag4285(s),null);
+});
+
+// Synthetische Huellkurve mit Rauschen und schwankender Amplitude.
+// Der Test enthaelt keine Daten der Aufnahme.
+function pulseAudio(rate,hz=40,width=.0028,seconds=2) {
+    let seed = 97;
+    return Float32Array.from({length:Math.floor(rate*seconds)},(_,i)=>{
+        const t = i/rate;
+        const noise = ((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)-.5;
+        const pulse = (t*hz+.6)%1<hz*width;
+        return .25+.16*noise+(pulse ? .8+.1*Math.sin(t*7) : 0);
+    });
+}
+
+test('OTHR im Kiwi-Audio misst Impulse im laengsten lueckenfreien Abschnitt, Meldung, Hilfe und ZIP',async t=>{
+    const {ui,workers,current,capture,downloads,notices} = control();
+    const inputHz = 11998.90414;
+    Object.assign(current,{playing:true,source:'kiwi',inputHz,mode:'AM',frequencyHz:10200000});
+    ui.click();
+    capture.kiwi(new Float32Array(512));
+    const samples = pulseAudio(inputHz,39.96,.0028,5);
+    capture.kiwi(samples,true);
+    ui.click();
+    const {zip,othr,stanag4285,fsk} = (await processCapture(t,workers[0])).at(-1);
+    assert.equal(stanag4285,null);
+    assert.equal(fsk,null);
+    assert.equal(othr.input,'audio.wav');
+    assert.equal(othr.format,'OTHR');
+    assert.equal(othr.pattern,'pulse');
+    assert.equal(othr.candidate,'29B6 Kontayner');
+    assert.equal(othr.count,200);
+    assert.equal(othr.repetitionHz,39.96);
+    assert.ok(Math.abs(othr.periodMs-25.025)<.01);
+    assert.ok(Math.abs(othr.pulseMs-2.8)<.2);
+    assert.equal(othr.sweepSpanHz,undefined);
+    const files = await entries(zip);
+    const info = JSON.parse(new TextDecoder().decode(files['signal.json']));
+    assert.deepEqual(info.othr,othr);
+    assert.equal(info.mode,'AM');
+    assert.deepEqual(info.gapPositionsSamples,[512]);
+    assert.equal(info.tracks['audio.wav'].samples,samples.length+512);
+    assert.equal(downloads.length,1);
+    assert.match(notices.at(-1),/Mögliches Überhorizontradar · 39,96 Hz · ZIP erstellt/);
+    assert.match(ui.dataset.help,/OTHR · 29B6 Kontayner\? · Audio\nImpulse 200 · Periode 25,0\d ms\nImpulsdauer 2,/);
+    ui.click();
+    workers[1].onmessage({data:{zip:true,othr:null}});
+    assert.doesNotMatch(ui.dataset.help,/Letzte Analyse|Kontayner/);
+});
+
+// Auf- und absteigende lineare Sweeps mit frei waehlbarer Sendepause.
+function chirps(rate,hz,span,duty=1,noise=0,iq=true,seconds=2){
+    const I = new Float32Array(Math.round(rate*seconds)), Q = iq ? new Float32Array(I.length) : null;
+    let seed=1021;
+    const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)-.5;
+    for(let i=0;i<I.length;i++){
+        const t=(i/rate*hz+.233)%1/duty;
+        const phase=2*Math.PI*duty/hz*((iq ? -span/2+650 : 400)*t+span*t*t/2);
+        I[i]=noise*random()+(t<1 ? Math.cos(phase) : 0);
+        if(Q) Q[i]=noise*random()+(t<1 ? Math.sin(phase) : 0);
+    }
+    return {I,Q};
+}
+
+test('OTHR misst gepulste und durchgehende Frequenzrampen in I/Q auch bei invertiertem Spektrum',()=>{
+    for (const [rate,hz,span,duty] of [[51200,40,12000,.112],[48000,50,-20000,1],
+        [48000,1000/15,10000,1],[96000,12.5,20000,1],[48000,7,10000,1]]) {
+        const {I,Q} = chirps(rate,hz,span,duty,.25);
+        const result = analyzeOthr(I,rate,Q);
+        assert.equal(result?.pattern,'sweep',String(hz));
+        assert.equal(result.input,'iq.wav');
+        assert.equal(result.direction,span>0 ? 'up' : 'down');
+        assert.ok(Math.abs(result.repetitionHz-hz)<.05);
+        assert.ok(Math.abs(result.sweepSpanHz/Math.abs(span)-1)<.1);
+        assert.ok(result.count>=hz*2-3);
+        if (duty===1) {
+            assert.equal(result.candidate,undefined);
+            assert.equal(result.pulseMs,undefined);
+        } else {
+            assert.equal(result.candidate,'29B6 Kontayner');
+            assert.ok(Math.abs(result.pulseMs-2.8)<.35);
+        }
+    }
+});
+
+test('OTHR erkennt wiederkehrende Tonrampen auch im Seitenband, ohne die HF-Breite zu behaupten',()=>{
+    const rate = 11998.9;
+    const {I} = chirps(rate,50,4900,1,.15,false);
+    const result = analyzeOthr(I,rate);
+    assert.equal(result?.input,'audio.wav');
+    assert.equal(result.pattern,'sweep');
+    assert.ok(Math.abs(result.repetitionHz-50)<.05);
+    assert.ok(result.sweepSpanHz>4200 && result.sweepSpanHz<5100);
+    assert.equal(result.candidate,undefined);
+});
+
+test('Keine Radarmeldung allein wegen Frequenz, Brumm, FSK, kurzer oder unregelmaessiger Pulse',()=>{
+    const rate = 12000;
+    const wave = f=>Float32Array.from({length:rate*3},(_,i)=>f(i/rate));
+    for (const I of [wave(t=>Math.sin(2*Math.PI*40*t)),wave(t=>Math.cos(2*Math.PI*50*t)**5),
+        pulseAudio(rate,50),pulseAudio(rate,40,.009),pulseAudio(rate,40,.0028,.64),
+        wave(t=>(40*t+.1*Math.sin(52*t))%1<.1 ? .9 : 0),
+        testFsk(rate,40,340,1000,3,true).I,stanagSignal(rate).I]) {
+        assert.equal(analyzeOthr(I,rate),null);
+    }
+    const s = new SignalRecording({...config,mode:'AM',source:'kiwi',frequencyHz:13943000,inputHz:rate});
+    s.append({I:pulseAudio(rate,40,.0028,.6)});
+    s.append({I:pulseAudio(rate,40,.0028,.6),gap:true});
+    assert.equal(measureOthr(s),null);
+    s.append({I:pulseAudio(rate),gap:true});
+    s.config.frequencyHz = 144000000;
+    assert.equal(measureOthr(s),null);
+});
+
+test('I/Q hat Vorrang vor scheinbaren Radarimpulsen im Ton, getastete Traeger und schmale Rampen scheiden aus',()=>{
+    for (const [hz,span,duty] of [[40,0,.112],[40,1100,.112],[37,20000,1]]) {
+        const s = new SignalRecording({...config,mode:'AM',inputHz:48000});
+        s.append({audio:pulseAudio(48000)});
+        s.append(chirps(48000,hz,span,duty,.2));
+        assert.equal(measureOthr(s),null);
+    }
 });

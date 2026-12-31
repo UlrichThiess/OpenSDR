@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.1.7 – Überhorizontradar · 31. Dezember 2026
+
+Die Signalanalyse erkennt typische Impulsfolgen und Frequenzrampen von Überhorizontradaren (OTHR). Sie zeigt die gemessene Wiederholrate an. Im Erklärungsfenster und im ZIP stehen weitere Messwerte und bei passenden 40-Hz-Impulsen ein Hinweis auf den möglichen Radartyp 29B6 Kontayner.
+
 ## 2.9.1.6 – Audiofenster · 31. Dezember 2026
 
 Beim Wechsel zu ADS-B, AIS, DAB, DVB, DMR oder DRM klappt das Audiofenster zu. Audiospektrum und Audiowasserfall werden geleert. Die Tonwiedergabe und das gespeicherte Fensterlayout bleiben erhalten.

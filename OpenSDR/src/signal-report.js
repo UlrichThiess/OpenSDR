@@ -1,4 +1,5 @@
 import { measureStanag4285 } from './signal-stanag.js';
+import { measureOthr } from './signal-othr.js';
 import { measureFsk } from './signal-fsk.js';
 import { signalSpectrum } from './signal-analysis.js';
 
@@ -108,7 +109,8 @@ async function waterfall(spectrum, seconds) {
 
 export function analyzeRecording(recording) {
     const stanag4285 = measureStanag4285(recording);
-    return {stanag4285, fsk:stanag4285 ? null : measureFsk(recording)};
+    const othr = stanag4285 ? null : measureOthr(recording);
+    return {stanag4285, othr, fsk:stanag4285 || othr ? null : measureFsk(recording)};
 }
 
 export async function makeSignalReport(recording, analysis = analyzeRecording(recording)) {

@@ -4,16 +4,21 @@ const column = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
 const labels = {
     start:['Signalanalyse','Signal analysis','Analyse du signal','Analisi del segnale','Análisis de señal','Signaalanalyse','Analiza sygnału','Análise de sinal'],
     help:[
-        'Zeichnet bis zu 20 Sekunden zur Bestimmung der Betriebsart auf. Erkennt STANAG 4285. Bei Zweiton-FSK werden Baudrate und Shift gemessen. Lokale ZIP-Datei mit I/Q-Daten, Spektrum und Ton, soweit verfügbar. KiwiSDR liefert nur Ton. Kein Upload. Ein zweiter Klick speichert die bisherige Aufnahme. Der Empfang läuft weiter.',
-        'Records up to 20 seconds to identify the modulation. Detects STANAG 4285. Measures baud rate and shift for two-tone FSK. Local ZIP with IQ, spectrum and audio where available. KiwiSDR supplies audio only. No upload. Click again to save the recording so far. Reception continues.',
-        'Enregistre jusqu’à 20 secondes pour identifier la modulation. Détecte le STANAG 4285. Mesure la vitesse en bauds et l’écart de fréquence en FSK à deux tons. ZIP local avec données I/Q, spectre et audio si disponible. KiwiSDR fournit uniquement le son. Aucun envoi. Un second clic sauvegarde la partie déjà enregistrée. La réception continue.',
-        'Registra fino a 20 secondi per identificare la modulazione. Riconosce STANAG 4285. Misura la velocità in baud e lo shift per FSK a due toni. ZIP locale con dati I/Q, spettro e audio se disponibile. KiwiSDR fornisce solo audio. Nessun invio. Un secondo clic salva quanto registrato finora. La ricezione continua.',
-        'Graba hasta 20 segundos para identificar la modulación. Detecta STANAG 4285. Mide los baudios y la separación de frecuencias en FSK de dos tonos. ZIP local con datos I/Q, espectro y audio si está disponible. KiwiSDR solo proporciona audio. Sin envío. Otro clic guarda lo grabado hasta ese momento. La recepción continúa.',
-        'Neemt tot 20 seconden op om de modulatie te bepalen. Herkent STANAG 4285. Meet de baudrate en de shift bij tweetonige FSK. Lokale ZIP met I/Q, spectrum en waar mogelijk audio. KiwiSDR levert alleen audio. Geen upload. Nogmaals klikken slaat de opname tot nu toe op. De ontvangst gaat door.',
-        'Nagrywa do 20 sekund w celu identyfikacji modulacji. Rozpoznaje STANAG 4285. Dla dwutonowej FSK mierzy szybkość w bodach i odstęp między częstotliwościami. Lokalny ZIP z danymi I/Q, widmem i dostępnym dźwiękiem. KiwiSDR dostarcza tylko dźwięk. Bez wysyłania. Ponowne kliknięcie zapisuje dotychczasowe nagranie. Odbiór trwa nadal.',
-        'Grava até 20 segundos para identificar a modulação. Deteta STANAG 4285. Mede a taxa em baud e o desvio de frequência em FSK de dois tons. ZIP local com dados I/Q, espectro e áudio quando disponível. KiwiSDR fornece apenas áudio. Sem envio. Outro clique guarda o que já foi gravado. A receção continua.'
+        'Zeichnet bis zu 20 Sekunden zur Bestimmung der Betriebsart auf. Erkennt STANAG 4285 und prüft auf Überhorizontradar (OTHR). Bei Zweiton-FSK werden Baudrate und Shift gemessen. Lokale ZIP-Datei mit I/Q-Daten, Spektrum und Ton, soweit verfügbar. KiwiSDR liefert nur Ton. Kein Upload. Ein zweiter Klick speichert die bisherige Aufnahme. Der Empfang läuft weiter.',
+        'Records up to 20 seconds to identify the modulation. Detects STANAG 4285 and checks for over-the-horizon radar (OTHR). Measures baud rate and shift for two-tone FSK. Local ZIP with IQ, spectrum and audio where available. KiwiSDR supplies audio only. No upload. Click again to save the recording so far. Reception continues.',
+        'Enregistre jusqu’à 20 secondes pour identifier la modulation. Détecte le STANAG 4285 et recherche les signaux de radar transhorizon (OTHR). Mesure la vitesse en bauds et l’écart de fréquence en FSK à deux tons. ZIP local avec données I/Q, spectre et audio si disponible. KiwiSDR fournit uniquement le son. Aucun envoi. Un second clic sauvegarde la partie déjà enregistrée. La réception continue.',
+        'Registra fino a 20 secondi per identificare la modulazione. Riconosce STANAG 4285 e cerca segnali radar oltre l’orizzonte (OTHR). Misura la velocità in baud e lo shift per FSK a due toni. ZIP locale con dati I/Q, spettro e audio se disponibile. KiwiSDR fornisce solo audio. Nessun invio. Un secondo clic salva quanto registrato finora. La ricezione continua.',
+        'Graba hasta 20 segundos para identificar la modulación. Detecta STANAG 4285 y busca señales de radar transhorizonte (OTHR). Mide los baudios y la separación de frecuencias en FSK de dos tonos. ZIP local con datos I/Q, espectro y audio si está disponible. KiwiSDR solo proporciona audio. Sin envío. Otro clic guarda lo grabado hasta ese momento. La recepción continúa.',
+        'Neemt tot 20 seconden op om de modulatie te bepalen. Herkent STANAG 4285 en controleert op over-de-horizonradar (OTHR). Meet de baudrate en de shift bij tweetonige FSK. Lokale ZIP met I/Q, spectrum en waar mogelijk audio. KiwiSDR levert alleen audio. Geen upload. Nogmaals klikken slaat de opname tot nu toe op. De ontvangst gaat door.',
+        'Nagrywa do 20 sekund w celu identyfikacji modulacji. Rozpoznaje STANAG 4285 i szuka sygnałów radaru pozahoryzontalnego (OTHR). Dla dwutonowej FSK mierzy szybkość w bodach i odstęp między częstotliwościami. Lokalny ZIP z danymi I/Q, widmem i dostępnym dźwiękiem. KiwiSDR dostarcza tylko dźwięk. Bez wysyłania. Ponowne kliknięcie zapisuje dotychczasowe nagranie. Odbiór trwa nadal.',
+        'Grava até 20 segundos para identificar a modulação. Deteta STANAG 4285 e procura sinais de radar além do horizonte (OTHR). Mede a taxa em baud e o desvio de frequência em FSK de dois tons. ZIP local com dados I/Q, espectro e áudio quando disponível. KiwiSDR fornece apenas áudio. Sem envio. Outro clique guarda o que já foi gravado. A receção continua.'
     ],
     last:['Letzte Analyse','Last analysis','Dernière analyse','Ultima analisi','Último análisis','Laatste analyse','Ostatnia analiza','Última análise'],
+    radar:['Mögliches Überhorizontradar','Possible over-the-horizon radar','Radar transhorizon possible','Possibile radar oltre l’orizzonte','Posible radar transhorizonte','Mogelijk over-de-horizonradar','Możliwy radar pozahoryzontalny','Possível radar além do horizonte'],
+    pulses:['Impulse','Pulses','Impulsions','Impulsi','Pulsos','Pulsen','Impulsy','Pulsos'],
+    sweeps:['Sweeps','Sweeps','Balayages','Scansioni','Barridos','Sweeps','Przemiatania','Varrimentos'],
+    period:['Periode','Period','Période','Periodo','Período','Periode','Okres','Período'],
+    pulseWidth:['Impulsdauer','Pulse width','Durée d’impulsion','Durata impulso','Duración del pulso','Pulsduur','Czas impulsu','Duração do pulso'],
     frames:['Rahmen','Frames','Trames','Trame','Tramas','Frames','Ramki','Tramas'],
     shift:['Shift','Shift','Écart','Shift','Desplazamiento','Shift','Przesunięcie','Desvio'],
     finish:['Aufnahme stoppen und ZIP speichern. Der Empfang läuft weiter.','Stop recording and save the ZIP. Reception continues.','Arrêter l’enregistrement et sauvegarder le ZIP. La réception continue.','Interrompi la registrazione e salva lo ZIP. La ricezione continua.','Detener la grabación y guardar el ZIP. La recepción continúa.','Opname stoppen en ZIP opslaan. De ontvangst gaat door.','Zatrzymaj nagrywanie i zapisz ZIP. Odbiór trwa nadal.','Parar a gravação e guardar o ZIP. A receção continua.'],
@@ -113,10 +118,10 @@ export function initSignalCapture({ button, settings, makeWorker, notify, save =
                 if (data.empty) return stop('empty');
                 if (data.zip) {
                     const name = 'OpenSDR-'+config.frequencyHz+'Hz-'+config.utc.slice(0,19).replace(/[-:]/g,'')+'Z.zip';
-                    const { fsk, stanag4285 } = data;
+                    const { fsk, stanag4285, othr } = data;
                     let result = '';
                     lastAnalysis = '';
-                    if (stanag4285 || fsk) {
+                    if (stanag4285 || fsk || othr) {
                         const number = new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format;
                         let detail;
                         if (stanag4285) {
@@ -124,6 +129,14 @@ export function initSignalCapture({ button, settings, makeWorker, notify, save =
                             result = format+' · '+modulation+' · '+number(baud)+' Bd';
                             detail = (input==='iq.wav' ? 'I/Q' : 'Audio')+' · '+label('frames')+' · '+
                                 number(matchedFrames)+' × '+number(frameMs)+' ms';
+                        } else if (othr) {
+                            result = label('radar')+' · '+number(othr.repetitionHz)+' Hz';
+                            detail = 'OTHR'+(othr.candidate ? ' · '+othr.candidate+'?' : '')+' · '+
+                                (othr.input==='iq.wav' ? 'I/Q' : 'Audio')+'\n'+
+                                label(othr.pattern==='pulse' ? 'pulses' : 'sweeps')+' '+number(othr.count)+
+                                ' · '+label('period')+' '+number(othr.periodMs)+' ms';
+                            if (othr.pulseMs) detail += '\n'+label('pulseWidth')+' '+number(othr.pulseMs)+' ms';
+                            if (othr.sweepSpanHz) detail += '\nΔf '+number(othr.sweepSpanHz)+' Hz '+(othr.direction==='up' ? '↗' : '↘');
                         } else {
                             result = 'FSK · '+number(fsk.baud)+' Bd · '+label('shift')+' '+number(fsk.shiftHz)+' Hz';
                             const axis = fsk.input==='iq.wav' ? 'I/Q Δf' : 'Audio';
