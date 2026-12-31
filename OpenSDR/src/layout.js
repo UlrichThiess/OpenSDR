@@ -8,9 +8,9 @@ import { readLocal, writeLocal } from './preferences.js';
 export const layoutKey = 'websdr-layout-v3';
 const key = layoutKey;
 const zoneNames = { top: t('Oben · volle Breite'), left: t('Links · Spalte 1'), main: t('Mitte · Spalten 2–4'), side: t('Rechts · Spalte 5'), bottom: t('Unten · volle Breite') };
-const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver'], main: ['spectrum'], side: ['audio', 'stations', 'ft8', 'rtty', 'cw', 'sstv', 'wfax', 'stanag', 'dmr', 'navtex', 'dcf77', 'dgnss', 'adsb', 'ais', 'aprs', 'video'], bottom: [], width: null, collapsed: { rtty: true, cw: true, sstv: true, wfax: true, stanag: true, dmr: true, navtex: true, dcf77: true, dgnss: true, adsb: true, ais: true, aprs: true, ft8: true, receiver: true, stations: true, rds: true, tmc: true, dab: true, dvb: true, video: true } };
-const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], spectrum: ['.spectrum-card', t('Signal')], rtty: ['.rtty-card', 'RTTY'], cw: ['.cw-card', 'CW'], sstv: ['.sstv-card', 'SSTV'], wfax: ['.wfax-card', 'WFAX'], stanag: ['.stanag-card', 'STANAG 4285'], dmr: ['.dmr-card', 'DMR'], navtex: ['.navtex-card', 'NAVTEX'], dgnss: ['.dgnss-card', 'DGNSS'], adsb: ['.adsb-card', 'ADS-B / HFDL'], ais: ['.ais-card', 'AIS'], aprs: ['.aprs-card', 'APRS'], dcf77: ['.dcf77-card', 'DCF77'], ft8: ['.ft8-card', 'FT4 / FT8'], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], dvb: ['.dvb-card', 'DVB-T / T2'], video: ['.video-card', 'DVB · Video'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Bandwahl') + ' / ' + t('Senderliste')] };
-const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'dvb', 'video', 'sstv', 'wfax', 'rds', 'dcf77', 'dgnss']);
+const initial = { top: [], left: ['settings', 'presets', 'mode', 'dab', 'drm', 'dvb', 'rds', 'tmc', 'receiver'], main: ['spectrum'], side: ['audio', 'stations', 'ft8', 'rtty', 'cw', 'sstv', 'wfax', 'stanag', 'dmr', 'navtex', 'dcf77', 'dgnss', 'adsb', 'ais', 'aprs', 'video'], bottom: [], width: null, collapsed: { rtty: true, cw: true, sstv: true, wfax: true, stanag: true, drm: true, dmr: true, navtex: true, dcf77: true, dgnss: true, adsb: true, ais: true, aprs: true, ft8: true, receiver: true, stations: true, rds: true, tmc: true, dab: true, dvb: true, video: true } };
+const definitions = { settings: ['.settings-card', t('Abstimmung')], mode: ['.mode-card', t('Betriebsart')], receiver: ['.controls-card', t('Empfänger')], presets: ['.presets-card', t('Favoriten')], spectrum: ['.spectrum-card', t('Signal')], rtty: ['.rtty-card', 'RTTY'], cw: ['.cw-card', 'CW'], sstv: ['.sstv-card', 'SSTV'], wfax: ['.wfax-card', 'WFAX'], stanag: ['.stanag-card', 'STANAG 4285'], drm: ['.drm-card', 'DRM'], dmr: ['.dmr-card', 'DMR'], navtex: ['.navtex-card', 'NAVTEX'], dgnss: ['.dgnss-card', 'DGNSS'], adsb: ['.adsb-card', 'ADS-B / HFDL'], ais: ['.ais-card', 'AIS'], aprs: ['.aprs-card', 'APRS'], dcf77: ['.dcf77-card', 'DCF77'], ft8: ['.ft8-card', 'FT4 / FT8'], rds: ['.rds-card', 'RDS / DLS'], tmc: ['.tmc-card', 'TMC / TPEG'], dab: ['.dab-card', 'DAB / DAB+'], dvb: ['.dvb-card', 'DVB-T / T2'], video: ['.video-card', 'DVB · Video'], audio: ['.audio-card', 'Audio'], stations: ['.stations-card', t('Bandwahl') + ' / ' + t('Senderliste')] };
+const fixedPanels = new Set(['settings', 'mode', 'receiver', 'presets', 'dab', 'drm', 'dvb', 'video', 'sstv', 'wfax', 'rds', 'dcf77', 'dgnss']);
 export const panelMinHeight = (id, panel) => Math.max(({ settings: 160, mode: 110, receiver: 150, presets: 100, spectrum: 477, rtty: 315, cw: 160, sstv: 190, wfax: 190, stanag: 220, dmr: 208, navtex: 160, adsb: 175, ais: 175, aprs: 175, ft8: 160, rds: 120, tmc: 180, dab: 300, video: 150, audio: 514, stations: 180 })[id] ?? 100, Number(panel?.dataset?.minimumHeight) || 0);
 
 // Das gemeinsame Fenster uebernimmt den Platz des Spektrums, ersatzweise des Wasserfalls.
@@ -54,7 +54,7 @@ export function normalizeLayout(value) {
     // bedeutet beim Laden einer Teilsicherung, den bisherigen Zustand zu behalten.
     for (const id of Object.keys(definitions)) {
         if (!fixedPanels.has(id)) result.heights[id] = Number.isFinite(config.heights?.[id]) ? Math.max(panelMinHeight(id), Math.min(2000, config.heights[id])) : null;
-        result.collapsed[id] = ['tmc', 'dvb', 'video', 'rtty', 'cw', 'sstv', 'wfax', 'stanag', 'dmr', 'navtex', 'dcf77', 'dgnss', 'adsb', 'ais', 'aprs', 'ft8'].includes(id) ? config.collapsed?.[id] !== false : config.collapsed?.[id] === true;
+        result.collapsed[id] = ['tmc', 'drm', 'dvb', 'video', 'rtty', 'cw', 'sstv', 'wfax', 'stanag', 'dmr', 'navtex', 'dcf77', 'dgnss', 'adsb', 'ais', 'aprs', 'ft8'].includes(id) ? config.collapsed?.[id] !== false : config.collapsed?.[id] === true;
     }
     for (const zone of Object.keys(zoneNames)) {
         result[zone] = (Array.isArray(config[zone]) ? config[zone] : []).filter((id) => {
@@ -85,7 +85,7 @@ export function normalizeLayout(value) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes('rds')) || 'left';
         result[zone].splice(result[zone].indexOf('rds') + 1, 0, 'tmc');
     }
-    for (const [id, after] of [['dvb','dab'], ['video','dvb'], ['rtty','stations']]) if (!used.has(id)) {
+    for (const [id, after] of [['dvb','dab'], ['drm','dab'], ['video','dvb'], ['rtty','stations']]) if (!used.has(id)) {
         const zone = Object.keys(zoneNames).find(zone => result[zone].includes(after));
         result[zone].splice(result[zone].indexOf(after)+1, 0, id);
     }
@@ -153,6 +153,7 @@ export function receptionPanels(mode, playing, all, ndb = false) {
         adsb: all || (playing && (mode === 'ADS-B' || mode === 'HFDL')),
         dgnss: all || (playing && mode === 'DGNSS'),
         dcf77: all || (playing && mode === 'DCF77'),
+        drm: all || (playing && mode === 'DRM'),
         dmr: all || (playing && mode === 'DMR'),
         stanag: all || (playing && mode === 'STANAG'),
         navtex: all || (playing && mode === 'NAVTEX'),

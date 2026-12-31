@@ -102,7 +102,10 @@ export function parseEibi(csv) {
         const language = eibiLanguage(languageCode), target = eibiTarget(targetCode);
         const countryName = eibiTarget(country).label;
         const rtty = /^DWD 2 Pinneberg\b/i.test(station) && dwdSignal(Math.round(khz*1000));
-        const signal = rtty
+        // EiBi kennzeichnet DRM-Rundfunk auch mit dem Zusatz DIGITAL.
+        // Der Sendername bleibt als Schluessel fuer den HFCC-Abgleich erhalten.
+        const drm = khz<=30000 && (languageCode==='-DRM' || /\b(?:DIGITAL\s*$|DRM\b)/i.test(station));
+        const signal = drm ? { mode:'DRM', format:'DRM', width:10000 } : rtty
             ? { mode:'RTTY', width:rtty.bandwidthHz, powerWatts:rtty.powerWatts, rtty,
                 format:rtty.format+' ('+[rtty.call, rtty.emission, rtty.baud+' Bd', rtty.shiftHz+' Hz Shift'].join(', ')+')',
                 aliases:rtty.call+' '+rtty.call.replace('DDH','DDH ')+' RTTY F1B' }
@@ -377,6 +380,7 @@ export function scheduledDay(days, utcDay) {
 }
 
 export function stationMode(row) {
+    if (row.format === 'DRM' || row.band === 'drm') return 'DRM';
     if (row.dab) return 'DAB';
     if (row.dvb) return 'DVB';
     if (row.mode) return row.mode;
@@ -390,9 +394,10 @@ export function stationMode(row) {
 
 // Bandbreiten der Signalrahmen in Hz. Kanalplaene liefern die Breite
 // direkt. Fuer Sendeplaene und Beobachtungen gelten die Werte der Skala.
-export const channelWidths = Object.freeze({ DMR: 12500, CW: 50, RTTY: 500, SSTV: 3000, HFDL: 3000, STANAG: 3300, WFAX: faxSignalWidth, NAVTEX: navtexWidth, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
+export const channelWidths = Object.freeze({ DRM: 10000, DMR: 12500, CW: 50, RTTY: 500, SSTV: 3000, HFDL: 3000, STANAG: 3300, WFAX: faxSignalWidth, NAVTEX: navtexWidth, 'FT4/FT8': 3000, FT4: 3000, FT8: 3000, AM: 9000, WBFM: 150000, DAB: 1536000, DVB: 8000000 });
 export function stationWidth(row) {
     if (row.width > 0) return row.width;
+    if (row.format==='DRM' || row.band==='drm') return channelWidths.DRM;
     if (row.mode==='APRS') return aprsWidth(row.hz ?? Math.round(row.khz*1000));
     if (row.mode==='SSTV') return sstvWidth(row.hz ?? Math.round(row.khz*1000));
     if (row.dab) return channelWidths.DAB;

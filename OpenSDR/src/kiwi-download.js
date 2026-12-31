@@ -1,7 +1,7 @@
 // Nur unveraenderliche Programmdateien einbetten, nie Live-DOM, Einstellungen
 // oder Daten eines Empfaengers. Die lokale Kopie benoetigt keinen Webserver.
 const scripts = ['vendor/runtime.js', 'assets/stations.js', 'assets/tmc.js', 'vendor/dab/runtime.js', 'assets/app.js'];
-const workers = ['analog-worker.js', 'spectrum-3d-worker.js'];
+const workers = ['analog-worker.js', 'drm-worker.js', 'spectrum-3d-worker.js'];
 
 function base64(bytes) {
     let binary = '';

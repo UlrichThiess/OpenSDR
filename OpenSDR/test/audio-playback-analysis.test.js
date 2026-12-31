@@ -119,3 +119,18 @@ test('DAB-Anlieferung mit 120-ms-Bloecken erreicht bei 30 Zeichenlaeufen den 20-
     }
     assert.ok(changed >= 190 && changed <= 195, String(changed));
 });
+
+test('Bei DRM bleiben beide beim Einrasten gelieferten Superframes bis zur Wiedergabe sichtbar',async()=>{
+    const ctx = context(), player = new BufferedAudioPlayer(()=>ctx);
+    const monitor = new MonitoredPlayer(player);
+    monitor.setDigital('DRM');
+    await monitor.start();
+    for (let i=0;i<60;i++) monitor.playProcessed(tone(1500,.04));
+    for (const offset of [.025,.77,1.22,2.38]) {
+        ctx.currentTime = player.targetBuffer + offset;
+        const reading = monitor.analysis.read(ctx.currentTime*1000);
+        assert.equal(reading.active,true);
+        assert.ok(reading.rmsDb>-20);
+    }
+    await monitor.stop();
+});

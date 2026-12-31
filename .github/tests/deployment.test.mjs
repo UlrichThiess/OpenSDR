@@ -242,7 +242,7 @@ test('Die lokale KiwiSDR-Datei enthaelt die ausgelieferten Skripte und Worker by
         new vm.Script(bytes.toString('utf8'));
     }
     const embedded = [...page.matchAll(/<script type="application\/octet-stream" id="([^"]+)">([^<]+)<\/script>/g)];
-    assert.deepEqual(embedded.map(([, name]) => name), ['radio-dial-de.js', 'radio-dial-eu.js', 'analog-worker.js', 'spectrum-3d-worker.js']);
+    assert.deepEqual(embedded.map(([, name]) => name), ['radio-dial-de.js', 'radio-dial-eu.js', 'analog-worker.js', 'drm-worker.js', 'spectrum-3d-worker.js']);
     for (const [, name, data] of embedded) assert.ok(Buffer.from(data, 'base64').equals(read('assets/' + name)));
     assert.ok(website.includes('href="./OpenSDR/index.html#kiwisdr"'));
     const context = vm.createContext({ window: {} });

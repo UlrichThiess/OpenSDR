@@ -18,7 +18,7 @@ export class AnalogReceiver {
         };
     }
     setSampleRate(rate) { if (rate !== this.rate) { this.rate = rate; this.rds.reset(); } }
-    setMode(mode) { if (mode.scheme !== this.mode.scheme || mode.dmr !== this.mode.dmr || mode.rtty !== this.mode.rtty || mode.dcf77 !== this.mode.dcf77 || mode.dgnss !== this.mode.dgnss || mode.navtex !== this.mode.navtex) this.rds.reset(); this.mode = { ...mode }; }
+    setMode(mode) { if (mode.scheme !== this.mode.scheme || mode.drm !== this.mode.drm || mode.dmr !== this.mode.dmr || mode.rtty !== this.mode.rtty || mode.dcf77 !== this.mode.dcf77 || mode.dgnss !== this.mode.dgnss || mode.navtex !== this.mode.navtex) this.rds.reset(); this.mode = { ...mode }; }
     getMode() { return { ...this.mode }; }
     configureAudio(controls) { this.controls = { deemphasis: controls.deemphasis, 'cw-tone': controls['cw-tone'] }; }
     setVolume(value) { this.player.setVolume(value); }
@@ -65,7 +65,7 @@ export class AnalogReceiver {
             try {
                 worker.postMessage({ id, block: { I, Q, frequency: block.frequency }, measure,
                     config: { rate: this.rate, outputRate: this.player.sampleRate, mode: this.mode, controls: this.controls,
-                        ...(this.mode.dmr && {dmrSlot:this.dmrSlot,gaps:block.data?.rspGaps}),
+                        ...((this.mode.drm || this.mode.dmr) && {dmrSlot:this.dmrSlot,gaps:block.data?.rspGaps}),
                         rdsEnabled: this.rds.enabled, reset: this.reset, audioGeneration, filter: this.player.filter.config }
                 }, [I.buffer, Q.buffer]);
             } catch (error) { this.fail(error); }
@@ -82,6 +82,10 @@ export class AnalogReceiver {
         }
         if (!result || worker !== this.worker || epoch !== this.epoch || audioGeneration !== (this.player.generation || 0) || !this.accepts(block)) return;
         this.health.processing(result.workMs, block.I.length / this.rate * 1000, { decoder: this.mode.scheme });
+        if (result.drm) {
+            this.onDrm?.(result.left,result.right,48000,result.restart);
+            return;
+        }
         this.health.rds(result.diagnostics, this.rds.enabled && this.mode.scheme === 'WBFM');
         for (const data of result.messages) if (data.tmc) this.health.tmc(data.tmc);
         const outputAt = measuredReply ? performance.now() : 0;

@@ -1,7 +1,7 @@
 import { aprsScheme } from './aprs/channels.js';
 import { sstvScheme } from './sstv/channels.js';
 
-export const KIWI_MODES = ['AM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'WFAX', 'NAVTEX', 'STANAG', 'APRS', 'HFDL', 'DCF77', 'DGNSS', 'FT4/FT8', 'FT4', 'FT8', 'NBFM'];
+export const KIWI_MODES = ['AM', 'DRM', 'USB', 'LSB', 'CW', 'RTTY', 'SSTV', 'WFAX', 'NAVTEX', 'STANAG', 'APRS', 'HFDL', 'DCF77', 'DGNSS', 'FT4/FT8', 'FT4', 'FT8', 'NBFM'];
 // Der Kiwi meldet die tatsaechliche Breite unabhaengig vom Audiokanal.
 export const KIWI_WATERFALL_HZ = 30000000;
 

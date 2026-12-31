@@ -16,12 +16,12 @@ const labels = new Map();
 for (const [name,widths] of [
     ['DCF77',[dcfWidth]], ['NAVTEX',[navtexWidth]], ['RTTY / DGNSS',[dgnssWidth]], ['CW',[600]],
     ['SSB',receiverBandwidths.USB], ['AM',receiverBandwidths.AM], ['FT4/FT8 / SSTV / WFAX / HFDL',[3000]],
-    ['STANAG 4285',[3300]], ['NFM / DMR',[12500]], ['AIS',[100000]], ['WFM',[150000]], ['DAB',[1536000]], ['ADS-B',[2400000]], ['DVB',[8000000]]
+    ['STANAG 4285',[3300]], ['DRM',[9000,10000]], ['NFM / DMR',[12500]], ['AIS',[100000]], ['WFM',[150000]], ['DAB',[1536000]], ['ADS-B',[2400000]], ['DVB',[8000000]]
 ]) {
     for (const width of widths) labels.set(width, labels.has(width) ? labels.get(width)+' / '+name : name);
 }
 const presets = [...labels].sort(([a],[b])=>a-b);
-const defaults = { WBFM:150000, NBFM:12500, DMR:12500, AM:6000, USB:receiverBandwidths.USB.at(-1), LSB:receiverBandwidths.LSB.at(-1), CW:600,
+const defaults = { WBFM:150000, NBFM:12500, DMR:12500, DRM:10000, AM:6000, USB:receiverBandwidths.USB.at(-1), LSB:receiverBandwidths.LSB.at(-1), CW:600,
     STANAG:3300, HFDL:3000, WFAX:faxSignalWidth, NAVTEX:navtexWidth, DCF77:dcfWidth, DGNSS:dgnssWidth, AIS:100000, 'ADS-B':2400000, DAB:1536000, DVB:8000000 };
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits:6 });
 

@@ -22,7 +22,7 @@ function receive(ts, corruptPat = false) {
 
 test('DVB und Video folgen DAB im alten Layout und behalten die Position ohne feste Videohoehe', () => {
     const initial = normalizeLayout({ side:['dab','stations'] });
-    assert.deepEqual(initial.side.slice(0,3),['dab','dvb','video']);
+    assert.deepEqual(initial.side.slice(0,4),['dab','drm','dvb','video']);
     const own = normalizeLayout({ top:['video'], main:['dvb'], heights:{video:353}, collapsed:{video:false} });
     assert.equal(own.top[0],'video');
     assert.equal(own.main[0],'dvb');

@@ -32,6 +32,10 @@ OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR l�
 
 **WFAX** empfängt Wetterkarten auf Kurzwelle, auch über KiwiSDR. In der Senderliste nach **WFAX** suchen und einen Sender wählen. Das [WFAX-Fenster](screenshots/panel-wfax.jpg) zeigt die laut Plan laufende Karte oder den nächsten Start in UTC. Der Decoder erkennt Bildanfang und Bildende, korrigiert Schräglauf und speichert auf Wunsch als PNG.
 
+### Digital Radio Mondiale
+
+**[DRM](OpenSDR/README.md#drm)** empfängt digitalen Rundfunk auf Lang-, Mittel- und Kurzwelle. Die Senderliste und die Radioskala wählen die Betriebsart automatisch. Im DRM-Fenster lassen sich die Programme wechseln und Empfangsqualität, Radiotext und übertragene Bilder ablesen.
+
 ### DMR
 
 **[DMR](OpenSDR/README.md#dmr)** oder **Umschalt+D** öffnet beim Empfang ein Fenster für beide Zeitschlitze. Es zeigt Signalqualität, Color Code, Teilnehmer-IDs, Gesprächsgruppen und die letzten 100 Rufe. Die Wiedergabe unverschlüsselter Sprache wechselt automatisch oder bleibt auf TS 1 oder TS 2.
@@ -188,7 +192,7 @@ Das Skript beendet den OpenSDR-Server auf Port 4173 und startet nach erfolgreich
 
 ### Mitmachen
 
-Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und Wünsche erreichen das Projekt unter [info@opensdr.io](mailto:info@opensdr.io). Geplant ist unter anderem DMR für digitalen Sprechfunk.
+Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und Wünsche erreichen das Projekt unter [info@opensdr.io](mailto:info@opensdr.io).
 
 ---
 
@@ -223,6 +227,10 @@ Press **W** to open the [world map](https://opensdr.io/?lang=en#muf-weltkarte). 
 **WFAX** receives shortwave weather charts, including via KiwiSDR. Search for **WFAX** in the station list and select a station. The [WFAX window](screenshots/panel-wfax.jpg) shows the scheduled chart or the next start in UTC. The decoder detects start and stop signals, corrects slant and can save the image automatically as a PNG.
 
 Try all five decoders without hardware under **Settings → Source → Test signal**. Signal analysis also measures baud rate and shift for two-tone FSK.
+
+### Digital Radio Mondiale
+
+**[DRM](OpenSDR/README.md#drm)** receives digital broadcasts on long, medium and short waves. The station list and radio dial select DRM automatically. The DRM panel offers programme selection, audio quality, radio text and slides.
 
 ### ADS-B and aircraft tracks on the world map
 
@@ -370,4 +378,4 @@ The script stops the OpenSDR server on port 4173 and runs `Start.command` only i
 
 ### Contributing
 
-Contributions to code, tests, data and translations are welcome. Send ideas and requests to [info@opensdr.io](mailto:info@opensdr.io). Planned additions include DMR digital voice support.
+Contributions to code, tests, data and translations are welcome. Send ideas and requests to [info@opensdr.io](mailto:info@opensdr.io).

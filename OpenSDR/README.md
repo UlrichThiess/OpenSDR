@@ -282,6 +282,18 @@ Zum Testen ohne Empfänger unter **Einstellungen → Quelle** das **Testsignal**
 
 ![RTTY-Testsignal mit 50 Baud, 85 Hz Shift und den gemessenen Tonfrequenzen](../screenshots/rtty.jpg)
 
+## DRM
+
+**Digital Radio Mondiale** empfängt digitalen Rundfunk auf Lang-, Mittel- und Kurzwelle (DRM30). Im Bereich **DRM** einen Sender auswählen oder in **Bandwahl / Senderliste** nach **DRM** suchen. Auch ein Klick auf den entsprechenden Eintrag der Radioskala aktiviert DRM. Bei manueller Abstimmung die Kanalmitte einstellen und **DRM** oder **Umschalt+R** wählen. Die automatische Filterbreite beträgt 10 kHz.
+
+Das DRM-Fenster öffnet sich beim Empfang. Sobald das Signal synchronisiert ist, erscheinen die Programme als Schaltflächen. Das erste unterstützte freie Audioprogramm läuft automatisch. Ein Klick wechselt das Programm. Der Decoder verarbeitet AAC, HE-AAC und xHE-AAC. Reine Datendienste und zugangsbeschränkte Programme sind nicht anwählbar. Radiotext und übertragene Bilder (MOT, JPEG und PNG) erscheinen unter den Programmen.
+
+Der Balken in der Kopfzeile zeigt den Anteil der erfolgreich dekodierten Audioblöcke an allen ausgegebenen Blöcken im letzten Übertragungsrahmen. Ersatzblöcke zählen als Fehler. **—** bedeutet, dass noch keine Audiomessung vorliegt. Das Erklärungsfenster enthält die Anzahl der Audioblöcke, den Frequenzversatz und das Modulationsfehlerverhältnis **MER** in dB. **FAC**, **SDC** und **MSC** kennzeichnen die erkannten Kanäle für Signalparameter, Dienstbeschreibungen und Nutzdaten.
+
+Bei RTL-SDR und RSPduo wird das komplexe Signal vor der Demodulation abgegriffen. KiwiSDR liefert I/Q statt komprimierter Sprache. Die vom jeweiligen KiwiSDR gelieferte I/Q-Bandbreite begrenzt die empfangbare Kanalbreite. Ein gesonderter Hintergrundprozess dekodiert das Signal lokal. DRM+ im UKW-Bereich ist nicht enthalten.
+
+**Test ohne Antenne** – Unter **Einstellungen → Quelle → Testsignal** die Betriebsart **DRM** auswählen und den Empfang starten. Nach einigen Sekunden erscheint **OpenSDR Test** mit synthetischen Vokalen. Das Testsignal ist unabhängig von der angezeigten Frequenz.
+
 ## DMR
 
 Mit RTL-SDR oder RSPduo in der Senderliste nach **DMR** suchen und ein Relais auswählen. Senderliste und Radioskala stellen **DMR** und 12,5 kHz Filterbreite ein. Bei manueller Abstimmung **DMR** wählen oder **Umschalt+D** drücken. Für analoge Rufe auf einem gemischten Relais auf **NFM** wechseln.
@@ -438,7 +450,7 @@ Grün steht für stabilen Empfang. Gelb weist unter anderem auf schwankende Date
 
 Die Statusabfrage und die WebSockets für Audio und Wasserfall laufen direkt zwischen Browser und KiwiSDR. Bei HTTP öffnet **HTTP-Zugriff prüfen** (gelb) oder **Zugriff blockiert** (rot) eine Anleitung. Alternativ **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und in Chrome öffnen. HTTP bleibt unverschlüsselt. [Direktverbindung und Datenschutz](../docs/kiwisdr.md).
 
-**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Geplant sind Decoder für PSK sowie DMR für digitalen Sprechfunk. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
+**Gemeinsam weiterentwickeln:** Unser Ziel ist das beste und umfangreichste Online-SDR-Programm. Ein PSK-Decoder ist geplant. Mitarbeit, Empfangstests, Daten, Übersetzungen, Ideen und Wünsche sind willkommen: [info@opensdr.io](mailto:info@opensdr.io) oder [GitHub](https://github.com/UlrichThiess/OpenSDR).
 
 
 ## Starten

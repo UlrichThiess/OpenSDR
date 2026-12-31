@@ -1,3 +1,4 @@
+import { DrmChannel } from './drm/channel.js';
 import { DmrDecoder } from './dmr/decoder.js';
 import { dgnssTone } from './dgnss/decoder.js';
 import { dcfTone } from './dcf77/decoder.js';
@@ -10,6 +11,16 @@ import { AudioFilterProcessor } from './audio-filter.js';
 export class AnalogCore {
     process({ block, config, measure = false }) {
         const now = () => performance.now(), start = now();
+        if (config.mode.drm) {
+            const key = JSON.stringify([config.rate,config.reset,block.frequency,config.gaps]);
+            const restart = key !== this.drmKey;
+            if (restart) this.drm = new DrmChannel(config.rate);
+            this.drmKey = key;
+            this.resetKey = null;
+            const iq = this.drm.process(block,config.mode.bandwidth);
+            return { ...iq, restart, workMs:now()-start };
+        }
+        this.drm = this.drmKey = null;
         this.measuring = measure; this.filterMs = 0; this.copyMs = 0;
         const tone = config.mode.dgnss ? dgnssTone : config.mode.dcf77 ? dcfTone : config.mode.rtty ? rttyTone : null;
         const controls = tone ? { ...config.controls, 'cw-tone':tone } : config.controls;

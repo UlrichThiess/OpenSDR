@@ -13,6 +13,9 @@ export function initKiwiControls({ $, state, profiles, selected, client }) {
         const settings = profile(url), fm = kiwiFm(state);
         const units = { gain: ' dB', threshold: ' dBm', slope: ' dB', decay: ' ms', squelch: fm ? '' : ' dB' };
         for (const [key, field] of fields) {
+            if (['blanker','notch','reduction','squelch','compression'].includes(key)) {
+                field.closest('.control-stack, .control-row').hidden = state.mode==='DRM';
+            }
             if (key === 'squelch') field.max = fm ? '99' : '40';
             if (field.type === 'checkbox') field.checked = settings[key];
             else field.value = String(settings[key]);

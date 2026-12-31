@@ -75,7 +75,7 @@ function fixture(storage, run, migrateRtty = false) {
     const root = new Element('document'), main = new Element('main'), workspace = new Element(); workspace.className = 'workspace'; main.append(workspace); root.append(main);
     const make = (cls, parent = workspace) => { const el = new Element(); el.className = cls; parent.append(el); return el; };
     const tuning = make('tuning-card'); make('frequency-block', tuning); make('mode-block', tuning);
-    for (const cls of ['controls-card', 'presets-card', 'spectrum-card', 'rds-card', 'rtty-card', 'cw-card', 'sstv-card', 'wfax-card', 'stanag-card', 'dmr-card', 'navtex-card', 'dcf77-card', 'dgnss-card', 'adsb-card', 'ais-card', 'aprs-card', 'ft8-card', 'tmc-card', 'dab-card', 'dvb-card', 'video-card', 'audio-card', 'stations-card']) make(cls);
+    for (const cls of ['controls-card', 'presets-card', 'spectrum-card', 'rds-card', 'rtty-card', 'cw-card', 'sstv-card', 'wfax-card', 'stanag-card', 'drm-card', 'dmr-card', 'navtex-card', 'dcf77-card', 'dgnss-card', 'adsb-card', 'ais-card', 'aprs-card', 'ft8-card', 'tmc-card', 'dab-card', 'dvb-card', 'video-card', 'audio-card', 'stations-card']) make(cls);
     const receiver = root.querySelector('.controls-card');
     make('panel-caption', receiver).id = 'receiver-rate';
     make('panel-count', receiver).id = 'receiver-kind';
@@ -438,10 +438,10 @@ test('Alle Fenster zeigt bei Ja auch im Stillstand alle Fenster, bei Nein nur pa
         collapsed:{tmc:false,dab:true,rtty:false}}));
     fixture(storage,({layout,panels,root})=>{
         const original = layout.snapshot();
-        const dynamic = ['receiver','rtty','cw','sstv','wfax','stanag','dmr','navtex','dcf77','dgnss','adsb','ais','aprs','ft8','dab','dvb','video','rds','tmc'];
+        const dynamic = ['receiver','rtty','cw','sstv','wfax','stanag','dmr','navtex','dcf77','dgnss','adsb','ais','aprs','ft8','dab','drm','dvb','video','rds','tmc'];
         const visible = () => dynamic.filter(id=>!panels[id].hidden);
         for (const [mode,ids] of [
-            ['WBFM',['receiver','rds','tmc']], ['DAB',['receiver','dab','rds','tmc']],
+            ['WBFM',['receiver','rds','tmc']], ['DAB',['receiver','dab','rds','tmc']], ['DRM',['receiver','drm']],
             ['DVB',['receiver','dvb','video']], ['RTTY',['receiver','rtty']], ['SSTV',['receiver','sstv']], ['WFAX',['receiver','wfax']], ['STANAG',['receiver','stanag']], ['DMR',['receiver','dmr']], ['NAVTEX',['receiver','navtex']], ['DCF77',['receiver','dcf77']], ['DGNSS',['receiver','dgnss']], ['ADS-B',['receiver','adsb']], ['HFDL',['receiver','adsb']], ['AIS',['receiver','ais']], ['APRS',['receiver','aprs']],
             ...['FT4/FT8','FT4','FT8'].map(mode=>[mode,['receiver','ft8']]),
             ['CW',['receiver','cw']],
@@ -505,7 +505,7 @@ test('RTTY folgt bei alten Standardpositionen der Bandwahl, individuelle Anordnu
     }
     const storage = memory();
     fixture(storage,({layout})=>storage.setItem(layoutKey,JSON.stringify({...layout.snapshot(),...old})));
-    fixture(storage,({layout})=>assert.deepEqual(layout.snapshot().left,[...last,'cw','sstv','wfax','stanag','dmr','navtex','dcf77','dgnss','adsb','ais','aprs']));
+    fixture(storage,({layout})=>assert.deepEqual(layout.snapshot().left,[...last.slice(0,4),'drm',...last.slice(4),'cw','sstv','wfax','stanag','dmr','navtex','dcf77','dgnss','adsb','ais','aprs']));
 });
 
 function desktopFixture(state) {

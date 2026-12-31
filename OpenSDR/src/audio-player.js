@@ -12,7 +12,9 @@ export class BufferedAudioPlayer {
         this.generation = 0;
     }
     setDigital(digital) {
-        const target = digital ? .3 : .12;
+        // DRM liefert jeweils einen kompletten Superframe (1,2 s).
+        this.maxBuffer = digital === 'DRM' ? 4 : .8;
+        const target = digital === 'DRM' ? .45 : digital ? .3 : .12;
         if (target !== this.targetBuffer) { this.targetBuffer = target; this.reset(); }
     }
     start() {

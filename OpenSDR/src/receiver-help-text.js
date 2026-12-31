@@ -439,6 +439,15 @@ export const modeHelp = [
         }
     },
     {
+        mode: 'DRM', selector: '.mode[data-mode="DRM"]',
+        text: {
+            de: 'Digital Radio Mondiale auf Lang-, Mittel- und Kurzwelle. Auswahl der Programme im DRM-Fenster. Filter {bandwidth}.',
+            en: 'Digital Radio Mondiale on long, medium and short waves. Programme selection in the DRM panel. Filter {bandwidth}.',
+            fr: 'Digital Radio Mondiale en grandes, moyennes et courtes ondes. Choix du programme dans le panneau DRM. Filtre {bandwidth}.',
+            it: 'Digital Radio Mondiale su onde lunghe, medie e corte. Scelta del programma nel pannello DRM. Filtro {bandwidth}.'
+        }
+    },
+    {
         mode: 'DMR', selector: '.mode[data-mode="DMR"]',
         text: {
             de: 'Digital Mobile Radio mit zwei Zeitschlitzen. 12,5 kHz Kanalbreite. Auto gibt den ersten offenen Sprachruf wieder. Filter {bandwidth}.',

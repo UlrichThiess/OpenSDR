@@ -50,7 +50,7 @@ export class AudioAnalysis {
         this.queue.push({ left: left.slice(0, length), right: right.slice(0, length),
             startAt: timing.startAt, endAt: timing.endAt, position: 0 });
         // Auch bei eingeklapptem Fenster/Hintergrundtab begrenzter Speicher.
-        while (this.queue.length > 1 && this.queue[0].endAt < timing.endAt - 1) this.queue.shift();
+        while (this.queue.length > 1 && this.queue[0].endAt < timing.endAt - (this.bufferSeconds ?? 1)) this.queue.shift();
         // Blockdiagnose behaelt ihre bisherige Bedeutung; Abschnitte nicht als
         // zusaetzliche Decoderbloecke oder Clipping-Ereignisse zaehlen.
         if (this.diagnostics()?.active) {
@@ -154,7 +154,18 @@ export class MonitoredPlayer {
     resume() { return this.player.resume?.() ?? Promise.resolve(); }
     reset() { this.generation++; this.player.reset?.(); this.analysis.reset(); this.filter.reset(); }
     stop() { this.generation++; this.analysis.reset(); this.filter.reset(); return this.player.stop?.() ?? Promise.resolve(); }
-    setDigital(value) { if (this.digital !== value) { this.generation++; this.analysis.reset(); this.filter.reset(); this.digital = value; } this.player.setDigital?.(value); }
+    setDigital(value) {
+        if (this.digital !== value) {
+            this.generation++;
+            this.analysis.reset();
+            this.filter.reset();
+            this.digital = value;
+        }
+        this.player.setDigital?.(value);
+        // Die DRM-Anlieferung umfasst mindestens 1,2 s. Die bereits
+        // eingeplanten Abschnitte bis zur tatsaechlichen Ausgabe behalten.
+        this.analysis.bufferSeconds = Math.max(1,this.player.maxBuffer || 0);
+    }
     setFilter(value) { this.filter.set(value); }
     playbackState(now) { return this.player.playbackState?.(now); }
     play(left, right, gaps) {

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.9.1.5 – Digital Radio Mondiale · 31. Dezember 2026
+
+**DRM30** empfängt digitalen Rundfunk über USB-Empfänger und KiwiSDR. Das DRM-Fenster zeigt die Programme, die Audioqualität in der Kopfzeile, Radiotext und übertragene Bilder. AAC, HE-AAC und xHE-AAC werden lokal dekodiert.
+
+Senderliste und Radioskala schalten bei DRM-Sendungen automatisch auf DRM. Für die manuelle Wahl steht **Umschalt+R** bereit. Unter **Testsignal** lässt sich der Decoder ohne Antenne ausprobieren.
+
 ## 2.9.1.4 – DMR · 31. Dezember 2026
 
 **DMR** empfängt digitalen Sprechfunk mit RTL-SDR und RSPduo. Das neue Fenster zeigt für beide Zeitschlitze den Color Code, die Absender-ID und die Gesprächsgruppe oder Ziel-ID. Die Wiedergabe folgt automatisch einem offenen Ruf oder bleibt auf dem gewählten Zeitschlitz. Verschlüsselte Rufe bleiben stumm.

@@ -116,3 +116,13 @@ test('LMS kann Rauschminderung und Notch getrennt ein- und ausschalten', () => {
     assert.equal(commands.at(-1), 'SET nr type=1 en=1');
     assert.deepEqual(kiwiSoundCommands(kiwiDefaults, notch), ['SET nr algo=0']);
 });
+
+test('Kiwi-I/Q blendet nur die in DRM wirkungslosen Audioeinstellungen aus',()=>{
+    const f = controls({});
+    f.select(one,'DRM');
+    const keys = ['blanker','notch','reduction','squelch','compression'];
+    for (const k of keys) assert.equal(f.field(k).closest().hidden,true);
+    assert.equal(f.field('threshold').closest().hidden,false);
+    f.select(one,'AM');
+    for (const k of keys) assert.equal(f.field(k).closest().hidden,false);
+});

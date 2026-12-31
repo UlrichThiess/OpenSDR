@@ -2,6 +2,7 @@ import { trackAppWindow } from './usage.js';
 import { HfdlActivity } from './hfdl/activity.js';
 import HfdlWorker from './hfdl/worker.js?worker&inline';
 import { hfdlFrequencies, hfdlRows, withHfdl } from './hfdl/stations.js';
+import { initDrm } from './drm/view.js';
 import { initDmr } from './dmr/view.js';
 import { initAprs } from './aprs/view.js';
 import { aprsScheme, aprsChannels } from './aprs/channels.js';
@@ -435,6 +436,7 @@ function status(label, kind = '') {
     if (kind !== 'connected') signalCapture.cancel();
     if (state.mode === 'RTTY') rtty.sync(state,receiverSource(),kind === 'connected');
     if (state.mode === 'DCF77') dcf77.sync(state,receiverSource(),kind === 'connected');
+    if (state.mode === 'DRM') drm.sync(state,kind === 'connected');
     if (state.mode === 'DMR') dmr.sync(state,kind === 'connected');
     if (state.mode === 'AIS') ais.sync(state,kind === 'connected');
     if (state.mode === 'ADS-B' || state.mode === 'HFDL') adsb.sync(state,kind === 'connected');
@@ -624,6 +626,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
         station = choice;
     }
     state.tunedStation = station;
+    if (state.mode === 'DRM') drm.sync(state);
     if (state.mode === 'DMR') dmr.sync(state);
     if (state.mode === 'WFAX') wfax.sync(state,receiverSource());
     if (!station && !mode && previous !== state.hz && filter.filterRange?.preferred) {
@@ -691,7 +694,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
         button.setAttribute('aria-pressed', String(active));
     });
     const tv = mode === 'DVB', digital = mode === 'DAB' || tv || mode === 'ADS-B' || mode === 'AIS';
-    audioPlayer.setDigital(digital || isKiwi());
+    audioPlayer.setDigital(mode === 'DRM' ? 'DRM' : digital || isKiwi());
     audioPlayer.reset();
     dab.setEnabled(mode === 'DAB');
     dabView?.setMode(mode === 'DAB', state.playing);
@@ -738,6 +741,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     const useCw = mode === 'RTTY' || mode === 'DCF77' || mode === 'DGNSS' || mode === 'NAVTEX';
     const scheme = mode === 'WFAX' || isFtMode(mode) ? 'USB' : channelScheme(mode,hz);
     const params = modeParameters(getMode(digital ? 'WBFM' : useCw ? 'CW' : scheme));
+    if (mode === 'DRM') params.mode.drm = true;
     if (mode === 'DMR') params.mode.dmr = true;
     if (mode === 'WFAX') params.mode.wfax = true;
     if (mode === 'NAVTEX') params.mode.navtex = true;
@@ -768,6 +772,7 @@ function changeMode(mode, bandwidth = null, hz = state.hz, rttySelection, autoFi
     }
     if (isFtMode(mode) || isFtMode(previousMode)) ft8.sync({...state,hz},receiverSource());
     if (mode === 'DCF77' || previousMode === 'DCF77') dcf77.sync({...state,hz},receiverSource());
+    if (mode === 'DRM' || previousMode === 'DRM') drm.sync({...state,hz});
     if (mode === 'DMR' || previousMode === 'DMR') dmr.sync({...state,hz});
     if (mode === 'AIS' || previousMode === 'AIS') ais.sync({...state,hz});
     if (['ADS-B','HFDL'].includes(mode) || ['ADS-B','HFDL'].includes(previousMode)) adsb.sync({...state,hz});
@@ -936,7 +941,7 @@ async function applyUsbDevice(device) {
     $('usb-receiver').value = usbProvider.useDevice(device);
     const saved = receiverProfiles.select(device, usbProvider.kind, previous, state.mode);
     // Vor Empfangsstart eingestellte Breiten und Favoriten haben Vorrang vor dem USB-Profil.
-    if (state.bandwidthSelected || state.mode === 'DMR' || state.mode === 'STANAG' || state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'WFAX' || state.mode === 'DCF77' || state.mode === 'DGNSS' || state.mode === 'NAVTEX' || state.mode === 'APRS' || state.mode === 'HFDL') saved.bandwidth = previous.bandwidth;
+    if (state.bandwidthSelected || state.mode === 'DRM' || state.mode === 'DMR' || state.mode === 'STANAG' || state.mode === 'RTTY' || state.mode === 'SSTV' || state.mode === 'WFAX' || state.mode === 'DCF77' || state.mode === 'DGNSS' || state.mode === 'NAVTEX' || state.mode === 'APRS' || state.mode === 'HFDL') saved.bandwidth = previous.bandwidth;
     if (state.selectedRate != null) {
         const requested = String(state.selectedRate);
         const rates = usbProvider.kind === 'sdrplay' ? RSP_RATES : RTL_RATES;
@@ -1119,9 +1124,9 @@ async function startKiwi(audioReady, attempt) {
         if (statusData.status !== 'available') throw new Error(statusData.status);
         await attempt.wait(audioReady);
         clearCharts(); rds.reset(); clearRds();
-        audioPlayer.setDigital(true);
+        audioPlayer.setDigital(state.mode === 'DRM' ? 'DRM' : true);
         kiwi = new KiwiClient({ url: reply.connectionUrl, profile: () => state.kiwiControls.profile(row.url),
-            player: audioPlayer, onSamples: signalCapture.kiwi,
+            player: audioPlayer, onSamples: signalCapture.kiwi, onIq:drm.receive,
             view: () => plotBounds(state.hz),
             tuning: () => ({ hz: state.hz, mode: state.mode, bandwidth: filterWidth($('bandwidth')), cw: Number($('cw-tone').value) }),
             onError: error => {
@@ -2781,6 +2786,8 @@ const adsb = initAdsb({ $, onSquitter: (item,hz,now) => {
     updateMap: (rows,receiving) => bandMuf?.updateAircraft(rows,receiving),
     openMap: row => bandMuf?.openAircraft(row) });
 const navtex = initNavtex({ $, onCopy:onDecoderCopy, reveal: () => layout.showPanel('navtex',true) });
+const drm = initDrm({ $, player: audioPlayer, reveal: () => layout.showPanel('drm',true) });
+demodulator.onDrm = drm.receive;
 const dmr = initDmr({ $, isDemo: () => receiverSource()==='demo', reveal: () => layout.showPanel('dmr',true),
     setSlot: value => { demodulator.dmrSlot=value; } });
 demodulator.onDmr=dmr.receive;

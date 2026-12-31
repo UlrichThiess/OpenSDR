@@ -10,7 +10,6 @@ import { language } from './i18n.js';
 
 const line = (...items) => items.filter(Boolean).join(' · ');
 const localeColumn = ['de','en','fr','it','es','nl','pl','pt'].indexOf(language);
-const noDecoder = ['Kein Decoder','No decoder','Sans décodeur','Senza decoder','Sin decodificador','Geen decoder','Brak dekodera','Sem descodificador'][localeColumn];
 const dabFrequencies = new Map(dabChannels.map(row => [row.name, row.hz]));
 const dvbFrequencies = new Map(dvbChannels.map(row => [String(row.number), row.hz]));
 
@@ -28,10 +27,10 @@ function aoki([khz, time, mask, country, station, lang]) {
     if (!schedule || schedule.local || !station || !/^[1-7.]{1,7}$/.test(mask) || !/[1-7]/.test(mask)) return;
     const days = [...mask.replaceAll('.','')].map(d => d === '1' ? 7 : d-1).sort().join('');
     const drm = /\bDRM\b/i.test(station);
-    const mode = /\b(USB|FAX)\b/i.test(station + ' ' + lang) ? 'USB' : 'AM';
+    const mode = drm ? 'DRM' : /\b(USB|FAX)\b/i.test(station + ' ' + lang) ? 'USB' : 'AM';
     return { world:true, khz:Number(khz), ...schedule, days:days === '1234567' ? '' : days,
         country, station, language:lang, mode, band:drm ? 'drm' : 'sw',
-        format:drm ? 'DRM' : mode, info:drm ? noDecoder : '', aliases:'Aoki NDXC' };
+        format:mode, ...(drm && {width:10000}), aliases:'Aoki NDXC' };
 }
 
 function swissStation([service, channel, name, place, lat, lon]) {
@@ -112,7 +111,7 @@ export function worldRows(data) {
         if (row) rows.push(row);
     }
     for (const [khz, name, place, time, days, lang] of data.drm) {
-        rows.push({ world:true, band:'drm', station:name, khz, mode:'AM', width:10000, format:'DRM', info:noDecoder,
+        rows.push({ world:true, band:'drm', station:name, khz, mode:'DRM', width:10000, format:'DRM',
             ...slot(time), days, language:lang, sites:[{place}], ...(time ? {from:20261025,until:20270327} : {country:'IN'}) });
     }
     for (const [country, place, call, freqs] of data.fax) {

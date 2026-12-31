@@ -112,7 +112,11 @@ test('DRM und Aoki mit UTC-Wochentagen, NOAA mit FAX-Mittenfrequenz und passende
     const nz = get('RNZ Pacific','drm');
     assert.ok(isOnAir(nz,new Date('2026-12-20T17:00:00Z')));
     assert.ok(!isOnAir(nz,new Date('2026-12-19T17:00:00Z')));
-    assert.match(stationHelp(nz),/DRM.*\nKein Decoder/);
+    assert.doesNotMatch(stationHelp(nz),/Kein Decoder/);
+    assert.equal(stationMode(nz),'DRM');
+    assert.equal(stationModeLabel(nz),'DRM');
+    assert.ok(dial(nz.khz*1000,'RNZ').some(c=>c.target.mode==='DRM'));
+    assert.ok(rows.filter(r=>r.format==='DRM').every(r=>r.mode==='DRM' && r.width===10000));
     const fax = get('DDH3','fax');
     assert.equal(fax.khz,3853.1);
     assert.match(stationHelp(fax),/3855 kHz/);

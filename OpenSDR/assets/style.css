@@ -729,16 +729,16 @@ button.adsb-row:is(:hover,:focus-visible) { background: #2a4258; }
     [data-panel=ft8] .panel-bar.has-caption { grid-template-columns: minmax(0, 1fr) 44px; }
     [data-panel=ft8] .panel-bar #ft8-caption { grid-column: 1 / -1; }
 }
-:is([data-panel=dmr], [data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar.has-caption { grid-template-columns: minmax(0, 1fr) clamp(44px, 22%, 76px) minmax(0, 1fr); }
-:is([data-panel=dmr], [data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar .panel-grip { padding-inline: 1px; }
-#dmr-quality, #stanag-quality, #navtex-quality, #cw-quality, #rtty-quality, #ft8-quality, #dcf-quality, #dgnss-quality, #adsb-quality, #ais-quality, #aprs-quality, #sstv-quality, #wfax-quality { --rate-fill: 0%; --rate-color: #45c79b; display: grid; gap: 2px; font: 500 11px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-#dmr-caption, #stanag-caption, #navtex-caption, #cw-caption, #rtty-caption, #ft8-caption, #dcf-caption, #dgnss-caption, #sstv-caption, #wfax-caption { font-size: 11px; text-align: right; overflow-wrap: anywhere; white-space: normal; padding: 0 2px; max-width: 100%; }
+:is([data-panel=drm], [data-panel=dmr], [data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar.has-caption { grid-template-columns: minmax(0, 1fr) clamp(44px, 22%, 76px) minmax(0, 1fr); }
+:is([data-panel=drm], [data-panel=dmr], [data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar .panel-grip { padding-inline: 1px; }
+#drm-quality, #dmr-quality, #stanag-quality, #navtex-quality, #cw-quality, #rtty-quality, #ft8-quality, #dcf-quality, #dgnss-quality, #adsb-quality, #ais-quality, #aprs-quality, #sstv-quality, #wfax-quality { --rate-fill: 0%; --rate-color: #45c79b; display: grid; gap: 2px; font: 500 11px/1.3 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#drm-caption, #dmr-caption, #stanag-caption, #navtex-caption, #cw-caption, #rtty-caption, #ft8-caption, #dcf-caption, #dgnss-caption, #sstv-caption, #wfax-caption { font-size: 11px; text-align: right; overflow-wrap: anywhere; white-space: normal; padding: 0 2px; max-width: 100%; }
 .rtty-settings { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); align-items: center; gap: 5px 8px; font-size: 12px; }
 .rtty-settings label { color: #bcd0df; }
 .rtty-settings select { min-width: 0; width: 100%; padding: 4px; font-size: 12px; background: #1b2b3b; border: 1px solid #394d60; color: #e5f1f8; border-radius: 5px; }
 @container (max-width: 300px) {
-    :is([data-panel=dmr], [data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar .panel-toggle { flex-basis: 24px; width: 24px; }
-    :is([data-panel=dmr], [data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar .panel-grip { font-size: 12px; }
+    :is([data-panel=drm], [data-panel=dmr], [data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar .panel-toggle { flex-basis: 24px; width: 24px; }
+    :is([data-panel=drm], [data-panel=dmr], [data-panel=stanag], [data-panel=navtex], [data-panel=rtty], [data-panel=cw], [data-panel=dcf77], [data-panel=dgnss], [data-panel=adsb], [data-panel=ais], [data-panel=aprs], [data-panel=sstv], [data-panel=wfax]) .panel-bar .panel-grip { font-size: 12px; }
     .rtty-card { padding-inline: 6px; }
     .rtty-settings { column-gap: 3px; font-size: 11px; }
     .rtty-settings select { padding-inline: 1px; font-size: 11px; }
@@ -1028,6 +1028,13 @@ button.adsb-row:is(:hover,:focus-visible) { background: #2a4258; }
 .settings-divider { height: 1px; margin: 5px 7px; background: #405b6e; }
 
 /* DAB: empfangene Programme, selbe Andock- und Tastaturbedienung wie die anderen Fenster. */
+.drm-card { padding: 12px 14px; font-size: 13px; overflow-wrap: anywhere; }
+#drm-status, #drm-details { color: #b7cbdc; font-size: 12px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+#drm-services { grid-template-columns: repeat(auto-fit,minmax(min(100%,138px),1fr)); margin: 8px 0; }
+#drm-services:empty { display: none; }
+#drm-services small { opacity: .8; }
+#drm-message:not(:empty) { margin-top: 6px; white-space: pre-wrap; }
+#drm-slide:not([hidden]) { display: block; max-width: 100%; max-height: 250px; margin: 8px auto 0; }
 .dab-card, .dvb-card { padding: 14px; font-size: 14px; }
 .dab-card p, .dvb-card p { margin: 8px 0; }
 .dab-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; }
@@ -1167,7 +1174,7 @@ button.adsb-row:is(:hover,:focus-visible) { background: #2a4258; }
 #kiwi-receiver-info[hidden], #kiwi-throughput[hidden] { display: none; }
 #receiver-rate [role=meter]:not([hidden]) { --rate-fill: 0%; --rate-color: #b6c8d5; display: grid; gap: 2px; }
 #receiver-rate [role=meter] output { color: #d7e8f1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#receiver-rate [role=meter]::after, #stanag-quality::after, #navtex-quality::after, #cw-quality::after, #rtty-quality::after, #ft8-quality::after, #dcf-quality::after, #dgnss-quality::after, #adsb-quality::after, #ais-quality::after, #aprs-quality::after, #sstv-quality::after, #wfax-quality::after { content: ''; grid-column: 1 / -1; height: 3px; border-radius: 3px; background: linear-gradient(to right, var(--rate-color) var(--rate-fill), #35495b var(--rate-fill)); }
+#receiver-rate [role=meter]::after, #drm-quality::after, #dmr-quality::after, #stanag-quality::after, #navtex-quality::after, #cw-quality::after, #rtty-quality::after, #ft8-quality::after, #dcf-quality::after, #dgnss-quality::after, #adsb-quality::after, #ais-quality::after, #aprs-quality::after, #sstv-quality::after, #wfax-quality::after { content: ''; grid-column: 1 / -1; height: 3px; border-radius: 3px; background: linear-gradient(to right, var(--rate-color) var(--rate-fill), #35495b var(--rate-fill)); }
 #receiver-rate [role=meter][data-status="stable"] { --rate-color: #45c79b; }
 #receiver-rate [role=meter][data-status="uneven"] { --rate-color: #ffca65; }
 #receiver-rate [role=meter][data-status="dropouts"] { --rate-color: #ff8078; }

@@ -6,7 +6,7 @@ import { normalizeLayout } from '../src/layout.js';
 test('Rechte Spalte im Standardlayout und nach dem Laden', () => {
     const defaults = normalizeLayout(null);
     assert.deepEqual(defaults.side, ['audio', 'stations', 'ft8', 'rtty', 'cw', 'sstv', 'wfax', 'stanag', 'dmr', 'navtex', 'dcf77', 'dgnss', 'adsb', 'ais', 'aprs', 'video']);
-    assert.deepEqual(defaults.left, ['settings', 'presets', 'mode', 'dab', 'dvb', 'rds', 'tmc', 'receiver']);
+    assert.deepEqual(defaults.left, ['settings', 'presets', 'mode', 'dab', 'drm', 'dvb', 'rds', 'tmc', 'receiver']);
     for (const id of ['stations', 'ft8', 'rtty', 'cw', 'sstv', 'wfax', 'stanag', 'dmr', 'navtex', 'dcf77', 'dgnss', 'adsb', 'ais', 'aprs', 'video']) assert.equal(defaults.collapsed[id], true);
     assert.deepEqual(normalizeLayout(defaults), defaults);
     const custom = { ...defaults, left: [...defaults.left, 'bands'], side: ['ft8', 'stations', 'rtty', 'cw', 'sstv', 'wfax', 'stanag', 'dmr', 'navtex', 'dcf77', 'dgnss', 'adsb', 'ais', 'aprs', 'audio'], top: ['video'] };

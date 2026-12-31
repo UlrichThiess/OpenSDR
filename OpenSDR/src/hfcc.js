@@ -58,7 +58,7 @@ export function applyHfcc(rows, data) {
         // Die Leistung im Sendernamen ist explizit, andere EiBi-Werte gelten fuer den Standort.
         const powerWatts = row.displayName && row.powerWatts ? row.powerWatts : watts;
         return { ...row, sites:row.sites || (site && [site]), powerWatts,
-            format:digital ? 'DRM' : row.format,
+            format:digital ? 'DRM' : row.format, ...(digital && {mode:'DRM',width:10000}),
             hfcc:{ loc, brc, azimuth, watts, previous:row.powerWatts, ciraf },
             language:row.language || names.label, target:row.target || area.label,
             aliases:[row.aliases, 'HFCC', brc, data.broadcasters[brc], loc, !row.language && names.aliases,
@@ -70,6 +70,7 @@ export function applyHfcc(rows, data) {
         const station = brc === 'NEW' ? t('Programm unbekannt') : data.broadcasters[brc];
         result.push({ khz, start, end, days, from, until, country, countryName, station,
             siteCode:loc, sites:site && [site], powerWatts:kw * 1000, format:digital ? 'DRM' : 'AM',
+            ...(digital && {mode:'DRM',width:10000}),
             hfcc:{ loc, brc, azimuth, ciraf, only:true }, language:names.label, target:area.label,
             aliases:['HFCC', brc, countryName, loc, names.aliases, area.aliases].filter(Boolean).join(' ') });
     }

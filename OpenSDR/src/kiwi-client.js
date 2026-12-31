@@ -16,6 +16,10 @@ export { KIWI_MODES };
 
 export function kiwiTuning(hz, mode, bandwidth, cw = 600, rate) {
     if (!Number.isFinite(hz) || hz < 0 || !KIWI_MODES.includes(mode)) throw new Error('mode');
+    if (mode === 'DRM') {
+        const {low,high} = filterOffsets(mode,Number(bandwidth)||10000,true,rate);
+        return 'SET mod=iq low_cut='+low+' high_cut='+high+' freq='+(hz/1000).toFixed(3);
+    }
     if (mode === 'STANAG' && !validFilterWidth(mode,bandwidth)) bandwidth = 3300;
     mode = isFtMode(mode) ? 'USB' : channelScheme(mode,hz);
     if (mode === 'NAVTEX') { mode = 'CW'; cw = navtexTone; if (!validFilterWidth('NAVTEX',bandwidth)) bandwidth = navtexWidth; }
@@ -39,7 +43,18 @@ export function decodeKiwiMessage(buffer, decoder) {
     if (tag === 'SND' && bytes.length >= 10) {
         const flags = bytes[3];
         const compressed = !!(flags & 0x10), restart = !!(flags & 0x20);
-        if (flags & 8 || bytes.length === 10 || (compressed ? !decoder : (bytes.length - 10) % 2)) return null;
+        if (flags & 8) {
+            // Der I/Q-Modus hat vor den komplexen 16-Bit-Paaren zehn GPS-Bytes.
+            if (compressed || bytes.length<=20 || (bytes.length-20)%4) return null;
+            const I = new Float32Array((bytes.length-20)/4), Q = new Float32Array(I.length);
+            const little = !!(flags & 0x80);
+            if (!(flags & 0x40)) for (let i=0;i<I.length;i++) {
+                I[i] = view.getInt16(20+4*i,little)/32768;
+                Q[i] = view.getInt16(22+4*i,little)/32768;
+            }
+            return {tag,iq:true,I,Q,compressed,restart,overload:!!(flags & 2),sequence:view.getUint32(4,true),db:view.getUint16(8)/10-127};
+        }
+        if (bytes.length === 10 || (compressed ? !decoder : (bytes.length - 10) % 2)) return null;
         let samples;
         if (compressed) samples = decoder.decode(bytes.subarray(10), restart);
         else {
@@ -111,8 +126,8 @@ export class KiwiStart {
 }
 
 export class KiwiClient {
-    constructor({ url, player, tuning, profile = () => ({}), view, onError, onSamples, onSpectrumStatus = () => {}, makeSocket = url => new WebSocket(url) }) {
-        Object.assign(this, { url, player, tuning, profile, view, onError, onSamples, onSpectrumStatus, makeSocket });
+    constructor({ url, player, tuning, profile = () => ({}), view, onError, onSamples, onIq, onSpectrumStatus = () => {}, makeSocket = url => new WebSocket(url) }) {
+        Object.assign(this, { url, player, tuning, profile, view, onError, onSamples, onIq, onSpectrumStatus, makeSocket });
         this.trace = new KiwiAnalysis();
         this.session = Date.now() + Math.floor(Math.random() * 1000); this.closed = false;
         this.sampleVersion = 0; this.sampleTime = 0; this.maxFrequency = KIWI_WATERFALL_HZ; this.calibration = 0;
@@ -131,6 +146,7 @@ export class KiwiClient {
     applyProfile(tuning = this.tuning()) {
         if (this.closed) return;
         const next = { ...kiwiProfile(this.profile(), tuning.mode), fm: kiwiFm(tuning) };
+        if (tuning.mode === 'DRM') Object.assign(next, {compression:false,blanker:false,reduction:false,notch:false,squelch:0});
         if (this.readySound) {
             if (next.compression !== this.applied?.compression) {
                 this.decoder = next.compression ? new KiwiAdpcm() : null;
@@ -382,6 +398,7 @@ export class KiwiClient {
             }
         } else if (stream === 'SND' && message.tag === 'SND' && this.resampler) {
             const received = this.trace.time();
+            if (!!message.iq !== (this.tuning().mode === 'DRM')) return;
             if (message.overload) this.overloadUntil = received + 3000;
             if (this.waitRestart && !message.restart) return;
             this.waitRestart = false;
@@ -401,13 +418,20 @@ export class KiwiClient {
             this.sequence = message.sequence; this.lastAudio = Date.now(); this.db = message.db;
             // Der Player liefert gefiltertes Audio an RTTY. Die separate
             // Signalanalyse behaelt die Originaldaten in der Kiwi-Abtastrate.
-            const audio = this.resampler.process(message.samples);
-            const timing = this.player.play(audio, audio, sequenceGap);
-            this.onSamples?.(message.samples,sequenceGap);
+            let timing, blockMs;
+            if (message.iq) {
+                this.onIq?.(message.I,message.Q,this.inputRate,sequenceGap || message.restart);
+                blockMs = message.I.length*1000/this.inputRate;
+            } else {
+                const audio = this.resampler.process(message.samples);
+                timing = this.player.play(audio, audio, sequenceGap);
+                this.onSamples?.(message.samples,sequenceGap);
+                blockMs = audio.length*1000/this.player.sampleRate;
+            }
             this.trace.packet('SND', { bytes, compressed: message.compressed, sequence: message.sequence, sequenceGap,
-                blockMs: Math.round(audio.length * 10000 / this.player.sampleRate) / 10,
+                blockMs: Math.round(blockMs * 10) / 10,
                 aheadMs: Number.isFinite(timing?.aheadMs) ? Math.round(timing.aheadMs * 10) / 10 : null,
-                reason: timing?.reason || (timing ? undefined : 'unscheduled'),
+                reason: message.iq ? undefined : timing?.reason || (timing ? undefined : 'unscheduled'),
                 context: this.player.player?.context?.state,
                 processingMs: Math.round((this.trace.time() - received) * 10) / 10 }, received);
             if (!this.started) {

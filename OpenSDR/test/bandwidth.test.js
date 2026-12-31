@@ -80,7 +80,7 @@ test('WFM erlaubt manuell 10 kHz, Auto bleibt bei 150 kHz', () => {
     assert.equal(input.filterRange.min,1);
     assert.equal(setFilterWidth(input,10000),10000);
     assert.equal(filterWidth(input),10000);
-    assert.equal(input.options.find(o=>o.value==='10000').textContent,'10 kHz (AM)');
+    assert.equal(input.options.find(o=>o.value==='10000').textContent,'10 kHz (AM / DRM)');
     assert.equal(selectBandwidth(input,'WBFM',hz,10000),10000);
     assert.equal(setFilterWidth(input,'auto'),150000);
 

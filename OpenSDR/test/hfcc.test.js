@@ -226,3 +226,16 @@ test('Shortwave Radio Gold bleibt mit und ohne Zeitplan eine Zeile mit allen sie
         assert.equal(scale[0].help,help);
     }
 });
+
+test('Die DRM-Kennungen aus EiBi, HFCC-Ergaenzungen und HFCC-Abgleich bleiben bis zur Skala erhalten',()=>{
+    const read = name=>readFileSync(new URL('../public/'+name,import.meta.url),'utf8');
+    const rows = applyHfcc(parseEibi(read('eibi.csv')),JSON.parse(read('shortwave/hfcc.json')));
+    const drm = rows.filter(r=>r.format==='DRM');
+    assert.ok(drm.some(r=>r.hfcc?.only));
+    assert.ok(drm.some(r=>r.hfcc && !r.hfcc.only));
+    assert.ok(drm.some(r=>!r.hfcc));
+    assert.ok(drm.every(r=>r.mode==='DRM' && r.width===10000));
+    const index = stationIndex(rows), plan = dialPlan('1','DE');
+    const choices = dialEntries({min:7284999,max:7285001,hz:7285000,query:'RNZ',index,plan,country:'DE',currentOnly:false}).flatMap(g=>g.choices);
+    assert.ok(choices.some(c=>c.target.mode==='DRM'));
+});

@@ -46,15 +46,15 @@ test('Leertaste folgt dem ueberfahrenen Fenstertitel, ohne Wiederholung oder Akt
 
 test('Betriebsarten per Buchstabe beachten Dialoge, Eingaben, Modifikatoren und gesperrte Modi', () => {
     const f = fixture(), clicks = [];
-    const modes = ['WBFM', 'USB', 'LSB', 'AM', 'NBFM', 'DMR', 'CW', 'RTTY', 'SSTV', 'WFAX', 'NAVTEX', 'STANAG', 'DCF77', 'DGNSS', 'ADS-B', 'AIS', 'APRS', 'HFDL', 'FT4/FT8', 'DAB', 'DVB'];
+    const modes = ['WBFM', 'USB', 'LSB', 'AM', 'NBFM', 'DMR', 'DRM', 'CW', 'RTTY', 'SSTV', 'WFAX', 'NAVTEX', 'STANAG', 'DCF77', 'DGNSS', 'ADS-B', 'AIS', 'APRS', 'HFDL', 'FT4/FT8', 'DAB', 'DVB'];
     const buttons = modes.map(mode => ({ dataset: { mode }, setAttribute(k,v) { this[k] = v; },
         getAttribute(k) { return this[k]; }, click: () => clicks.push(mode) }));
     const panels = [];
     wireModeShortcuts(buttons, { showPanel: id => panels.push(id) }, f.document);
-    assert.equal(buttons.map(b => b['aria-keyshortcuts']).join(''), 'Shift+WULANShift+DCRSFShift+NShift+STGBIPH4 8DV');
+    assert.equal(buttons.map(b => b['aria-keyshortcuts']).join(''), 'Shift+WULANShift+DShift+RCRSFShift+NShift+STGBIPH4 8DV');
     const expected = modes.flatMap(mode => mode === 'FT4/FT8' ? [mode, mode] : [mode]);
-    for (const key of 'WuLanDCRsfNStgbiph48dv') {
-        assert.ok(f.document.fire('keydown', { key, shiftKey: key === 'W' || key === 'N' || key === 'S' || key === 'D' }).defaultPrevented);
+    for (const key of 'WuLanDRCrsfNStgbiph48dv') {
+        assert.ok(f.document.fire('keydown', { key, shiftKey: key === 'W' || key === 'N' || key === 'S' || key === 'D' || key === 'R' }).defaultPrevented);
         assert.equal(panels.pop(), 'mode');
     }
     assert.deepEqual(clicks, expected);

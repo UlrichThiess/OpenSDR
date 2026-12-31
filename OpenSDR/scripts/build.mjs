@@ -51,6 +51,11 @@ await build({ ...common, build: {
 } });
 await build({ ...common, build: {
     outDir: at('dist'), emptyOutDir: false,
+    lib: { entry: at('src/drm/worker.js'), name: 'OpenSDRDrmWorker', formats: ['iife'], fileName: () => 'assets/drm-worker.js' },
+    rollupOptions: { output: { banner: '/*! DRM30. SDRangel, FAAD2 AAC decoder, libxaac, OFFgrid-SDR. GPL-3.0-or-later. See THIRD_PARTY_NOTICES.md. */' } }
+} });
+await build({ ...common, build: {
+    outDir: at('dist'), emptyOutDir: false,
     lib: { entry: at('src/spectrum-3d-worker.js'), name: 'OpenSDRSpectrumWorker', formats: ['iife'], fileName: () => 'assets/spectrum-3d-worker.js' }
 } });
 await mkdir(at('dist/assets'), { recursive: true });
@@ -112,6 +117,10 @@ await writeFile(at('dist/index.html'), (await read('src/index.html')).replaceAll
 const licenses = licensePage(await read('THIRD_PARTY_NOTICES.md'), await Promise.all([
     ['OpenSDR: Verteilung und Quellen', 'LICENSE'], ['GNU GPL Version 3', 'LICENSE-GPL-3.0.txt'],
     ['OpenSDR: MIT-Bestandteile', 'LICENSE-MIT.txt'], ['Apache License 2.0', 'LICENSE-APACHE-2.0.txt'],
+    ['DRM: SDRangel, OFFgrid-SDR (GPL-3.0-or-later)', 'third_party/drm/LICENSE-SDRangel.txt'],
+    ['DRM: FAAD2 AAC decoder', 'third_party/drm/COPYING-FAAD2.txt'],
+    ['DRM: libxaac (Apache-2.0)', 'third_party/drm/xaac/LICENSE'],
+    ['DRM: libxaac NOTICE', 'third_party/drm/xaac/NOTICE'],
     ['DMR: mbelib (ISC)', 'third_party/mbelib/COPYRIGHT'],
     ['libacars und ASN.1', 'third_party/hfdl/LICENSE-libacars.txt'],
     ['liquid-dsp (MIT)', 'third_party/hfdl/LICENSE-liquid.txt'],
