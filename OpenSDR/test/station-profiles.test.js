@@ -105,14 +105,17 @@ test('Empfaengerwechsel behaelt Suche, Sortierung, Scrollposition und Auswahl fu
     assert.equal(headers[2].parentElement['aria-sort'],'descending');
     $('station-search').value='SSTV';
     app.searchStations();
+    assert.equal($('station-spectrum').checked,false);
+    $('station-spectrum').checked=true;
     for (const [source,key] of [[south,south],['demo','demo'],['usb',rtlA],[west,west]]) {
         $('source').value=source;
         app.switchStationReceiver();
         assert.equal(stationProfiles.active,key);
         assert.equal($('station-search').value,'SSTV');
         assert.equal($('station-area').value,'all');
-        assert.equal($('station-spectrum').disabled,true);
-        assert.equal($('station-spectrum').checked,false);
+        assert.ok(!$('station-spectrum').disabled);
+        assert.equal($('station-spectrum').checked,true);
+        assert.equal(stationProfiles.value.devices[key].controls['station-spectrum'],true);
         assert.equal(headers[2].parentElement['aria-sort'],'descending');
         const saved = stationProfiles.value.devices[key];
         assert.equal(saved.scrollTop,386);
@@ -125,7 +128,7 @@ test('Empfaengerwechsel behaelt Suche, Sortierung, Scrollposition und Auswahl fu
     assert.equal($('station-area').value,'ham');
     assert.equal($('station-spectrum').checked,true);
     assert.equal($('station-radius').checked,false);
-    assert.equal($('station-spectrum').disabled,false);
+    assert.ok(!$('station-spectrum').disabled);
     $('source').value=north;
     app.switchStationReceiver();
     assert.equal($('station-search').value,'');

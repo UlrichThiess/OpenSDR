@@ -1539,7 +1539,7 @@ function restoreSearchFilters() {
 }
 
 function lockSearchFilters(locked) {
-    for (const id of ['station-spectrum','station-area','station-band']) $(id).disabled = locked;
+    for (const id of ['station-area','station-band']) $(id).disabled = locked;
 }
 
 function applyStationBand(area, band, hz) {
@@ -1630,16 +1630,19 @@ function updateStationSchedule() {
 function searchStations(event) {
     if ($('station-search').value.trim()) {
         beforeStationSearch ??= { ...stationSelection };
-        // Schon die erste manuelle Aenderung macht daraus eine globale Suche.
-        beforeStationSearch.alternatives = event?.detail?.alternatives === true;
-        lockSearchFilters(!beforeStationSearch.alternatives);
-        const filters = beforeStationSearch.filters ??= {};
-        for (const id of ['station-spectrum', 'station-radius']) {
-            const field = $(id);
-            filters[id] ??= field.checked;
-            field.checked = false;
-        }
-        const catalog = beforeStationSearch.alternatives && isCatalog(stationSelection.area);
+        const alternatives = event?.detail?.alternatives === true;
+        // Beim Start und beim Wechsel der Suchart alle Frequenzen zeigen.
+        // Beim Weiterschreiben die manuelle Spektrumwahl beibehalten.
+        const resetSpectrum = !beforeStationSearch.filters || alternatives || beforeStationSearch.alternatives;
+        beforeStationSearch.filters ??= {
+            'station-spectrum': $('station-spectrum').checked,
+            'station-radius': $('station-radius').checked
+        };
+        if (resetSpectrum) $('station-spectrum').checked = false;
+        $('station-radius').checked = false;
+        beforeStationSearch.alternatives = alternatives;
+        lockSearchFilters(!alternatives);
+        const catalog = alternatives && isCatalog(stationSelection.area);
         setStationBands(catalog ? stationSelection.area : 'all', 'all');
         $('station-now').checked = false;
         updateStationSchedule();

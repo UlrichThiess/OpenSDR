@@ -583,14 +583,14 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         app.followStationBand(null,{ keepSearch:hz!==144500125, fromList:hz!==144500125 });
         app.renderStations();
         assert.equal($('station-spectrum').checked,false);
-        assert.equal($('station-spectrum').disabled,true);
+        assert.ok(!$('station-spectrum').disabled);
         assert.deepEqual([area.value,selector.value],['all','all']);
         assert.deepEqual(result.map(r=>r.khz),matches);
     }
     $('station-search').value='';
     app.searchStations();
     assert.equal($('station-spectrum').checked,true);
-    assert.equal($('station-spectrum').disabled,false);
+    assert.ok(!$('station-spectrum').disabled);
     assert.deepEqual([area.value,selector.value],['ham','ham-2'],'Feinabstimmung folgt dem letzten Suchtreffer');
     state.hz=97000000;
     refreshed=0;
@@ -888,6 +888,35 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         assert.deepEqual([area.value,selector.value,$('station-spectrum').checked],['ham',expected,spectrum]);
         assert.equal(options.hz,khz*1000);
         assert.ok(result.some(r => r.station === 'SSTV' && r.khz === khz));
+    }
+
+    // Spektrum auch waehrend einer globalen Suche von Hand einschraenken.
+    for (const previous of [true,false]) {
+        choose('sw','sw-49');
+        const spectrum = $('station-spectrum');
+        spectrum.checked = previous;
+        view = { min:14230000, max:14231000 };
+        manual('SST');
+        assert.equal(spectrum.checked,false);
+        assert.ok(!spectrum.disabled && area.disabled && selector.disabled);
+        assert.ok(result.some(r=>r.khz===3730));
+        spectrum.checked = true;
+        app.renderStations();
+        assert.ok(result.length && result.every(r=>r.khz===14230));
+        manual('SSTV');
+        assert.equal(spectrum.checked,true);
+        assert.ok(result.length && result.every(r=>r.khz===14230));
+        await actions.stationElement(result.find(r=>r.station==='SSTV')).click();
+        assert.deepEqual([query.value,area.value,selector.value,spectrum.checked],['SSTV','all','all',true]);
+        view = { min:3729000, max:3731000 };
+        app.renderStations();
+        assert.ok(result.length && result.every(r=>r.khz===3730));
+        spectrum.checked = false;
+        app.renderStations();
+        assert.ok(result.some(r=>r.khz===3730) && result.some(r=>r.khz===14230));
+        spectrum.checked = !previous;
+        manual('');
+        assert.deepEqual([area.value,selector.value,spectrum.checked],['ham','ham-20',previous]);
     }
 
     // Abstimmen im Spektrum gilt erst ab einer tatsaechlichen Aenderung.

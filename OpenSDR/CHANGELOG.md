@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.1.8 – Spektrum bei der Sendersuche · 31. Dezember 2026
+
+Zu Beginn einer Suche schaltet die Senderliste **Spektrum** aus. Der Schalter lässt sich während der Suche wieder einschalten. Die Einstellung bleibt beim Weitertippen und beim Senderwechsel in der Trefferliste erhalten. Beim Beenden der Suche gilt wieder die vorherige Einstellung.
+
 ## 2.9.1.7 – Überhorizontradar · 31. Dezember 2026
 
 Die Signalanalyse erkennt typische Impulsfolgen und Frequenzrampen von Überhorizontradaren (OTHR). Sie zeigt die gemessene Wiederholrate an. Im Erklärungsfenster und im ZIP stehen weitere Messwerte und bei passenden 40-Hz-Impulsen ein Hinweis auf den möglichen Radartyp 29B6 Kontayner.

@@ -84,6 +84,8 @@ test('Fortlaufende Audio-Interpolation bleibt bei Paketgrenzen unveraendert', ()
 test('Kiwi-Abstimmung unterstuetzt schmalbandige Betriebsarten und begrenzt Filter', () => {
     assert.match(kiwiTuning(7100000, 'LSB', 3000), /mod=lsb low_cut=-3000 high_cut=-100 freq=7100.000/);
     assert.match(kiwiTuning(7100000, 'AM', 25000), /low_cut=-5999 high_cut=5999/);
+    assert.match(kiwiTuning(17880000, 'AM', 25000, 600, 11998.876241), /low_cut=-5998 high_cut=5998/);
+    assert.match(kiwiTuning(17880000, 'AM', 16000, 600, 20250), /low_cut=-8000 high_cut=8000/);
     assert.match(kiwiTuning(7100000, 'CW', 100, 600), /low_cut=550 high_cut=650 freq=7099.400/);
     assert.equal(kiwiTuning(7048700, 'FT4/FT8', 3000), 'SET mod=usb low_cut=100 high_cut=3000 freq=7048.700');
     assert.equal(kiwiTuning(7074000, 'FT8', 3000), 'SET mod=usb low_cut=100 high_cut=3000 freq=7074.000');
