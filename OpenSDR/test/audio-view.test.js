@@ -18,7 +18,7 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         moveTo(x, y) { this.path.push([x, y]); }
         lineTo(x, y) { this.path.push([x, y]); }
         stroke() { this.strokes.push({ color: this.strokeStyle, path: this.path }); }
-        createLinearGradient() { return { addColorStop() {} }; }
+        createLinearGradient() { return { stops: [], addColorStop(at, color) { this.stops.push({ at, color }); } }; }
         translate() {} save() {} restore() {} resetTransform() {} setTransform() {} drawImage(source, _sx, _sy, _sw, sh, _dx, dy) { if (sh === 1 && dy === 0) this.colors.push(...source.context.colors.slice(-source.width)); }
         measureText(text) { return { width: text.length * 6 }; }
         fillText() { this.textPaints++; } closePath() {} fill() { this.fills.push({ color: this.fillStyle, path: this.path }); } arc() {}
@@ -136,9 +136,11 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
             elements['audio-spectrum'].plotWidth = width; view.spectrum.setZoom(zoom); checkGrid(11400 + zoom * 100);
         }
         const selector = elements['audio-spectrum-view']; selector.value = '3d'; selector.fire('change');
-        const profiles = () => trace.fills.filter(row => row.path.length > 10 && typeof row.color === 'string' && !row.color.startsWith('rgba('));
+        const profiles = () => trace.fills.filter(row => row.path.length > 10 && row.color?.stops?.length);
         trace.strokes = []; analysis.updatedAt = 13000; view.paint(13000);
         assert.equal(profiles().length, 1);
+        const { stops } = profiles()[0].color;
+        assert.notEqual(stops[0].color, stops.at(-1).color, '3D-Audioprofil hat einen Helligkeitsverlauf');
         trace.strokes = []; view.paint(13200); assert.equal(profiles().length, 1, 'Keine neue Zeile ohne neue Audiodaten');
         trace.strokes = []; analysis.updatedAt = 13300; view.paint(13300); assert.equal(profiles().length, 2);
         receiving = false; analysis.generation++; trace.strokes = []; view.paint(14000);

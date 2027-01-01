@@ -22,7 +22,7 @@ const context = () => ({ gradients: [], lines: [], globalAlpha: 1,
     closePath() {}, fill() { this.fillAlpha = this.globalAlpha; this.fillColor = this.fillStyle; }
 });
 
-test('Einfarbige Spektren behalten ihre Farbe unabhaengig von Pegel, Achse und Kontrast', () => {
+test('Einfarbige 2D-Spektren behalten ihre Farbe unabhaengig von Pegel, Achse und Kontrast', () => {
     const ctx = context();
     for (const id of ['gray', 'red', 'green', 'blue']) for (const min of [-120, -40]) for (const contrast of [50, 100, 200]) {
         assert.equal(spectrumStroke(ctx, 200, id, { min, max: 0 }, { min: -90, max: -10 }, contrast), waterfallScheme(id).palette[255]);
@@ -127,7 +127,7 @@ test('Regenbogenlinie ohne HF-Rauschbezug hellt nur dunkle Farben auf', () => {
     assert.deepEqual(waterfallScheme('classic'), before);
 });
 
-test('HF-Regenbogen folgt dem Wasserfall von dunkel bis rot, unabhaengig von Glaettung und Y-Achse', () => {
+test('2D-HF-Regenbogen folgt dem Wasserfall von Blau bis Rot, unabhaengig von Glaettung und Y-Achse', () => {
     const before = structuredClone(waterfallScheme('classic'));
     const display = Float32Array.of(-92, -90, -84, -71, -50, -20);
     const smooth = Float32Array.of(-91, -90, -87, -85, -80, -75);
@@ -148,10 +148,15 @@ test('HF-Regenbogen folgt dem Wasserfall von dunkel bis rot, unabhaengig von Gla
                 const expected = before.rgb[indexAt(x)], actual = stops[x].color.match(/\d+/g).map(Number);
                 assert.equal(stops[x].at, x / (width - 1));
                 if (indexAt(x) >= 148) assert.deepEqual(actual, expected);
-                else assert.ok(actual.every((value, i) => value >= expected[i] && value - expected[i] <= 68));
+                else {
+                    assert.ok(actual.every((value, i) => value >= expected[i]));
+                    assert.ok(actual[1] >= 100 && actual[2] >= 210 && actual[2] > actual[1]);
+                }
             }
             if (contrast === 200) assert.equal(stops[3].color, before.palette[255], 'Kurze Spitze trotz Glaettung rot');
-            if (contrast === 50) assert.ok(stops[3].color.match(/\d+/g).map(Number)[1] < 60, 'Dunkelblau statt Tuerkis');
+            if (contrast === 50) assert.ok(stops[3].color.match(/\d+/g).map(Number)[1] < 155, 'Blau statt Tuerkis');
+            assert.ok(ctx.fillAlpha > .22 && ctx.fillAlpha < .5, 'Raster unter der staerkeren Fuellung sichtbar');
+            assert.ok(ctx.fillColor.stops[0].color.match(/\d+/g).map(Number)[2] >= 120);
             assert.equal(ctx.fillColor.stops.at(-1).color, before.palette[255]);
             assert.equal(ctx.globalAlpha, 1);
         }

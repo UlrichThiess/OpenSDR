@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.2.1 – Besser sichtbare Spektrumkurven · 1. Januar 2027
+
+Im 2D-Signalspektrum hebt **Regenbogen** den Rauschboden durch hellere Blautöne und eine kräftigere Füllung hervor. Die 3D-Regenbogenfarben und der Wasserfall bleiben unverändert. In den 3D-Spektren zeigen **Weiß, Rot, Grün und Blau** die Pegel durch Helligkeitsverläufe und setzen die einzelnen Kurven mit helleren Konturen voneinander ab.
+
 ## 2.9.2 – DRM30, DMR, STANAG 4285 und gemeinsame Spektrumfarben · 1. Januar 2027
 
 ### Drei neue Decoder

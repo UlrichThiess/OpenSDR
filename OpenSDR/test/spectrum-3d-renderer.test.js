@@ -20,7 +20,7 @@ function fixture() {
     return { renderer, worker, ctx, options, sent, timers, drawn, reply };
 }
 
-test('GPU-Farbstuetzstellen entsprechen allen bisherigen Canvas-Paletten und Kontrastwerten', () => {
+test('GPU-Farbstuetzstellen entsprechen allen Canvas-Paletten und Kontrastwerten', () => {
     const ctx = { createLinearGradient: () => ({ stops: [], addColorStop(at, color) { this.stops.push(color); } }) };
     for (const palette of waterfallPaletteIds) for (const contrast of [50, 100, 180]) {
         const bounds = { min: -100, max: 0 }, colorBounds = { min: -90, max: -15 };
@@ -30,6 +30,25 @@ test('GPU-Farbstuetzstellen entsprechen allen bisherigen Canvas-Paletten und Kon
             const old = spectrum3DStroke(ctx, 100, palette, bounds, colorBounds, contrast, !!row);
             const colors = typeof old === 'string' ? new Array(32).fill(old) : old.stops;
             for (let i = 0; i < 32; i++) assert.deepEqual(Array.from(pixels.slice((row * 32 + i) * 3, (row * 32 + i + 1) * 3)), colors[i].match(/\d+/g).map(Number));
+        }
+    }
+});
+
+test('Einfarbige 3D-Profile trennen Kontur und Flaeche auf der gesamten Pegelachse', () => {
+    const bounds = { min: -120, max: -20 };
+    for (const id of ['gray', 'red', 'green', 'blue']) {
+        const texture = spectrum3DTexture(id, bounds);
+        // Auch bei begrenztem Wasserfallbereich duerfen die Spitzen nicht zusammenlaufen.
+        assert.deepEqual(spectrum3DTexture(id, bounds, { min: -85, max: -70 }, 200), texture);
+        const peak = waterfallScheme(id).rgb[255], channel = peak.indexOf(255);
+        assert.deepEqual(Array.from(texture.slice(-3)), peak);
+        for (let i = 0; i < 32; i++) {
+            const x = 3 * i + channel, line = x + 32 * 3;
+            assert.ok(texture[line] - texture[x] >= 55, id + ' hat abgegrenzte Konturen');
+            if (i) {
+                assert.ok(texture[x] > texture[x - 3]);
+                assert.ok(texture[line] > texture[line - 3]);
+            }
         }
     }
 });
@@ -44,6 +63,7 @@ test('HF-Regenbogen hat dieselben Konturfarben und Flaechen in Canvas und WebGL'
         const i = Math.round(at * 255);
         assert.deepEqual([...rgba.subarray(i * 4, i * 4 + 4)], [...rgb, 255]);
         if (i >= 148) assert.deepEqual(rgb, palette[i]);
+        if (i === 0) assert.deepEqual(rgb, [32, 44, 86], 'Die 3D-Kontur behaelt ihr dunkles Blau');
     }
     for (const bounds of [{ min: -95, max: -52 }, { min: -140, max: 0 }, { min: -84, max: -60 }]) {
         for (const contrast of [50, 100, 200]) {

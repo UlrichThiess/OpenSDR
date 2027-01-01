@@ -1,4 +1,4 @@
-import { signalInk, spectrum3DPalette } from './spectrum-style.js';
+import { signalInk, spectrum3DScale } from './spectrum-style.js';
 import { waterfallScheme } from './waterfall-colors.js';
 import { rfColorIndex } from './rf-waterfall.js';
 import { levelFraction } from './level-scale.js';
@@ -44,10 +44,12 @@ export function spectrum3DColorAxis(bounds, colorBounds, columns) {
 export function spectrum3DTexture(palette, bounds, colorBounds = bounds, contrast = 100) {
     const pixels = new Uint8Array(32 * 2 * 3);
     for (let row = 0; row < 2; row++) {
-        const colors = spectrum3DPalette(palette, !!row);
+        const scale = spectrum3DScale(palette, bounds, colorBounds, contrast, !!row);
+        const colors = scale.colors.rgb;
         for (let i = 0; i < 32; i++) {
             const db = bounds.min + i / 31 * (bounds.max - bounds.min);
-            pixels.set(colors[Math.round(levelFraction(db, colorBounds, contrast) * 255)], (row * 32 + i) * 3);
+            const level = levelFraction(db, scale.range, scale.contrast);
+            pixels.set(colors[Math.round(level * (colors.length - 1))], (row * 32 + i) * 3);
         }
     }
     return pixels;
