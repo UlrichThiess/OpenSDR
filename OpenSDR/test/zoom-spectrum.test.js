@@ -44,22 +44,66 @@ test('438,300 MHz: stabile Rauschfarbe beim Wechsel zwischen voller FFT und Zoom
         spectrum.receiveSamples({ I, Q, frequency });
         spectrum.getSpectrum(full);
         const frame = spectrum.zoom.frame() ?? { values: full, rate, center: frequency };
-        const levels = new ScopeLevels(frame.values.length);
-        levels.align(frame.center, frame.rate);
+        const n = frame.values.length;
+        const levels = new ScopeLevels(n).forFrame(n, frame.center, frame.rate, rate);
         levels.update(frame.values, .1, .3, false, 0, view);
         const waterfall = new RfWaterfall();
         waterfall.viewport(null, width, 10, view, Array(256).fill([0, 0, 0]));
-        const at = waterfall.push(1, levels.raw, 0, frame.center, frame.rate, levels.floor - 3, levels.range);
+        const at = waterfall.push(1, levels.raw, 0, frame.center, frame.rate, levels.floor - 3, levels.range, levels.display);
         const colors = Uint8Array.from({ length: width }, (_, x) => at(x)).sort();
+        const half = Math.round(span * n / frame.rate / 2);
+        const median = values => values.slice(n / 2 - half, n / 2 + half).sort()[half];
+        const carrier = n / 2 + rate / 256 * n / frame.rate;
+        assert.equal(levels.smooth[carrier], levels.raw[carrier], 'Deutlicher Traeger bleibt unveraendert');
         return { color: colors[width / 2], floor: levels.floor, bin: frame.rate / frame.values.length,
-            meter: channelLevel(full, rate, 12500, 'NFM') };
+            raw: median(levels.raw), display: median(levels.smooth), meter: channelLevel(full, rate, 12500, 'NFM') };
     }
     const wide = measure(348000), narrow = measure(325000);
     assert.equal(wide.bin, 4 * narrow.bin);
     assert.equal(wide.meter, narrow.meter);
-    assert.ok(Math.abs(wide.floor - narrow.floor - 10 * Math.log10(4)) < 1, 'Rauschleistung folgt der FFT-Binbreite');
+    assert.ok(Math.abs(wide.raw - narrow.raw - 10 * Math.log10(4)) < 1, 'Rauschleistung folgt der FFT-Binbreite');
+    assert.ok(Math.abs(wide.display - narrow.display) < .3, 'Rauschpegel auf 100 Hz bezogen');
+    assert.ok(Math.abs(wide.floor - narrow.floor) < .3, 'Gleiche automatische Skala');
     assert.ok(Math.abs(wide.color - narrow.color) < 16, 'Kein Farbsprung durch unsichtbare Filterflanken');
     assert.deepEqual(measure(348000), wide);
+});
+
+test('FFT-Raster und Dezimation bestimmen nur die Rauschanzeige lokaler IQ-Empfaenger', () => {
+    for (const bin of [4, 25, 100, 250, 1000, 9765.625]) {
+        const n = 1024, frame = new Float32Array(n).fill(-100 + 10 * Math.log10(bin / 100));
+        frame[0] = -30;
+        const levels = new ScopeLevels(n).forFrame(n, hz, n * bin, 10000000);
+        levels.update(frame, .05);
+        assert.ok(Math.abs(levels.smooth[0] + 100) < .001);
+        assert.equal(levels.smooth[n / 2], -30);
+        assert.equal(levels.raw[0], frame[1]);
+        for (let db = -130; db < -25; db++) assert.ok(levels.displayLevel(db) < levels.displayLevel(db + 1));
+        const remote = new ScopeLevels(n).forFrame(n, hz, n * bin);
+        remote.update(frame, .05);
+        assert.deepEqual(remote.display, remote.raw);
+    }
+});
+
+test('FFT-Wechsel uebernimmt Glaettung und Spitzen an der richtigen Frequenz samt Restzeit', () => {
+    const data = new Float32Array(16).fill(-100);
+    data[3] = -35;
+    const original = new ScopeLevels(16).forFrame(16, hz, 1600, 1600);
+    original.update(data, .1, .3, false, 10);
+    data[3] = -100;
+    original.update(data, .2, .3, false, 10);
+    const fine = original.forFrame(32, hz + 100, 800, 1600);
+    assert.equal(fine.smooth[24], original.smooth[11]);
+    assert.equal(fine.peaks[24], original.peaks[11]);
+    assert.equal(fine.peakRemaining[24], 9.8);
+    assert.equal(fine.range, original.range);
+    fine.update(new Float32Array(32).fill(-106.0206), .05, .3, false, 10);
+    assert.ok(fine.smooth[24] < original.smooth[11] && fine.smooth[24] > -95);
+    assert.ok(Math.abs(fine.peakRemaining[24] - 9.75) < 1e-6);
+    const coarse = fine.forFrame(8, hz, 1600, 1600);
+    assert.equal(coarse.peaks[6], fine.peaks[24]);
+    assert.ok(Number.isNaN(coarse.smooth[0]));
+    assert.equal(fine.forFrame(32, hz + 5000, 1600, 1600).initialized, false);
+    assert.equal(fine.forFrame(8, hz, 1600, 3200).initialized, false);
 });
 
 test('Spektrum und Wasserfall erreichen bei jeder festen und automatischen Rate genau 1 kHz', () => {

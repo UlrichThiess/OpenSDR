@@ -1938,20 +1938,22 @@ function paintCharts(utc = Date.now()) {
         else activeSpectrum.getSpectrum(spec);
         focus = activeSpectrum.zoom?.frame?.();
         if (focus) values = focus.values;
-        // Vor den ersten IQ-Daten liefert das FFT noch keinen gueltigen Verlauf.
-        fresh = values.some((v) => Number.isFinite(v) && v !== values[0]);
+        // Bis zur neuen Zoom-FFT (max. 250 ms plus ein USB-Block) die
+        // vorige Kurve weiterzeichnen. Bei laengeren Luecken zurueckfallen.
+        const waiting = activeSpectrum.zoom?.pending && levels.initialized &&
+            levels.inputRate === activeSpectrum.frameRate && now - lastSpectrumTime < 350 &&
+            view.min >= levels.centerHz - levels.rate / 2 && view.max <= levels.centerHz + levels.rate / 2;
+        fresh = !waiting && values.some((v) => Number.isFinite(v) && v !== values[0]);
     }
     // Bei Empfangspausen den letzten Verlauf neu zeichnen, aber weder Glaettung,
     // Spitzenwerte noch Wasserfall mit demselben alten FFT fortschreiben.
     if (fresh) {
         // Erst mit dem ersten neuen Block den Frequenzbezug wechseln.
         const receivedRate = focus?.rate || activeSpectrum.frameRate || Number($('sample-rate').value);
-        if (levels.smooth.length !== values.length) {
-            levels = new ScopeLevels(values.length);
-            smooth = levels.smooth;
-        }
         // Ausstehende USB-Leseauftraege koennen noch die vorige Mittenfrequenz liefern.
-        levels.align(focus?.center ?? activeSpectrum.frequency?.() ?? state.hz, receivedRate);
+        levels = levels.forFrame(values.length, focus?.center ?? activeSpectrum.frequency?.() ?? state.hz,
+            receivedRate, isKiwi() ? 0 : activeSpectrum.frameRate);
+        smooth = levels.smooth;
         if (!levels.initialized) lastSpectrumTime = 0;
         const wideband = ['DAB','DVB','ADS-B','AIS'].includes(state.mode);
         // Breitbandsignale brauchen weiterhin das Rauschen neben dem Kanal als Bezug.
@@ -1996,7 +1998,7 @@ function paintCharts(utc = Date.now()) {
     waterfallTimeline.advance(rows, waterfall.height, utc);
     if (!rows) return;
     if (rows < waterfall.height) wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
-    const indexAt = waterfallSamples.push(rows, levels.raw, utc, centerHz, measured, floor - 3, waterfallRange);
+    const indexAt = waterfallSamples.push(rows, levels.raw, utc, centerHz, measured, floor - 3, waterfallRange, levels.display);
     waterfallRow.paint(wctx, waterfall.width, rows, palette, indexAt);
     waterfallMotion.push(rows, ratio);
     paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);
@@ -2013,7 +2015,10 @@ function changeSpectrumResolution() {
         levels = new ScopeLevels(spectrum.size);
         smooth = levels.smooth;
     }
-    lastSpectrumTime = 0;
+    // Bei gleichem USB-Block auch den Pegelmesser mit der neuen FFT versorgen.
+    if (levels.initialized && state.playing && !isKiwi() && spectrum.sampleVersion === lastSpectrumVersion) {
+        spectrum.getSpectrum(spec);
+    }
 }
 
 function shiftHistory(deltaHz) {

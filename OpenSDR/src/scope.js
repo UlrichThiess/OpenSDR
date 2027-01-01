@@ -118,10 +118,64 @@ export function scopeBinIndex(x, width, size, zoom, offset = 0) {
 }
 
 export class ScopeLevels extends PeakHold {
-    constructor(size) { super(size); this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.sorted = new Float32Array(size); this.reset(); }
+    constructor(size) {
+        super(size);
+        this.raw = new Float32Array(size);
+        this.display = new Float32Array(size);
+        this.smooth = new Float32Array(size);
+        this.sorted = new Float32Array(size);
+        this.reset();
+    }
     reset() {
         this.initialized = false; this.scaleReady = false; this.floor = -100; this.range = 60; this.resetPeaks();
         this.centerHz = null; this.binRemainder = 0;
+        this.inputRate = 0; this.noiseDb = 0;
+    }
+    // inputRate ist die unveraenderte IQ-Rate, rate die Breite des gelieferten
+    // FFT-Rasters (bei Zoom nach Dezimation und Zuschnitt). Kiwi liefert eigene Pegel.
+    forFrame(size, centerHz, rate, inputRate = 0) {
+        const sameGrid = size === this.raw.length && (!this.initialized || rate === this.rate);
+        const next = sameGrid ? this : new ScopeLevels(size);
+        if (next.inputRate !== inputRate && next.initialized) next.reset();
+        next.align(centerHz, rate);
+        next.inputRate = inputRate;
+        next.noiseDb = inputRate && rate > 0 ? 10 * Math.log10(100 / (rate / size)) : 0;
+        if (next !== this && this.initialized && inputRate && this.inputRate === inputRate &&
+            Math.abs(centerHz - this.centerHz) < (this.rate + rate) / 2) {
+            next.inherit(this);
+        }
+        return next;
+    }
+    // Die alte Kurve nur an gemeinsam empfangenen Frequenzen weiterfuehren.
+    // Neue Randbereiche erhalten sofort die erste echte Messung.
+    inherit(old) {
+        this.floor = old.floor; this.range = old.range; this.scaleReady = old.scaleReady;
+        this.initialized = true;
+        this.smooth.fill(NaN);
+        const n = this.smooth.length, m = old.smooth.length;
+        const step = (this.rate / n) / (old.rate / m);
+        const start = (this.centerHz - old.centerHz) * m / old.rate + old.binRemainder + m / 2 - n / 2 * step;
+        for (let i = 0; i < n; i++) {
+            const x = start + i * step;
+            if (x < 0 || x >= m) continue;
+            const j = Math.floor(x), a = old.smooth[j], b = old.smooth[Math.min(m - 1, j + 1)];
+            this.smooth[i] = x === j ? a : a + (b - a) * (x - j);
+        }
+        // Jede gehaltene Spitze genau einem neuen Bin zuordnen. Beim
+        // Herauszoomen gewinnt die hoechste Spitze samt ihrer Restzeit.
+        this.peakSeconds = old.peakSeconds;
+        for (let j = 0; j < m; j++) {
+            const i = Math.round((j - start) / step);
+            if (i < 0 || i >= n) continue;
+            // Ein schmaler Traeger darf beim Vergroebern nicht zwischen
+            // zwei neue Punkte fallen. Kein Maximum ueber das Rauschen bilden.
+            if (step > 1 && old.smooth[j] > old.floor + 10 && old.smooth[j] > this.smooth[i]) {
+                this.smooth[i] = old.smooth[j];
+            }
+            if (!this.peakSeconds || old.peaks[j] <= this.peaks[i]) continue;
+            this.peaks[i] = old.peaks[j];
+            this.peakRemaining[i] = old.peakRemaining[j];
+        }
     }
     // Erst bei einer neuen Messung die alten Werte auf deren FFT-Raster verschieben.
     // Bruchteile sammeln, damit feine Schritte weder verloren gehen noch Traeger verbreitern.
@@ -156,25 +210,39 @@ export class ScopeLevels extends PeakHold {
         let count = 0;
         for (let i = 0; i < n; i++) {
             const value = spectrum[(i + n / 2) % n];
-            const valid = Number.isFinite(value);
-            if (valid && i >= first && i < limit) this.sorted[count++] = value;
-            this.raw[i] = valid ? value : -120;
+            if (i >= first && i < limit && Number.isFinite(value)) this.sorted[count++] = value;
+            this.raw[i] = value;
+        }
+        if (count) {
+            const sorted = count === n ? this.sorted : this.sorted.subarray(0, count);
+            sorted.sort();
+            // DAB belegt rund 75 % des FFT-Bandes. Das 30-%-Quantil waere schon Signal.
+            const floor = sorted[Math.floor(count * (wideband ? .08 : .3))] + this.noiseDb;
+            const top = sorted[Math.floor(count * .999)];
+            const scaleAlpha = this.scaleReady ? 1 - Math.exp(-dt / 5) : 1;
+            this.floor += scaleAlpha * (floor - this.floor);
+            this.scaleReady = true;
+            const range = Math.max(43, this.displayLevel(top) - floor + 10);
+            this.range += scaleAlpha * (range - this.range);
+        }
+        for (let i = 0; i < n; i++) {
+            const valid = Number.isFinite(this.raw[i]);
+            const value = valid ? this.displayLevel(this.raw[i]) : -120;
+            if (!valid) this.raw[i] = -120;
+            this.display[i] = value;
             this.smooth[i] = this.initialized && Number.isFinite(this.smooth[i])
-                ? this.smooth[i] + alpha * (this.raw[i] - this.smooth[i]) : this.raw[i];
-            this.updatePeak(i, Math.max(this.raw[i], this.smooth[i]), elapsed);
+                ? this.smooth[i] + alpha * (value - this.smooth[i]) : value;
+            this.updatePeak(i, Math.max(value, this.smooth[i]), elapsed);
         }
         this.initialized = true;
-        // Ausgeblendete IQ-Raender sind keine Messwerte. Bei fehlender
-        // Ueberlappung waehrend des Abstimmens die letzte Skala behalten.
-        if (!count) return;
-        const sorted = count === n ? this.sorted : this.sorted.subarray(0, count);
-        sorted.sort();
-        // DAB belegt rund 75 % des FFT-Bandes. Das 30-%-Quantil waere schon Signal.
-        const floor = sorted[Math.floor(count * (wideband ? .08 : .3))];
-        const range = Math.max(43, sorted[Math.floor(count * .999)] - floor + 10);
-        const scaleAlpha = this.scaleReady ? 1 - Math.exp(-dt / 5) : 1;
-        this.floor += scaleAlpha * (floor - this.floor);
-        this.range += scaleAlpha * (range - this.range);
-        this.scaleReady = true;
+    }
+    // Rauschen auf 100 Hz Binbreite beziehen. Ab 10 dB ueber dem
+    // Rauschboden die Korrektur weich ausblenden, damit klare Traeger
+    // ihren Pegel behalten. Die Kennlinie muss streng monoton bleiben.
+    displayLevel(db) {
+        if (!this.noiseDb) return db;
+        const above = db + this.noiseDb - this.floor - 10;
+        const width = Math.max(6, 1.5 * this.noiseDb);
+        return db + this.noiseDb * (1 - Math.max(0, Math.min(1, above / width)));
     }
 }

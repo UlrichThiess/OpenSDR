@@ -34,7 +34,7 @@
         let state = 'loading', finishing = false, diagnostics;
         const logError = (message, cause) => {
             const error = cause?.error ?? cause?.reason ?? cause?.message ?? cause;
-            const details = { version: '2.9.1.10', error, stack: error?.stack,
+            const details = { version: '2.9.1.11', error, stack: error?.stack,
                 file: cause?.filename, line: cause?.lineno, column: cause?.colno,
                 resource: cause?.target?.currentSrc || cause?.target?.src || cause?.target?.href };
             try {
@@ -92,7 +92,7 @@
     })();
   </script>
   <link rel="icon" type="image/png" href="./assets/logo.png" />
-  <link rel="stylesheet" href="./assets/style.css?v=2.9.1.10" />
+  <link rel="stylesheet" href="./assets/style.css?v=2.9.1.11" />
 
 </head>
 <body>
@@ -125,7 +125,7 @@
             </div>
           </div>
           <div class="version-info" aria-live="polite">
-            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.9.1.10</a>
+            <a id="app-version" href="https://github.com/UlrichThiess/OpenSDR/tree/develop" target="_blank" rel="noopener noreferrer">v2.9.1.11</a>
             <button id="version-check" type="button" data-help="Nach veröffentlichten Versionen suchen">Version prüfen</button>
             <a id="version-update" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
@@ -198,7 +198,7 @@
           <div id="rf-plots" class="rf-plots">
             <div id="rf-spectrum-section" class="chart-wrap spectrum-chart frequency-chart">
               <div class="spectrum-perspective" hidden><div class="spectrum-perspective-track"><button id="spectrum-perspective" class="spectrum-perspective-handle" type="button" role="slider" aria-label="Fluchtpunkt des Signalspektrums" aria-valuemin="-45" aria-valuemax="45" aria-valuenow="0" aria-valuetext="0°">↔</button></div></div>
-              <span class="axis-name signal-axis-name" data-help="Relativer FFT-Pegel; keine kalibrierte dBm-Messung">Pegel dB</span>
+              <span class="axis-name signal-axis-name" data-help="Relativer FFT-Pegel. Bei lokalen Empfängern ist der Rauschpegel auf 100 Hz bezogen. Der Pegelbalken misst die Leistung im Empfangsfilter.">Pegel dB</span>
               <div id="signal-axis" class="signal-axis y-axis" role="group" aria-label="Spektrum-Pegelskala" data-help="Oben: oberen Grenzwert ziehen · unten: unteren Grenzwert · Mitte: beide · Doppelklick: zurücksetzen"><span></span><span></span><span></span><span></span><span></span></div>
               <canvas id="spectrum" aria-label="Frequenzspektrum mit Signalstärke rechts" tabindex="0"></canvas>
               <div id="kiwi-spectrum-status" role="status" aria-live="polite" hidden></div>
@@ -683,7 +683,7 @@
     <header><h2 id="focus-title">OpenSDR Fensterfokus</h2><button class="icon-button" type="button" aria-label="Schließen" autofocus>×</button></header>
     <p></p>
     <ol></ol>
-    <a href="./assets/OpenSDR-Fensterfokus.zip?v=2.9.1.10" download="OpenSDR-Fensterfokus.zip">OpenSDR-Fensterfokus.zip</a>
+    <a href="./assets/OpenSDR-Fensterfokus.zip?v=2.9.1.11" download="OpenSDR-Fensterfokus.zip">OpenSDR-Fensterfokus.zip</a>
   </dialog>
   <dialog id="usb-start-dialog" class="favorite-dialog" aria-labelledby="usb-start-title">
     <form method="dialog">
@@ -813,9 +813,9 @@
     <div id="band-options"></div>
   </div>
   <script defer src="./vendor/runtime.js"></script>
-  <script defer src="./assets/stations.js?v=2.9.1.10"></script>
+  <script defer src="./assets/stations.js?v=2.9.1.11"></script>
   <script defer src="./assets/tmc.js"></script>
   <script defer src="./vendor/dab/runtime.js"></script>
-  <script defer src="./assets/app.js?v=2.9.1.10"></script>
+  <script defer src="./assets/app.js?v=2.9.1.11"></script>
 </body>
 </html>

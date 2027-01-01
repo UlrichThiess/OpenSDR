@@ -111,8 +111,9 @@ export class ZoomSpectrum {
         this.count += samples.I.length;
         this.fft.receiveSamples(samples);
     }
+    get pending() { return !!this.filter && this.count < this.fft.size + 4; }
     frame() {
-        if (!this.filter || this.count < this.fft.size + 4) return null;
+        if (!this.filter || this.pending) return null;
         const size = this.fft.size, n = size / 4;
         if (this.full?.length !== size) {
             this.full = new Float32Array(size);

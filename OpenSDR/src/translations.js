@@ -451,7 +451,7 @@ const rows = [
     ["WARTET AUF EMPFANG", "EN ATTENTE DE RÉCEPTION", "IN ATTESA DI RICEZIONE"],
     ["TESTSIGNAL · SIMULIERT", "SIGNAL DE TEST · SIMULÉ", "SEGNALE DI PROVA · SIMULATO"],
     ["LIVE-SIGNAL", "SIGNAL EN DIRECT", "SEGNALE IN DIRETTA"], ["VERBINDET …", "CONNEXION …", "CONNESSIONE …"],
-    ["Relativer FFT-Pegel; keine kalibrierte dBm-Messung", "Niveau FFT relatif ; mesure non étalonnée en dBm", "Livello FFT relativo; non è una misura calibrata in dBm"],
+    ["Relativer FFT-Pegel. Bei lokalen Empfängern ist der Rauschpegel auf 100 Hz bezogen. Der Pegelbalken misst die Leistung im Empfangsfilter.", "Niveau FFT relatif. Pour les récepteurs locaux, le niveau de bruit est rapporté à 100 Hz. La barre indique la puissance dans le filtre de réception.", "Livello FFT relativo. Per i ricevitori locali il livello di rumore è riferito a 100 Hz. La barra indica la potenza nel filtro di ricezione."],
     ["Pegel dB", "Niveau dB", "Livello dB"], ["Pegel", "Niveau", "Livello"], ["Pegelversatz in dB", "Décalage du niveau en dB", "Offset del livello in dB"],
     ["Pegel verschieben: nach oben/unten ziehen · Doppelklick: zurücksetzen", "Décaler le niveau : glisser vers le haut/bas · Double-clic : réinitialiser", "Sposta il livello: trascina su/giù · Doppio clic: ripristina"],
     ["Frequenzspektrum mit Signalstärke rechts", "Spectre de fréquences avec niveau du signal à droite", "Spettro di frequenza con livello del segnale a destra"],

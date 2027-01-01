@@ -446,6 +446,35 @@ test('Abtastrate wechselt bei laufendem Empfang ohne Loeschen der HF-Historie', 
     assert.doesNotMatch(handler, /clearCharts|clearWaterfall/);
 });
 
+test('Aufbau der Zoom-FFT blendet weder die grobe FFT noch doppelte Messungen ein', () => {
+    for (const mode of ['2d', '3d']) {
+        const ui = display(), spectrum = ui.context.spectrum;
+        ui.elements['spectrum-view'].value = mode;
+        ui.elements['sample-rate'].value = '1600';
+        spectrum.frameRate = 1600;
+        ui.frame(1000, [-35, -94, -94, -94]);
+        ui.frame(1100, [-35, -94, -94, -94]);
+        ui.state.zoom = 4;
+        ui.frame(1110);
+        const before = ui.stats().lines, historyLength = ui.spectrumHistory.length;
+        spectrum.zoom = { pending: true, frame: () => null };
+        ui.frame(1150, [-110, -111, -115, -116], 50);
+        assert.deepEqual(ui.stats().lines, before);
+        assert.equal(ui.history.lines.length, 1);
+        assert.equal(ui.spectrumHistory.length, historyLength);
+        assert.equal(ui.context.spec[0], -110, 'Die Messung laeuft im Hintergrund weiter');
+        spectrum.zoom = { pending: false, frame: () => ({
+            center: ui.state.hz, rate: 400, values: new Float32Array([-90, -100, -100, -100])
+        }) };
+        ui.frame(1200, [-102, -100, -105, -110], 50);
+        assert.equal(ui.context.levels.rate, 400);
+        assert.ok(ui.context.smooth[2] > -60, 'Uebergang statt Neustart');
+        assert.equal(ui.history.lines.length, 2);
+        assert.equal(ui.history.read(2, 0).db, -90);
+        assert.equal(ui.history.lines[1].values[2], -35);
+    }
+});
+
 test('FFT-Wechsel in Empfangspause erhaelt das letzte Spektrum bis zur ersten neuen Messung', () => {
     const ui = display();
     ui.frame(1000, [-75, -47, -91, -55]);

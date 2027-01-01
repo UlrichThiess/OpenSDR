@@ -104,7 +104,7 @@ export class RfWaterfall {
         ctx.putImageData(image, left, 0, 0, 0, width, height);
     }
 
-    push(rows, values, utc, hz, rate, floor, range) {
+    push(rows, values, utc, hz, rate, floor, range, display = values) {
         for (const line of this.lines) line.y += rows;
         let reuse;
         while (this.lines.length && (this.lines.at(-1).y >= this.height || this.lines.length >= 4096)) {
@@ -116,11 +116,11 @@ export class RfWaterfall {
         const line = { values: copy, indices, utc, y: 0, height: rows, min: hz - rate / 2, scale: values.length / rate, floor, range };
         // Die Pegelabbildung ist monoton. Der hoechste Farbindex entspricht
         // dem staerksten Traeger. Rohwerte fuer die Messanzeige erhalten.
-        for (let i = 0; i < copy.length; i++) indices[i] = colorIndex(line, copy[i]);
+        for (let i = 0; i < copy.length; i++) indices[i] = colorIndex(line, display[i]);
         this.lines.unshift(line);
         const start = (this.rasterMin - line.min) * line.scale;
         const step = (this.max - this.min) * line.scale / this.width;
-        return x => colorIndex(line, peakAtPixel(copy, x, start, step));
+        return x => peakAtPixel(indices, x, start, step);
     }
 
     read(x, y) {

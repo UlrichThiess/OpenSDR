@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.1.11 – Ruhiger Zoom im Signalspektrum · 1. Januar 2027
+
+Bei lokalen Empfängern gleicht OpenSDR den Einfluss der FFT-Auflösung auf den angezeigten Rauschpegel aus. Der Kanalpegel bleibt unverändert. Beim Zoomen in 2D und 3D bleibt die bisherige Kurve sichtbar, bis die neue FFT bereit ist. Glättung und Spitzenwerte folgen den Frequenzen im neuen Ausschnitt.
+
 ## 2.9.1.10 – Pegelskala beim Zoomen · 1. Januar 2027
 
 Signalspektrum und Wasserfall bestimmen die automatische Skala beim Zoomen aus den gültigen Messwerten im sichtbaren Frequenzbereich. Dadurch verzerren stark gedämpfte Filterflanken außerhalb des Ausschnitts die Farben beim Wechsel zur feineren FFT nicht mehr. Die Messung des Kanalpegels bleibt unverändert.

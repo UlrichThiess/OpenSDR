@@ -443,7 +443,7 @@ export const english = {
     'BETRIEBSART': 'MODE', 'Betriebsart': 'Mode', 'Spektrum': 'Spectrum', 'Wasserfall': 'Waterfall',
     'Mausrad oder +/− im Diagramm: Zoom · Pos1: 1×': 'Mouse wheel or +/− in chart: zoom · Home: 1×',
     'WARTET AUF EMPFANG': 'WAITING FOR RECEPTION', 'TESTSIGNAL · SIMULIERT': 'TEST SIGNAL · SIMULATED', 'LIVE-SIGNAL': 'LIVE SIGNAL', 'VERBINDET …': 'CONNECTING …',
-    'Relativer FFT-Pegel; keine kalibrierte dBm-Messung': 'Relative FFT level; not a calibrated dBm measurement', 'Pegel dB': 'Level dB', 'Pegel': 'Level',
+    'Relativer FFT-Pegel. Bei lokalen Empfängern ist der Rauschpegel auf 100 Hz bezogen. Der Pegelbalken misst die Leistung im Empfangsfilter.': 'Relative FFT level. For local receivers the noise level is referenced to 100 Hz. The meter shows the power within the receive filter.', 'Pegel dB': 'Level dB', 'Pegel': 'Level',
     'Pegelversatz in dB': 'Level offset in dB', 'Pegel verschieben: nach oben/unten ziehen · Doppelklick: zurücksetzen': 'Level offset: drag up/down · Double-click: reset',
     'Frequenzspektrum mit Signalstärke rechts': 'Frequency spectrum with signal level on the right', 'Frequenzskala in MHz': 'Frequency scale in MHz',
     'Glättung': 'Smoothing', 'Spektrumglättung': 'Spectrum smoothing', 'Schnell': 'Fast', 'Normal': 'Normal', 'Langsam': 'Slow', 'Sehr langsam': 'Very slow',
