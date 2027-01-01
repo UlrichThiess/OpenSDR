@@ -76,7 +76,7 @@ import { WaterfallMotion, RfWaterfall, peakAtPixel } from './rf-waterfall.js';
 import { initPlotCursor } from './plot-cursor.js';
 import { wirePointerDrag } from './pointer-drag.js';
 import { getMode, modeParameters } from '@jtarrio/signals/demod/modes.js';
-import { paintSpectrumTrace } from './spectrum-style.js';
+import { paintSpectrumGrid, paintSpectrumTrace } from './spectrum-style.js';
 import { SpectrumHistory3D } from './spectrum-3d.js';
 import { DcCorrectedSource, CorrectedSpectrum } from './iq-correction.js';
 import { CompositeReceiver } from '@jtarrio/signals/radio.js';
@@ -1885,18 +1885,7 @@ function resizeCanvas(canvas, preserve = false) {
 }
 
 function paintGrid(ctx, width, height) {
-    ctx.fillStyle = '#0c1724';
-    ctx.fillRect(0, 0, width, height);
-    ctx.strokeStyle = '#24384a';
-    ctx.lineWidth = 1;
-    for (const tick of axisTicks.get('spectrum') || []) {
-        if (tick.position <= 0 || tick.position >= 1) continue;
-        ctx.strokeStyle = tick.major ? '#2b4254' : '#182b3c';
-        const x = tick.position * width;
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
-    }
-    ctx.strokeStyle = '#24384a';
-    for (let n = 1; n < 4; n++) { const y = n * height / 4; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
+    paintSpectrumGrid(ctx, width, height, axisTicks.get('spectrum') || []);
     const tunedX = ((state.pan?.hz ?? state.hz) - plotBounds().min) / plotSpan() * width;
     if (tunedX >= 0 && tunedX <= width) {
         ctx.strokeStyle = '#328479';
@@ -1988,7 +1977,7 @@ function paintCharts(utc = Date.now()) {
         levelAt: x => peakAtPixel(smooth, x, startBin, step),
         palette: spectrumPalette, colorBounds,
         colorAt: colorLevels && (x => peakAtPixel(colorLevels, x, startBin, step)),
-        lineWidth: (spectrumPalette === 'classic' ? 1 : .75) * ratio });
+        ratio });
     if (!threeD && $('peak-hold').value !== 'off') {
         ctx.beginPath();
         for (let x = 0; x < chart.width; x++) {

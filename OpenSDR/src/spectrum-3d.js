@@ -36,7 +36,7 @@ export class SpectrumHistory3D {
         if (!row || row.length !== values.length) row = this.rows[this.head] = new Float32Array(values.length);
         row.set(values); this.centers.set(row, centerHz); this.rates.set(row, rate); this.profiles.delete(row);
         // Momentanpegel derselben FFT behalten, damit Kontrast und Zoom auch
-        // alte Profile neu einfaerben koennen. Audio braucht keine zweite Zeile.
+        // alte Profile neu einfaerben koennen.
         if (colorLevels) {
             let colors = this.colorRows.get(row);
             if (!colors) { colors = new Float32Array(row.length); this.colorRows.set(row, colors); }
@@ -85,7 +85,9 @@ export class SpectrumHistory3D {
         const visible = size / zoom, start = (size - visible) / 2 + offset * size;
         for (let x = 0; x <= columns; x++) {
             const first = Math.max(0, Math.min(size - 1, Math.floor(binAt ? binAt(x / columns) : start + x / columns * visible)));
-            const end = Math.max(first + 1, Math.min(size, Math.ceil(binAt ? binAt((x + 1) / columns) : start + (x + 1) / columns * visible)));
+            // Wie im Audiowasserfall den gerundeten rechten FFT-Wert einschliessen.
+            const limit = binAt ? Math.floor(binAt(Math.min(1, (x + 1) / columns))) + 1 : Math.ceil(start + (x + 1) / columns * visible);
+            const end = Math.max(first + 1, Math.min(size, limit));
             if (this.ranges[x * 2] !== first || this.ranges[x * 2 + 1] !== end) changed = true;
             this.ranges[x * 2] = first; this.ranges[x * 2 + 1] = end;
         }

@@ -1,7 +1,8 @@
 import { byId } from './workspace.js';
 import { t, tr, locale } from './i18n.js';
 import { SpectrumHistory3D } from './spectrum-3d.js';
-import { paintSpectrumTrace } from './spectrum-style.js';
+import { paintSpectrumGrid, paintSpectrumTrace } from './spectrum-style.js';
+import { rfColorIndex } from './rf-waterfall.js';
 import { WaterfallClock } from './scope.js';
 import { WaterfallRow } from './waterfall-row.js';
 import { WaterfallSamples, initPlotCursor } from './plot-cursor.js';
@@ -36,6 +37,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     const button = byId('audio-meter');
     const meter = byId('audio-meter-canvas');
     const spectrum = byId('audio-spectrum');
+    const spectrumPalette = byId('audio-spectrum-palette');
     const viewInput = byId('audio-spectrum-view');
     const perspectiveInput = byId('audio-spectrum-angle');
     const spectrumHistory = new SpectrumHistory3D(48, { diagnostics, label: 'Audio-3D', onCapability });
@@ -54,6 +56,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     const colorBar = byId('audio-waterfall-gradient');
     const frequencyPlots = initAudioFrequencyPlots(onChange, Math.min(20000, analysis.sampleRate / 2));
     let drawnFrequencyBounds = null, drawnLevelBounds = null;
+    let spectrumBins, waterfallBins;
     let tickSignature = null, axisSignature = null, ticks = [];
     const clock = new WaterfallClock(), timeline = new WaterfallTimeline();
     const waterfallRow = new WaterfallRow();
@@ -75,7 +78,7 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
     } }));
     const updateAxes = () => {
         const bounds = audioBounds(), contrast = Number(contrastInput.value);
-        axis.querySelectorAll(':scope > span').forEach((label, index) => { label.textContent = Math.round(bounds.max - (bounds.max - bounds.min) * index / 3); });
+        axis.querySelectorAll(':scope > span').forEach((label, index) => { label.textContent = Math.round(bounds.max - (bounds.max - bounds.min) * index / 4); });
         audioLevelScale?.refresh();
         colorBar.setAttribute('aria-valuenow', String(contrast)); colorBar.setAttribute('aria-valuetext', tr`${contrast} Prozent Kontrast`);
         colorBar.style.setProperty('--contrast-position', `${(200 - contrast) / 150 * 100}%`);
@@ -166,36 +169,37 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
         drawnFrequencyBounds = waterfallRange;
         const frequencyAt = (x, width, range) => range.min * (range.max / range.min) ** (x / width);
         const binAt = hz => clamp(Math.round(hz * analysis.size / analysis.sampleRate), 1, reading.spectrum.length - 1);
-        const pixelLevel = (values, x, width, range = frequencyRange) => {
-            const bin = binAt(frequencyAt(x, width, range)), end = binAt(frequencyAt(x + 1, width, range));
-            let level = -120;
-            for (let i = bin; i <= end; i++) level = Math.max(level, values[i]);
-            return level;
-        };
-        const { ctx, width: w, height: h } = plot;
+        const { ctx, width: w, ratio } = plot;
+        const { width, height } = spectrum;
         const bounds = audioBounds(), threeD = viewInput.value === '3d';
+        const palette = spectrumPalette.value;
+        // Dieselbe Pegelspanne fuer Wasserfall, Konturen und Flaechen. Den Kontrast nur einmal anwenden.
+        const colorSpan = (bounds.max - bounds.min) * 100 / Number(contrastInput.value);
+        const colorBounds = { min: bounds.min, max: bounds.min + colorSpan };
         if (drawnLevelBounds && (drawnLevelBounds.min !== bounds.min || drawnLevelBounds.max !== bounds.max)) {
             // Alte Farben gehoeren zum alten Pegelbereich und duerfen nicht irrefuehren.
             const wc = history.ctx; wc.save(); wc.resetTransform(); wc.clearRect(0, 0, waterfall.width, waterfall.height); wc.restore();
             clock.reset(); timeline.reset(); waterfallSamples.reset();
         }
         drawnLevelBounds = bounds;
-        const yAt = db => (1 - levelFraction(db, bounds)) * h;
-        const tickKey = `${frequencyRange.min}/${frequencyRange.max}/${w}`;
+        const tickKey = `${minimum}/${maximum}/${w}/${width}/${waterfall.width}/${analysis.size}/${analysis.sampleRate}`;
         if (tickSignature !== tickKey) {
             ticks = audioFrequencyTicks(frequencyRange, w).map(tick => ({ ...tick, major: !!tick.label }));
+            // Logarithmische Pixelgrenzen nur bei Aenderung der Ansicht berechnen.
+            const bins = pixels => Uint32Array.from({ length: pixels + 1 },
+                (_, x) => binAt(frequencyAt(x, pixels, frequencyRange)));
+            spectrumBins = bins(width);
+            waterfallBins = width === waterfall.width ? spectrumBins : bins(waterfall.width);
             tickSignature = tickKey;
         }
-        // Das 3D-Raster ersetzt dieses Raster vollstaendig.
-        if (!threeD) {
-            for (let index = 0; index <= 3; index++) {
-                const y = index / 3 * h; ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-            }
-            for (const tick of ticks) {
-                const x = tick.position * w;
-                ctx.strokeStyle = '#24394b'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-            }
-        }
+        const pixelLevel = (values, x, bins = spectrumBins) => {
+            let level = -120;
+            for (let i = bins[x]; i <= bins[x + 1]; i++) level = Math.max(level, values[i]);
+            return level;
+        };
+        // Wie im Signalspektrum auch auf Retina-Displays jedes Geraetepixel auswerten.
+        ctx.resetTransform();
+        if (!threeD) paintSpectrumGrid(ctx, width, height, ticks);
         const axisPlot = canvasContext(byId('audio-frequency').querySelector('.audio-ticks'), true);
         if (axisPlot) {
             const { ctx: a, width, height, ratio } = axisPlot;
@@ -216,17 +220,17 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
             for (let i = 0; i < smooth.length; i++) peaks.updatePeak(i, Math.max(reading.spectrum[i], smooth[i]), elapsed);
             initialized = true;
             if (threeD && lastSpectrumAt !== analysis.updatedAt) {
-                spectrumHistory.push(smooth, now); lastSpectrumAt = analysis.updatedAt;
+                spectrumHistory.push(smooth, now, 0, 0, reading.spectrum); lastSpectrumAt = analysis.updatedAt;
             }
-            if (!threeD) paintSpectrumTrace(ctx, { width: w, height: h, bounds, levelAt: x => pixelLevel(smooth, x, w),
-                palette: byId('audio-spectrum-palette').value, contrast: Number(contrastInput.value) });
+            if (!threeD) paintSpectrumTrace(ctx, { width, height, ratio, bounds, palette, colorBounds,
+                levelAt: x => pixelLevel(smooth, x), colorAt: x => pixelLevel(reading.spectrum, x) });
             if (!threeD && peaks.peakSeconds) {
                 ctx.beginPath();
-                for (let x = 0; x <= Math.floor(w); x++) {
-                    const y = yAt(pixelLevel(peaks.peaks, x, w));
+                for (let x = 0; x < width; x++) {
+                    const y = (1 - levelFraction(pixelLevel(peaks.peaks, x), bounds)) * height;
                     if (!x) ctx.moveTo(0, y); else ctx.lineTo(x, y);
                 }
-                ctx.strokeStyle = '#ecc45c'; ctx.lineWidth = 1; ctx.stroke();
+                ctx.strokeStyle = '#ecc45c'; ctx.lineWidth = ratio; ctx.stroke();
             }
             let peak = binAt(minimum);
             for (let i = peak + 1; i <= binAt(maximum); i++) if (reading.spectrum[i] > reading.spectrum[peak]) peak = i;
@@ -234,22 +238,18 @@ export function initAudioView(analysis, mode, onChange, scaleState, isReceiving 
             const rows = Math.min(waterfall.height, clock.rows(now, byId('audio-waterfall-speed').value, history.ratio));
             timeline.advance(rows, waterfall.height, utc);
             if (rows) {
-                const palette = waterfallScheme(paletteInput.value).rgb;
+                const colors = waterfallScheme(paletteInput.value).rgb;
                 const wc = history.ctx; wc.save(); wc.resetTransform();
                 wc.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
                 const samples = waterfallSamples.push(rows, waterfall.width, waterfall.height, utc,
-                    x => pixelLevel(reading.spectrum, x, waterfall.width, waterfallRange));
-                waterfallRow.paint(wc, waterfall.width, rows, palette, x => {
-                    const level = levelFraction(samples[x], bounds, Number(contrastInput.value));
-                    return Math.round(level * 255);
-                });
+                    x => pixelLevel(reading.spectrum, x, waterfallBins));
+                waterfallRow.paint(wc, waterfall.width, rows, colors, x => rfColorIndex(samples[x], colorBounds.min, colorSpan));
                 wc.restore();
             }
         } else { clock.reset(); timeline.last = null; spectrum.setAttribute('aria-label', t('Audiospektrum')); }
-        if (threeD) spectrumHistory.paint(ctx, { width: w, height: h, bounds, colorBounds: bounds,
+        if (threeD) spectrumHistory.paint(ctx, { width, height, ratio, bounds, colorBounds, palette,
             perspective: Number(perspectiveInput.value),
-            palette: byId('audio-spectrum-palette').value, contrast: Number(contrastInput.value),
-            binAt: position => frequencyAt(position, 1, frequencyRange) * analysis.size / analysis.sampleRate,
+            binAt: position => binAt(frequencyAt(position, 1, frequencyRange)),
             ticks,
             peaks: peaks.peakSeconds ? peaks.peaks : null });
         if (timeCanvas.width !== waterfall.width || timeCanvas.height !== waterfall.height) { timeCanvas.width = waterfall.width; timeCanvas.height = waterfall.height; }

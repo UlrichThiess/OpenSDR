@@ -1,11 +1,11 @@
-import test from 'node:test';
+import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { initAudioView } from '../src/audio-view.js';
 import { waterfallPalette } from '../src/scope.js';
 import { waterfallScheme } from '../src/waterfall-colors.js';
 import { audioFrequencyTicks } from '../src/audio-frequency.js';
 
-test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom beider Diagramme bleibt synchron', () => {
+function audioElements(t) {
     class Context {
         constructor() { this.colors = []; this.fills = []; this.strokes = []; this.rectangles = []; this.textPaints = 0; }
         clearRect() { this.fills = []; this.colors = []; this.rectangles = []; }
@@ -17,11 +17,11 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         beginPath() { this.path = []; }
         moveTo(x, y) { this.path.push([x, y]); }
         lineTo(x, y) { this.path.push([x, y]); }
-        stroke() { this.strokes.push({ color: this.strokeStyle, path: this.path }); }
+        stroke() { this.strokes.push({ color: this.strokeStyle, path: this.path, width: this.lineWidth }); }
         createLinearGradient() { return { stops: [], addColorStop(at, color) { this.stops.push({ at, color }); } }; }
         translate() {} save() {} restore() {} resetTransform() {} setTransform() {} drawImage(source, _sx, _sy, _sw, sh, _dx, dy) { if (sh === 1 && dy === 0) this.colors.push(...source.context.colors.slice(-source.width)); }
         measureText(text) { return { width: text.length * 6 }; }
-        fillText() { this.textPaints++; } closePath() {} fill() { this.fills.push({ color: this.fillStyle, path: this.path }); } arc() {}
+        fillText() { this.textPaints++; } closePath() {} fill() { this.fills.push({ color: this.fillStyle, path: this.path, alpha: this.globalAlpha }); } arc() {}
     }
     class Element {
         constructor() {
@@ -65,7 +65,13 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
     const globalListeners = {};
     globalThis.window = { devicePixelRatio: 1, addEventListener(name, callback) { (globalListeners[name] ??= []).push(callback); } };
     globalThis.ResizeObserver = class { observe() {} };
-    try {
+    t.after(() => Object.assign(globalThis, saved));
+    return elements;
+}
+
+describe('Audiospektrum', () => {
+    test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom beider Diagramme bleibt synchron', t => {
+        const elements = audioElements(t);
         const state = { audioMin: -90, audioMax: 0 };
         const analysis = { size: 16, sampleRate: 48000, generation: 1,
             read: () => ({ active: true, rmsDb: -45, peakDb: -45, clipped: false, spectrum: new Float32Array(8).fill(-45) }) };
@@ -75,9 +81,11 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         const y = () => trace.strokes.filter(stroke => stroke.color === 'rgb(255,255,255)').at(-1).path[0][1];
         const checkGrid = time => {
             trace.strokes = []; view.paint(time);
-            const vertical = trace.strokes.filter(({ color, path }) => color === '#24394b' && path.length === 2 && path[0][0] === path[1][0]);
-            const width = elements['audio-spectrum'].getBoundingClientRect().width;
-            assert.deepEqual(vertical.map(({ path }) => path[0][0]), audioFrequencyTicks(view.spectrum.bounds(), width).map(tick => tick.position * width));
+            const vertical = trace.strokes.filter(({ color }) => color === '#2b4254' || color === '#182b3c');
+            const plot = elements['audio-spectrum'];
+            const ticks = audioFrequencyTicks(view.spectrum.bounds(), plot.getBoundingClientRect().width).filter(tick => !tick.edge);
+            assert.deepEqual(vertical.map(({ path }) => path[0][0]), ticks.map(tick => tick.position * plot.width));
+            assert.deepEqual(trace.strokes.filter(line => line.color === '#24384a').map(line => line.path[0][1]), [25, 50, 75]);
         };
         view.paint(1000);
         const frequencyAxis = elements['audio-frequency'].ticks;
@@ -179,6 +187,55 @@ test('Audio-Pegelskala steuert Kurvenhoehe und Wasserfallfarben gemeinsam; Zoom 
         color.fire('pointermove', { clientY: 80 }); assert.equal(elements['audio-contrast'].value, contrast);
         color.fire('pointerdown', { clientY: 70 }); color.fire('pointermove', { clientY: 60 });
         color.fire('keydown', { key: 'Escape' }); assert.equal(elements['audio-contrast'].value, contrast);
+    });
 
-    } finally { Object.assign(globalThis, saved); }
+    test('Audio-Regenbogen zeigt kurze Spitzen wie der Wasserfall in 2D und in der 3D-Historie', t => {
+        const elements = audioElements(t), spectrum = elements['audio-spectrum'], trace = spectrum.context;
+        const history = elements['audio-waterfall'].context, contrast = elements['audio-contrast'];
+        const values = new Float32Array(512).fill(-90);
+        const analysis = { size: 1024, sampleRate: 48000, generation: 1, updatedAt: 0,
+            read: () => ({ active: true, rmsDb: -70, peakDb: -45, spectrum: values }) };
+        elements['audio-spectrum-palette'].value = elements['audio-waterfall-palette'].value = 'classic';
+        globalThis.window.devicePixelRatio = 2;
+        const view = initAudioView(analysis, 'bar', () => {}, { audioMin: -90, audioMax: 0 });
+        const draw = now => {
+            trace.strokes = [];
+            view.paint(now);
+            return trace.strokes.filter(line => line.color?.stops);
+        };
+        contrast.value = '200';
+        draw(1000);
+        values[32] = -45;
+        const [curve] = draw(1100);
+        assert.equal(curve.width, 2);
+        assert.equal(curve.color.stops.length, spectrum.width);
+        assert.equal(curve.color.stops[0].color, 'rgb(72,108,218)');
+        assert.equal(trace.fills.at(-1).alpha, .34);
+        const red = waterfallPalette[255];
+        const redPixels = stops => stops.flatMap((color, x) => color === red ? [x] : []);
+        const peak = redPixels(curve.color.stops.map(stop => stop.color));
+        assert.ok(peak.length > 0);
+        assert.deepEqual(peak, redPixels(history.colors.slice(-spectrum.width)));
+        assert.ok(curve.path[peak[0]][1] > spectrum.height * .8, 'Kurvenhoehe bleibt geglaettet');
+        contrast.value = '100';
+        assert.ok(draw(1110)[0].color.stops.every(stop => stop.color !== red));
+
+        const selector = elements['audio-spectrum-view'];
+        selector.value = '3d'; selector.fire('change');
+        analysis.updatedAt = 1200;
+        draw(1200);
+        values.fill(-90);
+        analysis.updatedAt = 1300;
+        draw(1300);
+        contrast.value = '200';
+        const rows = draw(1310);
+        assert.equal(rows.length, 2);
+        const oldPeak = redPixels(rows[0].color.stops.map(stop => stop.color));
+        assert.ok(oldPeak.length > 0, 'Fruehere Spitze erhaelt neuen Kontrast');
+        assert.ok(Math.abs(oldPeak[0] - peak[0] / 2) <= 1, '3D und Wasserfall zeigen die gleiche Tonfrequenz');
+        assert.ok(rows[1].color.stops.every(stop => stop.color !== red), 'Aktueller Momentanpegel ist wieder niedrig');
+        assert.equal(rows[0].width, 2);
+        contrast.value = '50';
+        assert.ok(draw(1320).every(line => line.color.stops.every(stop => stop.color !== red)));
+    });
 });

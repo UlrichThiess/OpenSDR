@@ -106,10 +106,24 @@ export function signalFill(ctx, height, bounds, { min, max }, stops = fillStops)
     return gradient;
 }
 
-export function paintSpectrumTrace(ctx, { width, height, levelAt, bounds, palette, colorBounds = bounds, colorAt, contrast, lineWidth = .75 }) {
-    const radioRainbow = palette === 'classic' && !!colorAt;
+export function paintSpectrumGrid(ctx, width, height, ticks) {
+    ctx.fillStyle = '#0c1724';
+    ctx.fillRect(0, 0, width, height);
+    ctx.lineWidth = 1;
+    for (const tick of ticks) {
+        if (tick.position <= 0 || tick.position >= 1) continue;
+        ctx.strokeStyle = tick.major ? '#2b4254' : '#182b3c';
+        const x = tick.position * width;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+    }
+    ctx.strokeStyle = '#24384a';
+    for (let n = 1; n < 4; n++) { const y = n * height / 4; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
+}
+
+export function paintSpectrumTrace(ctx, { width, height, levelAt, bounds, palette, colorBounds = bounds, colorAt, contrast, ratio = 1 }) {
+    const rainbow = palette === 'classic' && !!colorAt;
     // Farbwerte in die Pixelmitte legen, damit auch ein einzelner Traeger Rot erreicht.
-    const stroke = radioRainbow ? signalContour(ctx, .5, Math.max(1, width - 1), Math.ceil(width), colorAt, colorBounds, trace2D)
+    const stroke = rainbow ? signalContour(ctx, .5, Math.max(1, width - 1), Math.ceil(width), colorAt, colorBounds, trace2D)
         : spectrumStroke(ctx, height, palette, bounds, colorBounds, contrast);
     ctx.beginPath();
     let left = -1, right = 0;
@@ -121,11 +135,11 @@ export function paintSpectrumTrace(ctx, { width, height, levelAt, bounds, palett
         right = x + 1;
     }
     if (left < 0) return;
-    ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke();
+    ctx.strokeStyle = stroke; ctx.lineWidth = (rainbow ? 1 : .75) * ratio; ctx.stroke();
     // Nur die offene Signallinie zeichnen; der Flaechenrand bekommt keinen Rahmen.
     ctx.lineTo(right, height); ctx.lineTo(left, height); ctx.closePath();
     const alpha = ctx.globalAlpha ?? 1;
-    ctx.globalAlpha = alpha * (radioRainbow ? .34 : .14);
-    ctx.fillStyle = radioRainbow ? signalFill(ctx, height, bounds, colorBounds, fill2D) : stroke;
+    ctx.globalAlpha = alpha * (rainbow ? .34 : .14);
+    ctx.fillStyle = rainbow ? signalFill(ctx, height, bounds, colorBounds, fill2D) : stroke;
     ctx.fill(); ctx.globalAlpha = alpha;
 }

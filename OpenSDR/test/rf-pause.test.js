@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-import { paintSpectrumTrace } from '../src/spectrum-style.js';
+import { paintSpectrumGrid, paintSpectrumTrace } from '../src/spectrum-style.js';
 import { ScopeLevels, WaterfallClock } from '../src/scope.js';
 import { WaterfallTimeline } from '../src/waterfall-time.js';
 import { SpectrumHistory3D } from '../src/spectrum-3d.js';
@@ -352,7 +352,7 @@ test('2D-Raster laesst aeussere Frequenzlinien aus und behaelt Abstimmungsmarkie
     const grid = main.slice(main.indexOf('function paintGrid('), main.indexOf('function paintCharts('));
     const lines = []; let path;
     const ctx = { fillRect() {}, beginPath() { path = []; }, moveTo(x, y) { path.push([x, y]); }, lineTo(x, y) { path.push([x, y]); }, stroke() { lines.push(path); } };
-    const context = vm.createContext({ axisTicks: new Map([['spectrum', [{ position: 0 }, { position: .25 }, { position: 1 }]]]), state: { hz: 50 }, plotBounds: () => ({ min: 0 }), plotSpan: () => 100 });
+    const context = vm.createContext({ paintSpectrumGrid, axisTicks: new Map([['spectrum', [{ position: 0 }, { position: .25 }, { position: 1 }]]]), state: { hz: 50 }, plotBounds: () => ({ min: 0 }), plotSpan: () => 100 });
     vm.runInContext(grid, context); context.paintGrid(ctx, 100, 100);
     assert.deepEqual(lines.filter(line => line[0][0] === line[1][0]).map(line => line[0][0]), [25, 50]);
 });
