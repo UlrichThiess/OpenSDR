@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.1.10 – Pegelskala beim Zoomen · 1. Januar 2027
+
+Signalspektrum und Wasserfall bestimmen die automatische Skala beim Zoomen aus den gültigen Messwerten im sichtbaren Frequenzbereich. Dadurch verzerren stark gedämpfte Filterflanken außerhalb des Ausschnitts die Farben beim Wechsel zur feineren FFT nicht mehr. Die Messung des Kanalpegels bleibt unverändert.
+
 ## 2.9.1.9 – Senderwahl in Liste und Weltkarte · 1. Januar 2027
 
 Beim Anklicken eines Senders bleibt die Zeile in der Liste an ihrer Position. Beim Abstimmen außerhalb der Liste rückt der passende Eintrag wieder in die Mitte.

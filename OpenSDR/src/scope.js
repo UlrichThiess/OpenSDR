@@ -120,7 +120,7 @@ export function scopeBinIndex(x, width, size, zoom, offset = 0) {
 export class ScopeLevels extends PeakHold {
     constructor(size) { super(size); this.raw = new Float32Array(size); this.smooth = new Float32Array(size); this.sorted = new Float32Array(size); this.reset(); }
     reset() {
-        this.initialized = false; this.floor = -100; this.range = 60; this.resetPeaks();
+        this.initialized = false; this.scaleReady = false; this.floor = -100; this.range = 60; this.resetPeaks();
         this.centerHz = null; this.binRemainder = 0;
     }
     // Erst bei einer neuen Messung die alten Werte auf deren FFT-Raster verschieben.
@@ -142,26 +142,39 @@ export class ScopeLevels extends PeakHold {
         this.peaks.copyWithin(target, source).fill(-Infinity, first, end);
         this.peakRemaining.copyWithin(target, source).fill(0, first, end);
     }
-    update(spectrum, seconds, averaging = .3, wideband = false, peakSeconds = 0) {
+    update(spectrum, seconds, averaging = .3, wideband = false, peakSeconds = 0, view = null) {
         const n = spectrum.length;
         const elapsed = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
         const dt = Math.min(.25, Math.max(.001, elapsed));
         this.setPeakDuration(peakSeconds);
         const alpha = 1 - Math.exp(-dt / averaging);
-        const scaleAlpha = 1 - Math.exp(-dt / 5);
+        // Die normale FFT enthaelt auch die gedaempften Filterflanken, die
+        // Zoom-FFT nur einen Ausschnitt. Beide im selben Sichtbereich bewerten.
+        const start = view ? (view.min - this.centerHz) * n / this.rate + n / 2 : 0;
+        const end = view ? (view.max - this.centerHz) * n / this.rate + n / 2 : n;
+        const first = Math.floor(start), limit = Math.ceil(end);
+        let count = 0;
         for (let i = 0; i < n; i++) {
             const value = spectrum[(i + n / 2) % n];
-            this.raw[i] = Number.isFinite(value) ? value : -120;
+            const valid = Number.isFinite(value);
+            if (valid && i >= first && i < limit) this.sorted[count++] = value;
+            this.raw[i] = valid ? value : -120;
             this.smooth[i] = this.initialized && Number.isFinite(this.smooth[i])
                 ? this.smooth[i] + alpha * (this.raw[i] - this.smooth[i]) : this.raw[i];
             this.updatePeak(i, Math.max(this.raw[i], this.smooth[i]), elapsed);
         }
-        const sorted = this.sorted; sorted.set(this.raw); sorted.sort();
-        // DAB belegt rund 75 % des FFT-Bandes. Das 30-%-Quantil waere schon Signal.
-        const floor = sorted[Math.floor(n * (wideband ? .08 : .3))];
-        const range = Math.max(43, sorted[Math.floor(n * .999)] - floor + 10);
-        this.floor = this.initialized ? this.floor + scaleAlpha * (floor - this.floor) : floor;
-        this.range = this.initialized ? this.range + scaleAlpha * (range - this.range) : range;
         this.initialized = true;
+        // Ausgeblendete IQ-Raender sind keine Messwerte. Bei fehlender
+        // Ueberlappung waehrend des Abstimmens die letzte Skala behalten.
+        if (!count) return;
+        const sorted = count === n ? this.sorted : this.sorted.subarray(0, count);
+        sorted.sort();
+        // DAB belegt rund 75 % des FFT-Bandes. Das 30-%-Quantil waere schon Signal.
+        const floor = sorted[Math.floor(count * (wideband ? .08 : .3))];
+        const range = Math.max(43, sorted[Math.floor(count * .999)] - floor + 10);
+        const scaleAlpha = this.scaleReady ? 1 - Math.exp(-dt / 5) : 1;
+        this.floor += scaleAlpha * (floor - this.floor);
+        this.range += scaleAlpha * (range - this.range);
+        this.scaleReady = true;
     }
 }

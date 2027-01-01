@@ -1,12 +1,67 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CorrectedSpectrum } from '../src/iq-correction.js';
+import { ScopeLevels } from '../src/scope.js';
+import { RfWaterfall } from '../src/rf-waterfall.js';
+import { channelLevel } from '../src/rf-meter.js';
 import { RSP_RATES, RTL_RATES } from '../src/rsp-usb.js';
 import { initRfControls } from '../src/rf-controls.js';
 import { createRfZoom, resolutionForZoom } from '../src/plot-zoom.js';
 import { normalizePreferences } from '../src/preferences.js';
 
 const hz = 7040000;
+
+test('438,300 MHz: stabile Rauschfarbe beim Wechsel zwischen voller FFT und Zoom-FFT', () => {
+    const frequency = 438300000, rate = 8000000, width = 1346;
+    // Reproduzierbares IQ-Rauschen mit schmalem Empfangsfilter und einem Traeger.
+    let seed = 191;
+    function noise() {
+        const values = Float32Array.from({ length: 131072 }, () => {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            return .067 * (seed / 2147483648 - 1);
+        });
+        for (let pass = 0; pass < 2; pass++) {
+            const input = values.slice();
+            let sum = 0;
+            for (let i = 0; i < values.length; i++) {
+                sum += input[i] - (input[i - 10] || 0);
+                values[i] = sum / 10;
+            }
+        }
+        return values;
+    }
+    const I = noise(), Q = noise();
+    for (let i = 0; i < I.length; i++) {
+        I[i] += .003 * Math.cos(2 * Math.PI * i / 256);
+        Q[i] += .003 * Math.sin(2 * Math.PI * i / 256);
+    }
+    const spectrum = new CorrectedSpectrum(16384);
+    spectrum.setSampleRate(rate);
+    const full = new Float32Array(spectrum.size);
+    function measure(span) {
+        const view = { min: frequency - span / 2, max: frequency + span / 2 };
+        spectrum.view = () => ({ span, offset: 0 });
+        spectrum.receiveSamples({ I, Q, frequency });
+        spectrum.getSpectrum(full);
+        const frame = spectrum.zoom.frame() ?? { values: full, rate, center: frequency };
+        const levels = new ScopeLevels(frame.values.length);
+        levels.align(frame.center, frame.rate);
+        levels.update(frame.values, .1, .3, false, 0, view);
+        const waterfall = new RfWaterfall();
+        waterfall.viewport(null, width, 10, view, Array(256).fill([0, 0, 0]));
+        const at = waterfall.push(1, levels.raw, 0, frame.center, frame.rate, levels.floor - 3, levels.range);
+        const colors = Uint8Array.from({ length: width }, (_, x) => at(x)).sort();
+        return { color: colors[width / 2], floor: levels.floor, bin: frame.rate / frame.values.length,
+            meter: channelLevel(full, rate, 12500, 'NFM') };
+    }
+    const wide = measure(348000), narrow = measure(325000);
+    assert.equal(wide.bin, 4 * narrow.bin);
+    assert.equal(wide.meter, narrow.meter);
+    assert.ok(Math.abs(wide.floor - narrow.floor - 10 * Math.log10(4)) < 1, 'Rauschleistung folgt der FFT-Binbreite');
+    assert.ok(Math.abs(wide.color - narrow.color) < 16, 'Kein Farbsprung durch unsichtbare Filterflanken');
+    assert.deepEqual(measure(348000), wide);
+});
+
 test('Spektrum und Wasserfall erreichen bei jeder festen und automatischen Rate genau 1 kHz', () => {
     for (const [kind, rates] of [['rtl', RTL_RATES], ['sdrplay', RSP_RATES]]) {
         for (const rate of rates) for (const auto of [false, true]) {

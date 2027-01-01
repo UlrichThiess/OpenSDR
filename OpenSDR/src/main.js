@@ -1953,7 +1953,10 @@ function paintCharts(utc = Date.now()) {
         // Ausstehende USB-Leseauftraege koennen noch die vorige Mittenfrequenz liefern.
         levels.align(focus?.center ?? activeSpectrum.frequency?.() ?? state.hz, receivedRate);
         if (!levels.initialized) lastSpectrumTime = 0;
-        levels.update(values, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07, Number($('averaging').value), ['DAB','DVB','ADS-B','AIS'].includes(state.mode), Number($('peak-hold').value));
+        const wideband = ['DAB','DVB','ADS-B','AIS'].includes(state.mode);
+        // Breitbandsignale brauchen weiterhin das Rauschen neben dem Kanal als Bezug.
+        levels.update(values, lastSpectrumTime ? (now - lastSpectrumTime) / 1000 : .07,
+            Number($('averaging').value), wideband, Number($('peak-hold').value), wideband || isKiwi() ? null : view);
         lastSpectrumTime = now;
     }
     updateScopeAxes();

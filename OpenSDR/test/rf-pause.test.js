@@ -53,6 +53,24 @@ function display() {
         }, stats: () => ({ fftReads, scrolls, rows, lines: structuredClone(lines) }) };
 }
 
+test('HF-Automatik folgt dem verschobenen Ausschnitt und bewahrt die ganze Wasserfallzeile', () => {
+    const ui = display();
+    ui.state.zoom = 2; ui.state.frequencyOffset = .25;
+    ui.frame(1000, [-Infinity, -80, -130, -10]);
+    ui.frame(1100, [-Infinity, -80, -130, -10]);
+    assert.equal(ui.levels.floor, -80);
+    assert.equal(ui.levels.range, 43);
+    assert.deepEqual([...ui.history.lines[0].values], [-130, -10, -120, -80]);
+    assert.equal(ui.history.lines[0].floor, -83);
+    ui.frame(1200, [-Infinity, -Infinity, -130, -10]);
+    assert.equal(ui.levels.floor, -80, 'Kein sichtbarer Messwert, Skala halten');
+    ui.levels.reset();
+    ui.state.frequencyOffset = -.25;
+    ui.frame(1300, [-Infinity, -80, -130, -10]);
+    assert.equal(ui.levels.floor, -130);
+    assert.equal(ui.levels.range, 130);
+});
+
 test('Zwischenbilder bewegen nur die Anzeige, mit unveraenderter Messung und passender Cursorzeit', () => {
     const ui = display(), motion = ui.context.waterfallMotion;
     ui.frame(1000, [-70, -45, -90, -55]);

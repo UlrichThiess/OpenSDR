@@ -75,13 +75,15 @@ test('Wasserfallstreifen bewahren alle Farben und skalieren genau die neuen Zeil
     row.paint(ctx, 320, 0, [], () => assert.fail()); assert.equal(allocations, 2);
 });
 
-test('Wiederverwendete Pegelsortierung liefert dieselben Quantile und laesst FFT und Spitzenwerte intakt', () => {
+test('Wiederverwendete Pegelsortierung liefert Quantile gueltiger Messwerte und laesst die FFT intakt', () => {
     for (const size of [1024, 16384]) for (const wideband of [false, true]) {
-        const values = Float32Array.from({ length: size }, (_, i) => -100 + 50 * Math.sin(i * 1.7)); values[3] = NaN;
-        const original = values.slice(), sorted = Array.from(values, v => Number.isFinite(v) ? v : -120).sort((a, b) => a - b);
+        const values = Float32Array.from({ length: size }, (_, i) => -100 + 50 * Math.sin(i * 1.7));
+        values[3] = NaN; values.fill(-Infinity, size / 2, size / 2 + size / 32);
+        const original = values.slice(), sorted = Array.from(values).filter(Number.isFinite).sort((a, b) => a - b);
         const levels = new ScopeLevels(size); levels.update(values, .05, .3, wideband);
-        const floor = sorted[Math.floor(size * (wideband ? .08 : .3))];
-        assert.equal(levels.floor, floor); assert.equal(levels.range, Math.max(43, sorted[Math.floor(size * .999)] - floor + 10));
+        const floor = sorted[Math.floor(sorted.length * (wideband ? .08 : .3))];
+        assert.equal(levels.floor, floor); assert.equal(levels.range, Math.max(43, sorted[Math.floor(sorted.length * .999)] - floor + 10));
+        assert.equal(levels.raw[0], -120);
         assert.deepEqual(values, original);
         levels.update(values, .05, .3, wideband); assert.equal(levels.floor, floor);
     }
