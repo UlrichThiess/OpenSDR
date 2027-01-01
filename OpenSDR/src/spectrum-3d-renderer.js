@@ -14,7 +14,7 @@ export class Spectrum3DRenderer {
         this.serial = 0; this.epoch = 0; this.pending = null; this.worker = null; this.image = null; this.failed = false;
     }
     reset() {
-        this.epoch++; this.image?.bitmap.close(); this.image = null; this.lastProfiles = null; this.lastKey = null;
+        this.epoch++; this.image?.bitmap.close(); this.image = null; this.lastProfiles = this.lastColors = null; this.lastKey = null;
         this.transfer.reset();
     }
     reportCapability(capability) {
@@ -57,21 +57,23 @@ export class Spectrum3DRenderer {
             if (!worker) return false;
             const transform = ctx.getTransform(), scaleX = Math.hypot(transform.a, transform.b), scaleY = Math.hypot(transform.c, transform.d);
             const width = Math.max(1, Math.round(options.width * scaleX)), height = Math.max(1, Math.round(options.height * scaleY));
-            const lineWidth = (options.ratio ?? 1) * scaleX * .6;
-            const { bounds, colorBounds = bounds, palette, contrast = 100, planes, profiles } = options;
+            const lineWidth = (options.ratio ?? 1) * scaleX * (options.colorProfiles ? 1 : .6);
+            const { bounds, colorBounds = bounds, palette, contrast = 100, planes, profiles, colorProfiles } = options;
             const key = JSON.stringify([width, height, lineWidth, bounds.min, bounds.max, palette, contrast, planes]);
             // Der automatische Rauschboden aendert sich mit jedem FFT. Seine Farben
             // duerfen wie die Profile einen Grafikauftrag nachlaufen, sonst wird nie
             // ein fertiges Bild verwendet. Geometrie und Bedienwerte muessen passen.
-            const frameKey = JSON.stringify([key, colorBounds.min, colorBounds.max, colorBounds.noiseFloor]);
-            const changed = frameKey !== this.lastKey || profiles.length !== this.lastProfiles?.length || profiles.some((profile, i) => profile !== this.lastProfiles[i]);
+            const frameKey = JSON.stringify([key, colorBounds.min, colorBounds.max]);
+            const changed = frameKey !== this.lastKey || profiles.length !== this.lastProfiles?.length ||
+                profiles.some((profile, i) => profile !== this.lastProfiles[i] || colorProfiles?.[i] !== this.lastColors?.[i]);
             if (!this.pending && changed) {
-                const id = ++this.serial, profileData = this.transfer.encode(profiles);
+                // Beide Profilarten nutzen denselben Cache. Nur neue Zeilen uebertragen.
+                const id = ++this.serial, profileData = this.transfer.encode(colorProfiles ? profiles.concat(colorProfiles) : profiles);
                 const timer = this.schedule(() => this.fail(), 15000);
                 const diagnostics = this.diagnostics();
                 const measurement = diagnostics?.active ? { diagnostics, session: diagnostics.session, started: this.now() } : null;
                 this.pending = { id, key, epoch: this.epoch, timer, profiles: profiles.slice(), measurement };
-                this.lastKey = frameKey; this.lastProfiles = profiles.slice();
+                this.lastKey = frameKey; this.lastProfiles = profiles.slice(); this.lastColors = colorProfiles?.slice();
                 worker.postMessage({ id, measure: !!measurement, options: { width, height, lineWidth, bounds, colorBounds, palette, contrast, planes, profileData } }, profileData.updates.map(row => row.values.buffer));
             }
             // Nach Zoom, Groessenaenderung oder anderer Farbskala keine alten Achsen zeigen.

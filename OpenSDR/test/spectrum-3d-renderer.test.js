@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Spectrum3DRenderer } from '../src/spectrum-3d-renderer.js';
 import { spectrum3DColorAxis, spectrum3DTexture } from '../src/spectrum-3d-gpu.js';
-import { paintSpectrumTrace, spectrum3DStroke } from '../src/spectrum-style.js';
-import { waterfallPaletteIds } from '../src/waterfall-colors.js';
+import { signalContour, signalFill, signalInk, spectrum3DStroke } from '../src/spectrum-style.js';
+import { waterfallScheme, waterfallPaletteIds } from '../src/waterfall-colors.js';
 
 function fixture() {
     const sent = [], timers = new Map(), drawn = []; let serial = 0;
@@ -25,7 +25,7 @@ test('GPU-Farbstuetzstellen entsprechen allen bisherigen Canvas-Paletten und Kon
     for (const palette of waterfallPaletteIds) for (const contrast of [50, 100, 180]) {
         const bounds = { min: -100, max: 0 }, colorBounds = { min: -90, max: -15 };
         const pixels = spectrum3DTexture(palette, bounds, colorBounds, contrast);
-        assert.deepEqual(spectrum3DColorAxis(palette, bounds, colorBounds, 32), [.5 / 32, 31 / 32]);
+        assert.deepEqual(spectrum3DColorAxis(bounds, bounds, 32), [.5 / 32, 31 / 32]);
         for (let row = 0; row < 2; row++) {
             const old = spectrum3DStroke(ctx, 100, palette, bounds, colorBounds, contrast, !!row);
             const colors = typeof old === 'string' ? new Array(32).fill(old) : old.stops;
@@ -34,49 +34,50 @@ test('GPU-Farbstuetzstellen entsprechen allen bisherigen Canvas-Paletten und Kon
     }
 });
 
-test('3D-HF-Regenbogen zeichnet dieselben Konturen wie 2D und liefert passende WebGL-Farben', () => {
-    const ctx = {
-        globalAlpha: 1, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fill() {},
-        createLinearGradient(...axis) {
-            return { axis, stops: [], addColorStop(at, css) {
-                const rgb = css.startsWith('#') ? css.slice(1).match(/../g).map(c => parseInt(c, 16)) : css.match(/\d+/g).map(Number);
-                this.stops.push({ at, rgb });
-            } };
-        }
-    };
+test('HF-Regenbogen hat dieselben Konturfarben und Flaechen in Canvas und WebGL', () => {
+    const ctx = { createLinearGradient(...axis) {
+        return { axis, stops: [], addColorStop(at, css) { this.stops.push({ at, rgb: css.match(/\d+/g).map(Number) }); } };
+    } };
+    const rgba = new Uint8Array(signalInk.buffer), palette = waterfallScheme('classic').rgb;
+    const contour = signalContour(ctx, 10, 510, 256, x => x, { min: 0, max: 255 });
+    for (const { at, rgb } of contour.stops) {
+        const i = Math.round(at * 255);
+        assert.deepEqual([...rgba.subarray(i * 4, i * 4 + 4)], [...rgb, 255]);
+        if (i >= 148) assert.deepEqual(rgb, palette[i]);
+    }
     for (const bounds of [{ min: -95, max: -52 }, { min: -140, max: 0 }, { min: -84, max: -60 }]) {
         for (const contrast of [50, 100, 200]) {
-            const colorBounds = { min: -93, max: -93 + 43 * 100 / contrast, noiseFloor: -90 };
+            const colorBounds = { min: -93, max: -93 + 43 * 100 / contrast };
             const height = 300;
-            paintSpectrumTrace(ctx, { width: 3, height, levelAt: () => -85, palette: 'classic',
-                bounds, colorBounds, noiseFloor: colorBounds.noiseFloor });
-            const pixels = spectrum3DTexture('classic', bounds, colorBounds);
-            const width = pixels.length / 6;
-            const [offset, scale] = spectrum3DColorAxis('classic', bounds, colorBounds, width);
-            for (const row of [0, 1]) {
-                const gradient = spectrum3DStroke(ctx, height, 'classic', bounds, colorBounds, 100, !!row);
-                const { axis, stops } = gradient;
-                if (row) {
-                    assert.deepEqual(axis, ctx.strokeStyle.axis);
-                    assert.deepEqual(stops, ctx.strokeStyle.stops);
-                } else {
-                    assert.ok(stops[0].rgb[2] < ctx.strokeStyle.stops[0].rgb[2]);
-                    assert.deepEqual(stops.at(-1), ctx.strokeStyle.stops.at(-1));
-                }
-                for (const { at, rgb } of stops) {
-                    const y = axis[1] + at * (axis[3] - axis[1]);
-                    if (y < 0 || y > height) continue;
-                    const u = offset + (1 - y / height) * scale;
-                    const x = Math.max(0, Math.min(width - 1, u * width - .5)), left = Math.floor(x);
-                    for (let c = 0; c < 3; c++) {
-                        const sample = i => pixels[(row * width + i) * 3 + c];
-                        const gpu = sample(left) + (x - left) * (sample(Math.ceil(x)) - sample(left));
-                        assert.ok(Math.abs(gpu - rgb[c]) <= 2, 'WebGL und Canvas stimmen am Farbübergang überein');
-                    }
-                }
+            const { axis, stops } = signalFill(ctx, height, bounds, colorBounds);
+            const [offset, scale] = spectrum3DColorAxis(bounds, colorBounds, 256);
+            for (const { at, rgb } of stops) {
+                const y = axis[1] + at * (axis[3] - axis[1]);
+                const x = (offset + (1 - y / height) * scale) * 256 - .5;
+                assert.ok(Math.abs(x - at * 255) < 1e-6);
+                assert.ok(palette[Math.round(x)].every((v, i) => Math.abs(v - rgb[i]) <= 4));
             }
         }
     }
+});
+
+test('Grafik-Worker bekommt Momentanwerte getrennt und verwendet sie bei Kontrastwechsel wieder', () => {
+    const f = fixture();
+    const colors = new Float32Array([-90, -65, -72]);
+    const options = { ...f.options, colorProfiles: [colors], colorBounds: { min: -93, max: -50 } };
+    f.renderer.paint(f.ctx, options);
+    const { updates } = f.sent[0].data.options.profileData;
+    assert.deepEqual(updates.map(update => update.values), [...options.profiles, colors]);
+    assert.equal(f.sent[0].transfers.length, 2);
+    f.reply();
+    f.renderer.paint(f.ctx, { ...options, colorBounds: { min: -93, max: -71.5 } });
+    assert.equal(f.sent.length, 2);
+    assert.equal(f.sent[1].data.options.profileData.updates.length, 0);
+    assert.deepEqual(f.renderer.image.profiles, options.profiles);
+    f.reply();
+    f.renderer.paint(f.ctx, { ...options, colorProfiles: [colors.slice()], colorBounds: { min: -93, max: -71.5 } });
+    assert.equal(f.sent.length, 3);
+    assert.equal(f.sent[2].data.options.profileData.updates.length, 1, 'Nur die geaenderte Farbzeile senden');
 });
 
 test('Grafikpipeline begrenzt sich auf einen Auftrag und behaelt Originalprofile fuer die Messanzeige', () => {

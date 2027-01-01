@@ -1,4 +1,5 @@
-import { waterfallScheme } from './waterfall-colors.js';
+import { rfColorIndex } from './rf-waterfall.js';
+import { waterfallScheme, rainbowStops } from './waterfall-colors.js';
 import { levelFraction } from './level-scale.js';
 
 export const spectrumSizes = ['1024', '2048', '4096', '8192', '16384'];
@@ -39,9 +40,6 @@ function spectrumGradient(ctx, height, bounds, colorBounds, contrast, steps, col
 }
 
 export function spectrum3DStroke(ctx, height, palette, bounds, colorBounds = bounds, contrast = 100, contour = false) {
-    if (palette === 'classic' && Number.isFinite(colorBounds.noiseFloor)) {
-        return signalRainbow(ctx, height, bounds, colorBounds.noiseFloor, colorBounds.max, !contour);
-    }
     const scheme = waterfallScheme(palette);
     if (monochrome.has(palette)) return scheme.palette[255];
     const colors = palette === 'classic' ? contour ? contourColors : surfaceColors : scheme.palette;
@@ -56,56 +54,40 @@ export function spectrumStroke(ctx, height, palette, bounds, colorBounds = bound
     return spectrumGradient(ctx, height, bounds, colorBounds, contrast, steps, colors);
 }
 
-// Dieselben Farbstufen fuer die 2D-Linie und die 3D-Konturen. Nur die
-// deckenden 3D-Flaechen unten schattieren, damit die Profile erkennbar bleiben.
-const weakSignal = ['#465cc9', '#4679ff', '#26c4ff', '#16f4fa', '#0bed89'];
-const strongSignal = [214, 240, 255].map(i => waterfallScheme('classic').rgb[i]);
-const signalColors = [
-    ...weakSignal.map(hex => hex.slice(1).match(/../g).map(value => parseInt(value, 16))),
-    ...strongSignal
-];
-const shading = [.4, .55, .72, .84, .92, 1, 1, 1];
-const signalSurface = signalColors.map((rgb, i) => rgb.map(value => Math.round(value * shading[i])));
-const cssColor = rgb => `rgb(${rgb.join(',')})`;
-const signalCss = [...weakSignal, ...strongSignal.map(cssColor)];
-const surfaceCss = signalSurface.map(cssColor);
+// Nur die duenne Kontur in den dunkelsten Blautoenen etwas anheben.
+// Ab Hellblau die Wasserfallfarben einschliesslich der Rotgrenze exakt beibehalten.
+const ink = waterfallScheme('classic').rgb.map(([r, g, b], i) => {
+    const lift = Math.max(0, Math.min(1, (.58 - i / 255) / .2));
+    return [r + Math.round(32 * lift), g + Math.round(44 * lift), Math.min(255, b + Math.round(68 * lift))];
+});
+const inkCss = ink.map(rgb => `rgb(${rgb.join(',')})`);
 
-// Schwache Spitzen auch bei grosser Pegelspanne aufspreizen. Bei hohem
-// Kontrast bleiben die ersten Farbstufen unterhalb des gelben Bereichs.
-function signalPositions(floor, top) {
-    const db = 1 / Math.max(24, top - floor);
-    return [0, 2 * db, 5 * db, 8 * db, 13 * db, .83, .94, 1];
-}
+// Dieselben vier Bytes fuer die WebGL-Kontur wie fuer die Canvas-Linie.
+export const signalInk = new Uint32Array(Uint8Array.from(ink.flatMap(rgb => [...rgb, 255])).buffer);
 
-function signalRainbow(ctx, height, bounds, floor, top, surface = false) {
-    const scale = height / (bounds.max - bounds.min);
-    const gradient = ctx.createLinearGradient(0, (bounds.max - floor) * scale, 0, (bounds.max - top) * scale);
-    const colors = surface ? surfaceCss : signalCss;
-    signalPositions(floor, top).forEach((position, i) => gradient.addColorStop(position, colors[i]));
+export function signalContour(ctx, left, width, count, levelAt, { min, max }) {
+    const gradient = ctx.createLinearGradient(left, 0, left + width, 0);
+    const span = Math.max(1, count - 1);
+    for (let x = 0; x < count; x++) {
+        const index = rfColorIndex(levelAt(x), min, max - min);
+        gradient.addColorStop(x / span, inkCss[index ?? 0]);
+    }
     return gradient;
 }
 
-// Nur den Farbverlauf vom Rauschboden bis Rot abtasten. So bleibt die
-// Farbaufloesung auch bei einer weit aufgezogenen Pegelachse erhalten.
-export function signalRainbowTexture({ noiseFloor, max }) {
-    const positions = signalPositions(noiseFloor, max);
-    const width = 512, pixels = new Uint8Array(width * 2 * 3);
-    for (let x = 0, stop = 1; x < width; x++) {
-        const position = x / (width - 1);
-        while (position > positions[stop]) stop++;
-        const fraction = (position - positions[stop - 1]) / (positions[stop] - positions[stop - 1]);
-        for (let row = 0; row < 2; row++) {
-            const colors = row ? signalColors : signalSurface;
-            const a = colors[stop - 1], b = colors[stop];
-            for (let c = 0; c < 3; c++) pixels[(row * width + x) * 3 + c] = Math.round(a[c] + fraction * (b[c] - a[c]));
-        }
-    }
-    return pixels;
+// Die Flaeche bleibt ein ruhiger vertikaler Verlauf unter der geglaetteten Linie.
+const fillStops = rainbowStops.map(([at, r, g, b]) => [at, `rgb(${r},${g},${b})`]);
+export function signalFill(ctx, height, bounds, { min, max }) {
+    const scale = height / (bounds.max - bounds.min);
+    const gradient = ctx.createLinearGradient(0, (bounds.max - min) * scale, 0, (bounds.max - max) * scale);
+    for (const [at, color] of fillStops) gradient.addColorStop(at, color);
+    return gradient;
 }
 
-export function paintSpectrumTrace(ctx, { width, height, levelAt, bounds, palette, colorBounds = bounds, noiseFloor, contrast, lineWidth = .75 }) {
-    const radioRainbow = palette === 'classic' && Number.isFinite(noiseFloor);
-    const stroke = radioRainbow ? signalRainbow(ctx, height, bounds, noiseFloor, colorBounds.max)
+export function paintSpectrumTrace(ctx, { width, height, levelAt, bounds, palette, colorBounds = bounds, colorAt, contrast, lineWidth = .75 }) {
+    const radioRainbow = palette === 'classic' && !!colorAt;
+    // Farbwerte in die Pixelmitte legen, damit auch ein einzelner Traeger Rot erreicht.
+    const stroke = radioRainbow ? signalContour(ctx, .5, Math.max(1, width - 1), Math.ceil(width), colorAt, colorBounds)
         : spectrumStroke(ctx, height, palette, bounds, colorBounds, contrast);
     ctx.beginPath();
     let left = -1, right = 0;
@@ -121,5 +103,7 @@ export function paintSpectrumTrace(ctx, { width, height, levelAt, bounds, palett
     // Nur die offene Signallinie zeichnen; der Flaechenrand bekommt keinen Rahmen.
     ctx.lineTo(right, height); ctx.lineTo(left, height); ctx.closePath();
     const alpha = ctx.globalAlpha ?? 1;
-    ctx.globalAlpha = alpha * (radioRainbow ? .22 : .14); ctx.fillStyle = stroke; ctx.fill(); ctx.globalAlpha = alpha;
+    ctx.globalAlpha = alpha * (radioRainbow ? .22 : .14);
+    ctx.fillStyle = radioRainbow ? signalFill(ctx, height, bounds, colorBounds) : stroke;
+    ctx.fill(); ctx.globalAlpha = alpha;
 }

@@ -116,7 +116,7 @@ export class RfWaterfall {
         const line = { values: copy, indices, utc, y: 0, height: rows, min: hz - rate / 2, scale: values.length / rate, floor, range };
         // Die Pegelabbildung ist monoton. Der hoechste Farbindex entspricht
         // dem staerksten Traeger. Rohwerte fuer die Messanzeige erhalten.
-        for (let i = 0; i < copy.length; i++) indices[i] = colorIndex(line, display[i]);
+        for (let i = 0; i < copy.length; i++) indices[i] = rfColorIndex(display[i], floor, range);
         this.lines.unshift(line);
         const start = (this.rasterMin - line.min) * line.scale;
         const step = (this.max - this.min) * line.scale / this.width;
@@ -132,9 +132,10 @@ export class RfWaterfall {
     }
 }
 
-function colorIndex(line, db) {
+// Dieselbe Skala fuer Momentanpegel in Wasserfall und HF-Spektrum.
+export function rfColorIndex(db, floor, range) {
     if (db === null) return null;
-    return Math.max(0, Math.min(255, Math.round((db - line.floor) * 255 / line.range)));
+    return Math.max(0, Math.min(255, Math.round((db - floor) * 255 / range)));
 }
 
 // Nur die gemeinsame Bildebene von Messwerten und Zeitmarken verschieben.

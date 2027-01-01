@@ -6,7 +6,10 @@ const profiles = new SpectrumProfileStore();
 self.onmessage = ({ data }) => {
     try {
         const started = data.measure ? performance.now() : 0;
-        const options = { ...data.options, profiles: profiles.decode(data.options.profileData) };
+        const rows = profiles.decode(data.options.profileData);
+        const count = data.options.planes.length;
+        const colorProfiles = rows.length > count ? rows.splice(count) : null;
+        const options = { ...data.options, profiles: rows, colorProfiles };
         const canvas = renderer.render(options);
         if (!canvas) {
             const capability = renderer.capability?.status === 'unavailable' ? renderer.capability : { ...renderer.capability, status: 'failed' };

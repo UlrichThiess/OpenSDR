@@ -1973,18 +1973,21 @@ function paintCharts(utc = Date.now()) {
     const bounds = spectrumBounds(), displayRange = bounds.max - bounds.min;
     const spectrumPalette = $('spectrum-palette').value;
     const colorBounds = { min: floor - 3, max: floor - 3 + waterfallRange };
+    // Die Kurvenhoehe bleibt geglaettet. Die Farbe folgt den Momentanwerten des Wasserfalls.
+    const colorLevels = threeD || spectrumPalette === 'classic' ? levels.display : null;
     if (threeD) {
-        if (levels.initialized && (fresh || !spectrumHistory.length)) spectrumHistory.push(smooth, now, measured, centerHz);
+        if (levels.initialized && (fresh || !spectrumHistory.length)) spectrumHistory.push(smooth, now, measured, centerHz, colorLevels);
         spectrumHistory.paint(ctx, { width: chart.width, height: chart.height, bounds,
             perspective: Number($('spectrum-angle').value),
-            colorBounds: { ...colorBounds, noiseFloor: floor }, palette: spectrumPalette,
+            colorBounds, palette: spectrumPalette,
             rate, centerHz: (view.min + view.max) / 2, peakRate: measured, peakCenterHz: centerHz,
             zoom: rate / (view.max - view.min), ticks: axisTicks.get('spectrum') || [],
             ratio,
             peaks: $('peak-hold').value !== 'off' ? levels.peaks : null });
     } else paintSpectrumTrace(ctx, { width: chart.width, height: chart.height, bounds,
         levelAt: x => peakAtPixel(smooth, x, startBin, step),
-        palette: spectrumPalette, colorBounds, noiseFloor: floor,
+        palette: spectrumPalette, colorBounds,
+        colorAt: colorLevels && (x => peakAtPixel(colorLevels, x, startBin, step)),
         lineWidth: (spectrumPalette === 'classic' ? 1 : .75) * ratio });
     if (!threeD && $('peak-hold').value !== 'off') {
         ctx.beginPath();
@@ -2001,7 +2004,7 @@ function paintCharts(utc = Date.now()) {
     waterfallTimeline.advance(rows, waterfall.height, utc);
     if (!rows) return;
     if (rows < waterfall.height) wctx.drawImage(waterfall, 0, 0, waterfall.width, waterfall.height - rows, 0, rows, waterfall.width, waterfall.height - rows);
-    const indexAt = waterfallSamples.push(rows, levels.raw, utc, centerHz, measured, floor - 3, waterfallRange, levels.display);
+    const indexAt = waterfallSamples.push(rows, levels.raw, utc, centerHz, measured, colorBounds.min, waterfallRange, levels.display);
     waterfallRow.paint(wctx, waterfall.width, rows, palette, indexAt);
     waterfallMotion.push(rows, ratio);
     paintWaterfallTimeline(timeCanvas, waterfallTimeline, ratio);

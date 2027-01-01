@@ -1,5 +1,5 @@
 import { levelFraction } from './level-scale.js';
-import { spectrum3DStroke } from './spectrum-style.js';
+import { signalContour, signalFill, spectrum3DStroke } from './spectrum-style.js';
 import { Spectrum3DRenderer } from './spectrum-3d-renderer.js';
 
 export const spectrum3DHeight = 1;
@@ -20,10 +20,11 @@ export class SpectrumHistory3D {
     reset() {
         this.gpu?.reset();
         this.rows = new Array(this.capacity); this.length = 0; this.head = -1; this.time = null; this.nextTime = null; this.key = null;
+        this.colorRows = new WeakMap();
         this.centers = new WeakMap(); this.rates = new WeakMap(); this.ranges = null; this.profiles = new WeakMap(); this.paintedProfiles = [];
     }
     sync(key) { if (key !== this.key) { this.reset(); this.key = key; } }
-    push(values, time, rate = 0, centerHz = 0) {
+    push(values, time, rate = 0, centerHz = 0, colorLevels = null) {
         if (time === this.time) return false;
         if (this.time !== null && time >= this.time && time + .5 < this.nextTime) return false;
         if (this.time !== null && time < this.time) { const key = this.key; this.reset(); this.key = key; }
@@ -34,6 +35,13 @@ export class SpectrumHistory3D {
         let row = this.rows[this.head];
         if (!row || row.length !== values.length) row = this.rows[this.head] = new Float32Array(values.length);
         row.set(values); this.centers.set(row, centerHz); this.rates.set(row, rate); this.profiles.delete(row);
+        // Momentanpegel derselben FFT behalten, damit Kontrast und Zoom auch
+        // alte Profile neu einfaerben koennen. Audio braucht keine zweite Zeile.
+        if (colorLevels) {
+            let colors = this.colorRows.get(row);
+            if (!colors) { colors = new Float32Array(row.length); this.colorRows.set(row, colors); }
+            colors.set(colorLevels); this.centers.set(colors, centerHz); this.rates.set(colors, rate); this.profiles.delete(colors);
+        } else this.colorRows.delete(row);
         this.length = Math.min(this.capacity, this.length + 1); this.time = time;
         return true;
     }
@@ -53,7 +61,7 @@ export class SpectrumHistory3D {
         }
         return { position: x, db: null };
     }
-    paint(ctx, { width, height, bounds, colorBounds, palette, zoom = 1, offset = 0, ticks = [], peaks, ratio = 1, contrast = 100, binAt = null, rate = 0, centerHz = 0, peakRate = rate, peakCenterHz = centerHz, perspective = 0 }) {
+    paint(ctx, { width, height, bounds, colorBounds = bounds, palette, zoom = 1, offset = 0, ticks = [], peaks, ratio = 1, contrast = 100, binAt = null, rate = 0, centerHz = 0, peakRate = rate, peakCenterHz = centerHz, perspective = 0 }) {
         this.lastPaint = { width, height, bounds, perspective };
         ctx.fillStyle = '#09121d'; ctx.fillRect(0, 0, width, height);
         const back = spectrum3DPlane(width, height, 1, perspective);
@@ -118,29 +126,37 @@ export class SpectrumHistory3D {
             }
             return segments;
         };
+        const profiles = Array.from({ length: this.length }, (_, age) => profile(this.row(age)));
+        const colorProfiles = palette === 'classic' && this.length && this.colorRows.has(this.row(0))
+            ? profiles.map((points, age) => {
+                const colors = this.colorRows.get(this.row(age));
+                return colors ? profile(colors) : points;
+            }) : null;
         let accelerated = false;
         if (this.length && ctx.drawImage && ctx.getTransform) {
             this.gpu ??= new Spectrum3DRenderer(this.graphics);
-            const profiles = Array.from({ length: this.length }, (_, age) => profile(this.row(age)));
             const planes = profiles.map((_, age) => { const depth = age / (this.capacity - 1); return { ...spectrum3DPlane(1, 1, depth, perspective), depth }; });
-            accelerated = this.gpu.paint(ctx, { width, height, profiles, planes, bounds, colorBounds, palette, contrast, ratio });
+            accelerated = this.gpu.paint(ctx, { width, height, profiles, colorProfiles, planes, bounds, colorBounds, palette, contrast, ratio });
         }
         this.renderer = accelerated ? 'webgl' : 'canvas2d';
-        this.paintedProfiles = accelerated ? this.gpu.image.profiles : Array.from({ length: this.length }, (_, age) => profile(this.row(age)));
+        this.paintedProfiles = accelerated ? this.gpu.image.profiles : profiles;
         if (!accelerated) for (let age = this.length - 1; age >= 0; age--) {
             const depth = age / (this.capacity - 1), plane = spectrum3DPlane(width, height, depth, perspective);
             ctx.save(); ctx.translate(0, plane.bottom - plane.height);
-            const color = spectrum3DStroke(ctx, plane.height, palette, bounds, colorBounds, contrast);
+            const color = colorProfiles ? signalFill(ctx, plane.height, bounds, colorBounds)
+                : spectrum3DStroke(ctx, plane.height, palette, bounds, colorBounds, contrast);
             const local = { ...plane, bottom: plane.height };
-            const points = profile(this.row(age));
+            const points = profiles[age];
             trace(points, local);
             ctx.lineTo(plane.left + plane.width, plane.height); ctx.lineTo(plane.left, plane.height); ctx.closePath();
             ctx.fillStyle = color; ctx.fill();
             // Saettigung vorne erhalten; entfernte Ebenen nur leicht abdunkeln.
             ctx.fillStyle = `rgba(6,15,27,${depth * .12})`; ctx.fill();
             if (trace(points, local, true)) {
-                ctx.strokeStyle = spectrum3DStroke(ctx, plane.height, palette, bounds, colorBounds, contrast, true);
-                ctx.lineWidth = ratio * .6; ctx.stroke();
+                ctx.strokeStyle = colorProfiles
+                    ? signalContour(ctx, plane.left, plane.width, points.length, x => colorProfiles[age][x], colorBounds)
+                    : spectrum3DStroke(ctx, plane.height, palette, bounds, colorBounds, contrast, true);
+                ctx.lineWidth = ratio * (colorProfiles ? 1 : .6); ctx.stroke();
             }
             ctx.restore();
         }

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.1.14 – Wasserfallkontrast im Signalspektrum · 1. Januar 2027
+
+Bei **Regenbogen** verwenden die 2D-Linie und die 3D-Konturen die Momentanpegel und die Farbskala des Wasserfalls. Kurze Spitzen erreichen bei derselben Einstellung Rot. Bei geringem Kontrast bleiben schwache Signale dunkelblau. Die Glättung der Kurvenhöhe bleibt erhalten.
+
 ## 2.9.1.13 – Regenbogen im 3D-Signalspektrum · 1. Januar 2027
 
 Die Konturen im 3D-Signalspektrum verwenden dieselben Regenbogenfarben wie die 2D-Kurve. Leicht abgedunkelte Flächen trennen die einzelnen Kurven voneinander. Schwache Signale heben sich hellblau und türkis vom Rauschen ab.

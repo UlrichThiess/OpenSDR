@@ -120,6 +120,40 @@ test('3D-Regenbogen zeigt blaues Rauschen und unverfaelschte Signalspitzen', () 
     assert.deepEqual(waterfallScheme('classic'), original);
 });
 
+test('3D behaelt Messfarbe und geglaettete Hoehe bei Zoom, Kontrastwechsel und Ringumlauf getrennt', () => {
+    const history = new SpectrumHistory3D(2), red = waterfallScheme('classic').palette[255];
+    const contours = [];
+    const ctx = { beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {
+        if (this.strokeStyle?.stops) contours.push(this.strokeStyle.stops);
+    }, fillRect() {}, fill() {}, save() {}, restore() {}, translate() {},
+    createLinearGradient: () => ({ stops: [], addColorStop(at, css) { this.stops.push(css); } }) };
+    const smooth = new Float32Array(8).fill(-90), display = smooth.slice();
+    smooth[4] = -85; display[4] = -70;
+    history.push(smooth, 0, 800, 1000, display);
+    display.fill(-90);
+    history.push(smooth, 50, 800, 1000, display);
+    const paint = (zoom, centerHz, max) => {
+        contours.length = 0;
+        history.paint(ctx, { width: 8, height: 100, palette: 'classic', zoom, rate: 800, centerHz,
+            bounds: { min: -100, max: -50 }, colorBounds: { min: -93, max } });
+    };
+    paint(1, 1000, -71.5);
+    assert.equal(contours[0].indexOf(red), 4);
+    assert.equal(history.paintedProfiles[1][4], -85);
+    assert.ok(!contours[1].includes(red));
+    paint(2, 1100, -71.5);
+    assert.equal(contours[0].indexOf(red), 2);
+    assert.equal(history.paintedProfiles[1][2], -85);
+    paint(2, 1100, -7);
+    assert.ok(contours.every(row => !row.includes(red)));
+    display[6] = -70;
+    history.push(smooth, 100, 800, 1000, display);
+    paint(1, 1000, -71.5);
+    assert.ok(!contours[0].includes(red));
+    assert.equal(contours[1].indexOf(red), 6);
+    assert.equal(history.paintedProfiles[0][6], -90);
+});
+
 test('3D-Raster zeichnet keine aeusseren Frequenzlinien', () => {
     const lines = []; let path;
     const ctx = { fillRect() {}, beginPath() { path = []; }, moveTo(x, y) { path.push([x, y]); }, lineTo(x, y) { path.push([x, y]); }, stroke() { lines.push(path); } };

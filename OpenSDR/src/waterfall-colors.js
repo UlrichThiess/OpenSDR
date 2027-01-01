@@ -8,6 +8,7 @@ const stops = {
     fire: [[0, 0, 0, 0], [.35, 155, 0, 0], [.65, 255, 80, 0], [.85, 255, 220, 0], [1, 255, 255, 255]],
     viridis: [[0, 68, 1, 84], [.25, 59, 82, 139], [.5, 33, 145, 140], [.75, 94, 201, 98], [1, 253, 231, 37]]
 };
+export const rainbowStops = stops.classic;
 export const waterfallPaletteIds = Object.keys(stops);
 export function waterfallColor(level, id = 'classic') {
     const scale = stops[Object.hasOwn(stops, id) ? id : 'classic'];
