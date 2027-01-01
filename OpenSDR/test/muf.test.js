@@ -1178,8 +1178,8 @@ test('Senderliste passt Filtertreffer an der Datumsgrenze ein und uebernimmt Nam
         {station:'B',khz:13400,sites:[{lat:50,lon:-170}],country:'JP',hfdl:1,mode:'HFDL'}];
     const tip=$('.station-info');
     canvas.setPointerCapture=()=>{};
-    const pointer=(type,x)=>canvas.dispatchEvent(Object.assign(new Event(type),{
-        pointerId:1,button:0,offsetX:x,offsetY:240,clientX:x,clientY:240
+    const pointer=(type,x,shiftKey=false)=>canvas.dispatchEvent(Object.assign(new Event(type),{
+        pointerId:1,button:0,offsetX:x,offsetY:240,clientX:x,clientY:240,shiftKey
     }));
     map.updateStations(rows);
     stationButton.click();
@@ -1197,7 +1197,7 @@ test('Senderliste passt Filtertreffer an der Datumsgrenze ein und uebernimmt Nam
     assert.ok(tip.hidden);
     pointer('pointerdown',480);
     assert.equal(tip.dataset.count,'1 / 2');
-    pointer('pointerup',480);
+    pointer('pointerup',480,true);
     frame();
     assert.deepEqual(names,['C']);
     assert.equal(tip.dataset.count,'2 / 2');
@@ -1214,6 +1214,48 @@ test('Senderliste passt Filtertreffer an der Datumsgrenze ein und uebernimmt Nam
     frame();
     assert.equal(map.wantsStations(),false);
     assert.ok($('.muf-stations').hidden);
+    dialog.close();
+});
+
+test('Weltkarte stimmt per Punkt oder Name ab, Umschalt wechselt am Standort und Ziehen stimmt nie ab',()=>{
+    const picked=[];
+    const {map,dialog,canvas,stationButton,$,frame}=mapCanvasFixture({
+        selectStation(row) { picked.push(row); return !row.locked; }
+    });
+    const rows=['AM','HFDL'].map((mode,i)=>({station:mode,khz:6000+i*10,mode,sites:[{lat:48,lon:7}]}));
+    const pointer=(type,x=480,shiftKey=false)=>canvas.dispatchEvent(Object.assign(new Event(type),{
+        pointerId:1,button:0,offsetX:x,offsetY:240,clientX:x,clientY:240,shiftKey
+    }));
+    canvas.setPointerCapture=()=>{};
+    map.updateStations(rows);
+    stationButton.click();
+    frame();
+    pointer('pointerdown'); pointer('pointercancel');
+    pointer('pointerdown'); pointer('pointermove',500); pointer('pointermove'); pointer('pointerup');
+    frame();
+    assert.ok(dialog.open);
+    assert.deepEqual(picked,[]);
+    pointer('pointerdown'); pointer('pointerup',480,true);
+    frame();
+    assert.ok(dialog.open);
+    assert.equal($('.station-info').dataset.count,'2 / 2');
+    pointer('pointerdown',497); pointer('pointerup',497);
+    assert.deepEqual(picked,[rows[1]]);
+    assert.ok(!dialog.open);
+    assert.ok(!$('#muf-stations').checked);
+    map.updateStations([rows[0]]);
+    $('#muf-stations').checked=true;
+    map.open();
+    frame();
+    pointer('pointerdown'); pointer('pointerup');
+    assert.deepEqual(picked,[rows[1],rows[0]]);
+    assert.ok(!dialog.open);
+    const blocked={...rows[0],locked:true};
+    map.updateStations([blocked]);
+    stationButton.click(); frame();
+    pointer('pointerdown'); pointer('pointerup');
+    assert.equal(picked.at(-1),blocked);
+    assert.ok(dialog.open);
     dialog.close();
 });
 

@@ -45,7 +45,7 @@ export function drawMufPaths(ctx, view, home, cursor, showLocators = false, show
     return [code, pathLabel('SP', short), pathLabel('LP', long)].filter(Boolean).join('\n');
 }
 
-export function initBandMuf({ desktop, dot, locator, stationButton, refreshStations, stationTime, hfdlActivity, aprsButton, aisButton, adsbButton, inspectAircraft, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
+export function initBandMuf({ desktop, dot, locator, stationButton, refreshStations, selectStation, stationTime, hfdlActivity, aprsButton, aisButton, adsbButton, inspectAircraft, ftButton, ftSearch, selectFtCall, load, loadFoF2, loadWspr, clock = Date.now }) {
     const doc = dot.ownerDocument, win = doc.defaultView;
     const schedule = desktop ? workspaceFrame : callback=>win.requestAnimationFrame(callback);
     const pixelRatio = () => Math.min(dialog.ownerDocument?.defaultView?.devicePixelRatio || win.devicePixelRatio || 1, 2);
@@ -455,13 +455,13 @@ export function initBandMuf({ desktop, dot, locator, stationButton, refreshStati
     function inspect(x,y) {
         cursor = x == null ? null : {x,y};
         if (!view) return;
-        const stationHit = toggleStations.checked && stations.inspect(cursor);
+        const stationHit = stations.inspect(toggleStations.checked ? cursor : null);
         const packetHit = radio.inspect(stationHit ? null : cursor) || stationHit;
         const vesselHit = sea.inspect(packetHit ? null : cursor) || packetHit;
         const aircraftHit = air.inspect(vesselHit ? null : cursor) || vesselHit;
         const hit = ft.inspect(aircraftHit ? null : cursor) || aircraftHit;
         canvas.toggleAttribute('data-ft-call', !!ft.hoveredCall);
-        canvas.toggleAttribute('data-station-group', !!stations.group);
+        canvas.toggleAttribute('data-station', stationHit);
         spots.inspect(hit ? null : cursor);
         if (toggleWspr.checked) wspr.inspect(!hit && $('.dx-info').hidden ? cursor : null);
         position.textContent = drawMufPaths(route.getContext('2d'), view, togglePath.checked ? home : null,
@@ -471,8 +471,8 @@ export function initBandMuf({ desktop, dot, locator, stationButton, refreshStati
         if (e.button !== 0 || !view || drag) return;
         canvas.setPointerCapture(e.pointerId);
         inspect(e.offsetX,e.offsetY);
-        drag = { view, id:e.pointerId, x:e.clientX, y:e.clientY, call:ft.hoveredCall, group:stations.group };
-        if (!drag.call && !drag.group) canvas.dataset.dragging = '';
+        drag = { view, id:e.pointerId, x:e.clientX, y:e.clientY, call:ft.hoveredCall, point:stations.point };
+        if (!drag.call && !drag.point) canvas.dataset.dragging = '';
     });
     // Nach einer echten Verschiebung auch beim Zurueckziehen auf
     // dasselbe Rufzeichen keinen Klick mehr ausloesen.
@@ -480,9 +480,9 @@ export function initBandMuf({ desktop, dot, locator, stationButton, refreshStati
     canvas.addEventListener('pointermove', e => {
         if (!view) return;
         if (drag?.id === e.pointerId) {
-            if (drag.call || drag.group) {
+            if (drag.call || drag.point) {
                 if (nearStart(e)) return;
-                drag.call = drag.group = undefined;
+                drag.call = drag.point = undefined;
                 canvas.dataset.dragging = '';
             }
             const { width,height,zoom } = drag.view;
@@ -497,12 +497,19 @@ export function initBandMuf({ desktop, dot, locator, stationButton, refreshStati
     });
     function endDrag(event) {
         if (!drag || (event && drag.id !== event.pointerId)) return;
-        const {call,group} = event?.type === 'pointerup' && event.button === 0 && nearStart(event) ? drag : {};
+        const {call,point} = event?.type === 'pointerup' && event.button === 0 && nearStart(event) ? drag : {};
         drag = null;
         delete canvas.dataset.dragging;
-        if (group) {
-            group.index = ((group.index || 0)+1)%group.rows.length;
-            draw();
+        if (point) {
+            inspect(event.offsetX,event.offsetY);
+            if (point !== stations.point) return;
+            const index = point.index || 0, row = point.rows[index];
+            if (event.shiftKey && point.rows.length > 1) {
+                point.index = (index+1)%point.rows.length;
+                draw();
+            } else if (selectStation && stationRows.includes(row) && selectStation(row) !== false) {
+                dialog.close();
+            }
         } else if (call) {
             inspect(event.offsetX,event.offsetY);
             if (call === ft.hoveredCall) ftCall = selectFtCall(call);

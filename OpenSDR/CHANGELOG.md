@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.9.1.9 – Senderwahl in Liste und Weltkarte · 1. Januar 2027
+
+Beim Anklicken eines Senders bleibt die Zeile in der Liste an ihrer Position. Beim Abstimmen außerhalb der Liste rückt der passende Eintrag wieder in die Mitte.
+
+Ein Klick auf einen Senderpunkt oder Namen in der Weltkarte schließt die Karte und übernimmt Frequenz und Betriebsart aus der Senderliste. **Umschalt+Klick** zeigt den nächsten Sender am selben Standort.
+
 ## 2.9.1.8 – Spektrum bei der Sendersuche · 31. Dezember 2026
 
 Zu Beginn einer Suche schaltet die Senderliste **Spektrum** aus. Der Schalter lässt sich während der Suche wieder einschalten. Die Einstellung bleibt beim Weitertippen und beim Senderwechsel in der Trefferliste erhalten. Beim Beenden der Suche gilt wieder die vorherige Einstellung.

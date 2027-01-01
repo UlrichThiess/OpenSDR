@@ -129,6 +129,45 @@ test('Alle springt zur naechsten Frequenz und laesst das gesamte Verzeichnis in 
     assert.equal(center(),137);
 });
 
+test('Listenklick haelt die Zeile fest, Karte und externe Abstimmung zentrieren wieder', () => {
+    let resize;
+    const scroll = { ownerDocument:{ defaultView:{ ResizeObserver:class {constructor(cb){resize=cb;} observe(){}} } },
+        addEventListener(){}, clientHeight:190, scrollTop:0 };
+    const list = Object.assign(element(), { style:{setProperty(){}} });
+    const ui = createStationList(scroll, {offsetHeight:0}, list, row => ({
+        ...element(),row,getAttribute(key){return this[key];}
+    }));
+    const rows = Array.from({length:24},(_,i)=>({khz:6100+i*10,station:'Radio '+i}));
+    ui.show(rows,{tuned:{hz:6100000,mode:'AM'}});
+    const top = 7*38+5;
+    scroll.scrollTop = top;
+    for (const i of [11,8,8,11]) {
+        const row = rows[i], hz = row.khz*1000;
+        const tuned = {hz,mode:'AM',station:row,pick:{row,fromList:true}};
+        ui.show(rows,{hz,direction:1,tuned});
+        assert.equal(scroll.scrollTop,top);
+        assert.equal(list.children[i]['aria-current'],'true');
+        ui.show(rows,{tuned:{...tuned,live:'RDS'}});
+        assert.equal(scroll.scrollTop,top);
+    }
+    const row = rows[11], pick = {row,fromList:true};
+    ui.show(rows,{reset:true,tuned:{hz:6210000,mode:'USB',pick}});
+    const filtered = rows.slice(3).map(item=>({...item}));
+    ui.show(filtered,{reset:true,tuned:{hz:6210000,mode:'USB',station:row,pick}});
+    assert.equal(scroll.scrollTop,top-3*38);
+    scroll.clientHeight += 38;
+    resize();
+    assert.equal(scroll.scrollTop,top-3*38);
+    ui.show(rows,{direction:1,tuned:{hz:6250000,mode:'AM'}});
+    assert.equal(scroll.scrollTop,(15-2.5)*38);
+    const other = {...row,station:'Gleichwellensender'};
+    const sorted = [other,...rows];
+    ui.show(sorted,{tuned:{hz:6210000,station:row,pick:{row,fromList:false}}});
+    assert.equal(scroll.scrollTop,(12-2.5)*38);
+    assert.equal(list.children[0]['aria-current'],'true');
+    assert.equal(list.children[12]['aria-current'],'true');
+});
+
 test('Die Mitte aller markierten Zeilen folgt der Abstimmung, kurze Listen bleiben oben', () => {
     let resize;
     const scroll = { ownerDocument:{ defaultView:{ ResizeObserver:class {constructor(cb){resize=cb;} observe(){}} } },
@@ -634,7 +673,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     const actions = runInNewContext(section('function limitKiwiFrequency(', 'function changeMode(') +
         section('async function tunePreset(', 'const favoriteBandPlan =') +
         section('function selectedDigitalService(', '// Skala und Senderliste') +
-        '({stationElement, digitalStationElement, tune, tunePreset})', {
+        '({stationElement, digitalStationElement, selectMapStation, tune, tunePreset})', {
         MIN_HZ, activeMaxHz:()=>MAX_HZ, frequencyWarning, isFtMode, $, state, stationMode, stationWidth, stationCovers,
         defaultFilterWidth, filterWidth, selectBandwidth, applyBandwidth:noop, stationTime:new Date(), stationFocusHz:null,
         document:{createElement:()=>({...element(),addEventListener(key,fn){this[key]=fn;}})},
@@ -661,6 +700,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         assert.equal($('station-spectrum').checked,false);
         assert.equal(state.hz,Math.round(row.khz*1000));
         assert.equal(options.tuned.station,row);
+        assert.equal(options.tuned.pick.fromList,true);
         assert.equal($('station-search').value,'BBC English');
         assert.deepEqual([area.value,selector.value],['all','all'],'Auch weitere Treffer lassen beide Filter auf Alle');
         assert.deepEqual(result,english);
@@ -671,6 +711,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         assert.equal($('station-spectrum').checked,false);
         assert.equal(radius.checked,false);
         actions.digitalStationElement({dvb, service:1}).click();
+        assert.equal(state.stationPick.fromList,true);
         assert.equal(radius.checked,false);
         assert.equal($('station-spectrum').checked,false);
         assert.deepEqual([area.value,selector.value],['all','all']);
@@ -680,6 +721,7 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
     assert.equal($('station-search').value,'BBC English');
     // Abstimmen ausserhalb der HF-Diagramme erhaelt die normale Suche.
     await actions.tune(state.hz+1);
+    assert.equal(options.tuned.pick,null);
     assert.equal($('station-search').value,'BBC English');
     await actions.tunePreset({hz:6050000,mode:'AM',dialName:'BBC'});
     assert.equal($('station-search').value,'BBC English');
@@ -707,6 +749,14 @@ test('Alle, Spektrum und regionale Einzelbaender mit den lokalen Senderdaten und
         assert.equal(radius.checked,false);
         assert.deepEqual(result,locks);
     }
+    assert.equal(actions.selectMapStation({...locks[0],khz:2000001}),false);
+    assert.equal(actions.selectMapStation({...locks[0],dvb:true,locked:true}),false);
+    assert.equal(actions.selectMapStation(locks[0]),true);
+    assert.equal(state.hz,locks[0].khz*1000);
+    assert.equal(state.mode,'NBFM');
+    assert.equal(options.tuned.pick.fromList,false);
+    assert.equal(options.tuned.station,locks[0]);
+    assert.equal($('station-search').value,'Fessenheim');
     $('station-search').value = '';
     app.searchStations();
     assert.deepEqual([area.value,selector.value],['marine','marine-vhf']);

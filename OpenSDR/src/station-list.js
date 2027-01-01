@@ -92,7 +92,7 @@ export function createStationList(scroll, header, list, makeRow) {
     function findActiveCenter() {
         marked.clear();
         if (!tuned || !rows.length) return -1;
-        // Nur ein expliziter Listenklick grenzt ueberlappende Traeger ein.
+        // Die Auswahl aus Liste und Karte grenzt ueberlappende Traeger ein.
         // RDS-Name und Programmauswahl im Multiplex aendern die Frequenzmarkierung nicht.
         const choice = tuned.station;
         const carrier = choice && !choice.intervals && !choice.dialName ? Math.round(choice.khz * 1000) : null;
@@ -115,6 +115,11 @@ export function createStationList(scroll, header, list, makeRow) {
                 }
                 marked.add(i);
             }
+        }
+        // Bei gleicher Frequenz auch nach Namenssortierung genau den
+        // Kartenfund zeigen. Die anderen passenden Zeilen bleiben markiert.
+        if (tuned.pick && !tuned.pick.fromList) {
+            for (const i of marked) if (sameStation(rows[i], tuned.pick.row)) return i;
         }
         // Der Abschnitt bleibt markiert, auch wenn sein Anfang weit vom Sender entfernt liegt.
         if (firstMatch >= 0) return (firstMatch + lastMatch) / 2;
@@ -181,9 +186,24 @@ export function createStationList(scroll, header, list, makeRow) {
         const offset = Math.max(0, Math.min(space - height, y - header.getBoundingClientRect().bottom));
         return index * height - offset;
     }
+    // Bei geaendertem Band oder Spektrumausschnitt kann dieselbe Zeile
+    // einen anderen Listenindex bekommen. Den Abstand zum oberen Rand halten.
+    function clickedTop(next, row) {
+        const top = scroll.scrollTop;
+        if (next === rows) return top;
+        const stop = Math.min(end, Math.ceil((top + viewport()) / height));
+        for (let i = Math.max(first, Math.floor(top / height)); i < stop; i++) {
+            if (rows[i] !== row && !sameStation(rows[i], row)) continue;
+            if (next[i] && sameStation(next[i], row)) return top;
+            const index = next.findIndex(item => sameStation(item, row));
+            if (index >= 0) return top + (index - i) * height;
+            break;
+        }
+        return top;
+    }
     function position(index, changed, reset, saved, direction, restoreTop) {
         const space = viewport();
-        if (space !== lastSpace && activeCenter >= 0) index = activeCenter;
+        if (space !== lastSpace && activeCenter >= 0 && !tuned?.pick?.fromList) index = activeCenter;
         lastSpace = space;
         // Keine Leerzeilen fuer die Zentrierung einfuegen. Auch nach
         // Filterwechseln reicht die Liste hoechstens bis zur letzten Zeile.
@@ -205,7 +225,7 @@ export function createStationList(scroll, header, list, makeRow) {
     scroll.addEventListener('scroll', refresh, { passive: true });
     const resize = new scroll.ownerDocument.defaultView.ResizeObserver(() => {
         if (!rows.length || !scroll.clientHeight || viewport() === lastSpace) return;
-        position(activeCenter, false, false);
+        position(-1, false, false);
         highlight();
     });
     resize.observe(scroll);
@@ -221,8 +241,11 @@ export function createStationList(scroll, header, list, makeRow) {
         },
         show(next, { hz, direction, reset, focus, saved, restoreTop, selected: service, tuned: current }) {
             const changed = next !== rows;
-            const retuned = current?.hz !== tuned?.hz || current?.mode !== tuned?.mode ||
+            const retuned = current?.hz !== tuned?.hz || current?.mode !== tuned?.mode || current?.pick !== tuned?.pick ||
                 current?.station !== tuned?.station || current?.live !== tuned?.live || selected !== service;
+            if (current?.pick?.fromList && (retuned || (changed && !reset)) && !saved && restoreTop == null) {
+                restoreTop = clickedTop(next, current.pick.row);
+            }
             tuned = current;
             selected = service;
             rows = next;

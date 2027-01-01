@@ -565,7 +565,7 @@ function canTuneFrequency(hz) {
     return !isKiwi() || (Number.isFinite(hz) && limitKiwiFrequency(hz) === hz);
 }
 
-async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rttySettings, hardwareBandwidth = station?.hardwareBandwidth, rxBandwidth = station?.rxBandwidth, fromList = false, fromChart = false, byDial = false, keepStationView = false, autoFilterHz } = {}) {
+async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rttySettings, hardwareBandwidth = station?.hardwareBandwidth, rxBandwidth = station?.rxBandwidth, fromList = false, fromMap = false, fromChart = false, byDial = false, keepStationView = false, autoFilterHz } = {}) {
     if (isKiwi()) {
         const limited = limitKiwiFrequency(hz);
         // Nur freie Mausabstimmung am Rand anhalten. Einen Sender niemals
@@ -584,6 +584,8 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
         $('frequency').value = formatMHz(state.hz);
         return;
     }
+    // Schon der Betriebsartwechsel kann die Liste vor dem Abstimmen neu zeichnen.
+    state.stationPick = fromList || fromMap ? { row:station, fromList } : null;
     if (hardwareBandwidth != null) state.rf?.select(hardwareBandwidth);
     // Beide Kanalmarken stellen auf die gemeinsame I/Q-Mitte ein.
     if ((mode || state.mode) === 'AIS' && (hz === 161975000 || hz === 162025000)) {
@@ -637,8 +639,10 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     }
     if (state.playing && (state.mode === 'CW' || state.mode === 'AM')) updateReceptionPanels();
     if (!keepStationView && (previous !== state.hz || station)) {
-        const keepSearch = fromList || scan || dvbScan || previous === state.hz;
-        followStationBand(kind, { keepSearch, scanning:scan || dvbScan, fromList, fromChart });
+        // Kartenpunkte stammen aus der gefilterten Liste. Bei ihrer Auswahl
+        // ebenfalls die Filter beibehalten, aber zur Senderzeile scrollen.
+        const keepSearch = fromList || fromMap || scan || dvbScan || previous === state.hz;
+        followStationBand(kind, { keepSearch, scanning:scan || dvbScan, fromList:fromList || fromMap, fromChart });
     }
     const from = state.pan?.hz ?? previous;
     state.pan = byDial && Math.abs(state.hz - from) < plotSpan() / 2
@@ -658,7 +662,7 @@ async function tune(hz, { scan = false, dvbScan = false, mode, station, kind, rt
     if (keepStationView) renderStations({ keepPosition:true });
     if (previous === state.hz && !scan) {
         if (!keepStationView) {
-            stationFocusHz = state.hz;
+            if (!fromList) stationFocusHz = state.hz;
             renderStations();
         }
         persistPreferences();
@@ -1245,7 +1249,7 @@ function selectDabService(sid) {
     dlsHistory.select(state.hz, sid, receiverSource());
 }
 
-async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, fromList = false, fromChart = false, rttySettings, hardwareBandwidth = station?.hardwareBandwidth, rxBandwidth = station?.rxBandwidth }) {
+async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, fromList = false, fromMap = false, fromChart = false, rttySettings, hardwareBandwidth = station?.hardwareBandwidth, rxBandwidth = station?.rxBandwidth }) {
     // Den angeklickten Skalenwert fuer Favoriten merken, auch wenn zu ihm
     // ein Rohdatensatz vorliegt. Relais-Eingaben und RTTY-Parameter erhalten.
     const choice = dialName && !station?.repeater && !station?.rtty ?
@@ -1260,7 +1264,7 @@ async function tunePreset({ hz, mode = 'AM', service, station, dialName, width, 
         const channel = station ? station.width || (mode === 'AM' && stationWidth(station)) : width;
         autoFilterHz = rxBandwidth || station?.rtty?.bandwidthHz || channel || defaultFilterWidth(mode,hz);
     }
-    await tune(hz, { mode, station: choice, kind, fromList, fromChart, hardwareBandwidth, rxBandwidth, autoFilterHz,
+    await tune(hz, { mode, station: choice, kind, fromList, fromMap, fromChart, hardwareBandwidth, rxBandwidth, autoFilterHz,
         rttySettings:rttySettings ?? station?.rttySettings });
     if ((autoFilterHz || rxBandwidth) && state.mode === mode && state.hz === hz) state.bandwidthSelected = true;
     if (mode === 'DVB' && state.mode === mode && state.hz === hz && Number.isInteger(service)) dvb.select(service);
@@ -1386,15 +1390,22 @@ function digitalStationElement(row) {
     const button = document.createElement('button'); button.type = 'button'; button.className = 'station-row dab-station-row';
     const selected = selectedDigitalService(row.dvb);
     button.setAttribute('aria-pressed', String(row.service === selected));
-    button.disabled = row.dvb ? row.locked || row.internet : dabScanner.active;
+    button.disabled = digitalStationDisabled(row);
     stationCells(button, row);
-    button.addEventListener('click', () => {
-        followStationBand(null, { keepSearch:true, fromList:true });
-        stationFocusHz = state.hz;
-        if (row.dvb) { dvb.select(row.service); renderStations(); layout.showPanel('video', true); }
-        else selectDabService(row.service);
-    });
+    button.addEventListener('click', () => selectDigitalStation(row, true));
     return button;
+}
+
+function digitalStationDisabled(row) {
+    return row.dvb ? row.locked || row.internet : dabScanner.active;
+}
+
+function selectDigitalStation(row, fromList) {
+    state.stationPick = { row, fromList };
+    followStationBand(null, { keepSearch:true, fromList:true });
+    if (!fromList) stationFocusHz = state.hz;
+    if (row.dvb) { dvb.select(row.service); renderStations(); layout.showPanel('video', true); }
+    else selectDabService(row.service);
 }
 
 function stationElement(row) {
@@ -1405,15 +1416,28 @@ function stationElement(row) {
     button.disabled = !canTuneFrequency(hz);
     const element = stationCells(button, row, document, locatorCenter($('band-locator').value), stationTime);
     if (row.hfdl) markHfdl(element,row,hfdlActivity);
-    button.addEventListener('click', async () => {
-        if (button.disabled) return;
-        if (receiverSource() === 'usb' && (!row.local || row.hfdl || row.stanag) && row.khz < 29000 && $('direct-sampling').value === 'off') {
-            showMessage(t('Unter 29 MHz kann am HF-Eingang des Sticks Direct Sampling (Q/I) erforderlich sein.'), state.playing);
-        }
-        await tunePreset({ hz, mode: stationMode(row), service: row.service, station: row, fromList: true });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
+    button.addEventListener('click', () => !button.disabled && tuneStationRow(row, true));
     return element;
+}
+
+async function tuneStationRow(row, fromList) {
+    if (receiverSource() === 'usb' && (!row.local || row.hfdl || row.stanag) && row.khz < 29000 && $('direct-sampling').value === 'off') {
+        showMessage(t('Unter 29 MHz kann am HF-Eingang des Sticks Direct Sampling (Q/I) erforderlich sein.'), state.playing);
+    }
+    await tunePreset({ hz:Math.round(row.khz*1000), mode:stationMode(row), service:row.service, station:row, fromList, fromMap:!fromList });
+}
+
+function selectMapStation(row) {
+    const hz = Math.round(row.khz*1000);
+    if (!canTuneFrequency(hz) || !Number.isFinite(hz) || hz < MIN_HZ || hz > activeMaxHz()) return false;
+    if (isKiwi() && !KIWI_MODES.includes(stationMode(row) || 'AM')) return false;
+    if (row.dab || row.dvb) {
+        if (digitalStationDisabled(row)) return false;
+        selectDigitalStation(row, false);
+    } else {
+        tuneStationRow(row, false).catch(error => showMessage(error.message, true));
+    }
+    return true;
 }
 
 // Skala und Senderliste teilen sich ein lokales Datenpaket, auch bei abgeschalteter Skala.
@@ -1794,7 +1818,7 @@ function renderStations({ saved, keepPosition = state.switchingUsb } = {}) {
     stationList.show(stationResults, {
         saved, reset, restoreTop, focus: stationFocusHz != null || lastStationHz == null,
         hz: stationFocusHz ?? (nearest ? state.hz : null), direction: byFrequency ? stationSort.direction : 0,
-        tuned: { hz: state.hz, mode: state.mode, station: state.tunedStation, live: lastLiveStation },
+        tuned: { hz: state.hz, mode: state.mode, station: state.tunedStation, pick: state.stationPick, live: lastLiveStation },
         selected: digital ? selectedDigitalService(tv) : undefined
     });
     lastStationHz = state.hz;
@@ -2448,7 +2472,7 @@ function wireControls() {
         renderStations();
     });
     bandMuf = initBandMuf({ desktop:layout.desktop, dot:$('station-muf'), locator:$('band-locator'),
-        stationButton:$('station-map'), refreshStations:renderStations,
+        stationButton:$('station-map'), refreshStations:renderStations, selectStation:selectMapStation,
         stationTime:()=>stationTime, hfdlActivity,
         aprsButton:$('aprs-map'), aisButton:$('ais-map'), adsbButton:$('adsb-map'), inspectAircraft:adsb.requestDetails,
         ftButton:$('ft8-map'), ftSearch:$('ft8-search'), selectFtCall:ft8.selectCall });

@@ -182,7 +182,7 @@ export function mapStations(canvas,tip,help) {
             canvas.hidden = tip.hidden = true;
         },
         get empty() { return !points.length; },
-        get group() { return hovered?.point.rows.length>1 ? hovered.point : null; },
+        get point() { return hovered?.point; },
         scroll:event=>!tip.hidden && scrollReports(tip,event)
     };
 }
