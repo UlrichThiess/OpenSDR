@@ -1,6 +1,6 @@
 # KiwiSDR in OpenSDR
 
-[OpenSDR 2.9.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.1) verbindet den Browser direkt mit öffentlichen KiwiSDR-Empfängern. Für den Empfang über eine entfernte Antenne genügen Browser und Internetzugang. Die Website liefert statische Dateien aus. Sie leitet weder Statusabfragen noch Audio oder Spektrum weiter.
+[OpenSDR 2.9.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.2) verbindet den Browser direkt mit öffentlichen KiwiSDR-Empfängern. Für den Empfang über eine entfernte Antenne genügen Browser und Internetzugang. Die Website liefert statische Dateien aus. Sie leitet weder Statusabfragen noch Audio oder Spektrum weiter.
 
 Für [NAVTEX](../OpenSDR/README.md#navtex) die Senderliste nach **NAVTEX Pinneberg** durchsuchen. 490 kHz ist der deutschsprachige Kanal, 518 kHz der englischsprachige. Für [HFDL](../OpenSDR/README.md#hfdl) nach **HFDL** suchen und einen Kanal auswählen. [APRS](../OpenSDR/README.md#aprs) ist über KiwiSDR auf Kurzwelle möglich, etwa auf 10,1476 MHz USB. Für 144,800 MHz in Europa ist ein lokaler UKW-Empfänger erforderlich.
 

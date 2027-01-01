@@ -2,17 +2,19 @@
 
 Projektwebsite: [opensdr.io](https://opensdr.io) · Quellcode: [UlrichThiess/opensdr](https://github.com/UlrichThiess/opensdr).
 
-**Release 2.9.1 · Sender auf der Weltkarte, KiwiSDR-Spektrum und RC-28** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.1) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Standardbranch `main` enthält die aktuelle Freigabe. Die neuesten Zwischenstände stehen auf [develop](https://github.com/UlrichThiess/OpenSDR/tree/develop).
+**Release 2.9.2 · DRM30, DMR, STANAG 4285 und Spektrumfarben** — [Feste Version herunterladen](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.2) · [Änderungen](CHANGELOG.md). Das ZIP unter **Source code** enthält die Projektwebseite als `index.html` und die startfertige Anwendung unter `OpenSDR/index.html` samt Bibliotheken und Quellen. Ältere Releases bis einschließlich 2.1.1 behalten ihre frühere Verzeichnisstruktur. Der Standardbranch `main` enthält die aktuelle Freigabe. Die neuesten Zwischenstände stehen auf [develop](https://github.com/UlrichThiess/OpenSDR/tree/develop).
 
 OpenSDR unterstützt den lokalen Empfang mit RTL-SDR und dem [SDRplay RSPduo](RSP.md) sowie den Fernempfang mit [KiwiSDR](../docs/kiwisdr.md).
 
-Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW/RTTY/SSTV/WFAX/NAVTEX/DCF77/DGNSS/ADS-B/HFDL/AIS/APRS/FT4/FT8, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
+Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch. Je nach Quelle stehen 2D- und 3D-Spektrum, Wasserfall, Audiofilter, WFM/NFM/AM/USB/LSB/CW/RTTY/SSTV/WFAX/NAVTEX/DCF77/DGNSS/ADS-B/HFDL/AIS/APRS/FT4/FT8/DRM/DMR/STANAG, DVB-T/T2, DAB/DAB+ (experimentell), öffentliche Senderlisten mit UTC-Zeitfilter, RDS/RT+ und TMC-Verkehrsmeldungen zur Verfügung. Die Oberfläche ist eine eigene Implementierung und enthält keine Dateien von Richy Schley oder ICOM.
 
-## Neu in 2.9.1
+## Neu in 2.9.2
 
-- **[Sender auf der Weltkarte](#frequenzbänder)** · Das Globussymbol über der Senderliste öffnet die Kartenansicht mit den aktuellen Filtern. **Esc** schließt sie, **W** öffnet die allgemeine Weltkarte.
-- **[KiwiSDR](../docs/kiwisdr.md)** · Ein Doppelklick auf die Frequenzachse zeigt den gesamten Empfangsbereich. Der Verbindungsaufbau zu gespeicherten Empfängern dauert höchstens fünf Sekunden.
-- **[ICOM RC-28](#icom-rc-28)** · Die Achse zeigt die passende Zahl von Nachkommastellen. Bei einer größeren Schrittweite rundet OpenSDR auf die neu gewählte Stelle.
+- **[DRM30](#drm)** · Digitaler Rundfunk mit Programmwahl, Radiotext und Bildern über USB oder KiwiSDR.
+- **[DMR](#dmr)** · Digitaler Sprechfunk mit beiden Zeitschlitzen, Gesprächsgruppen und Rufverlauf über RTL-SDR und RSPduo.
+- **[STANAG 4285](#stanag-4285)** · Automatische Erkennung der Datenrate und Textausgabe für ITA2 und ASCII. Die [Signalanalyse](#signalanalyse) erkennt auch typische Muster von Überhorizontradaren.
+- **Signalspektrum** · Die Regenbogenfarben der 2D- und 3D-Kurven folgen dem Kontrastregler des Wasserfalls. Beim Zoomen bleibt die letzte Kurve bis zur nächsten Messung sichtbar.
+- **Senderwahl** · Ein Klick auf einen Sender in der Weltkarte stellt Frequenz und Betriebsart ein. Die Senderliste lässt sich nach Betriebsart sortieren.
 
 ## Fenster und Empfang
 

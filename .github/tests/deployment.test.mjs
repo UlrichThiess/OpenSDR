@@ -657,6 +657,49 @@ test('Senderkarte, KiwiSDR-Gesamtspektrum und RC-28 sind in allen acht Sprachen 
     }
 });
 
+test('DRM30, DMR, STANAG 4285 und der Kontrastvergleich sind in allen Sprachen verfuegbar', () => {
+    const context = vm.createContext({ window: {} });
+    vm.runInContext(scripts.find(script => script.includes('window.OpenSDRCopy =')), context);
+    const copy = context.window.OpenSDRCopy;
+    for (const [lang, text] of Object.entries(copy)) {
+        for (const key of ['modes292', 'trial292', 'drm292', 'dmr292', 'stanag292', 'contrast292',
+            'contrastText292', 'contrastDemo292', 'contrastAlt292', 'analysis292', 'stationMode292']) {
+            assert.ok(text[key]?.trim(), lang + ' ' + key);
+        }
+        assert.match(text.drm292, /USB.*KiwiSDR/, lang);
+        assert.match(text.dmr292, /RTL-SDR.*RSPduo/, lang);
+        assert.match(text.stanag292, /ITA2.*4[.,]295 MHz.*OPENSDR 4285/, lang);
+        assert.match(text.contrastText292, /2D.*3D/, lang);
+        assert.doesNotMatch(text.decoderText, /DMR|DRM|STANAG/, lang);
+    }
+    const section = website.split('id="kontrast">')[1].split('</section>')[0];
+    const panels = new Map(), buttons = [];
+    for (const percent of [100, 200]) {
+        const id = 'contrast-' + percent, path = 'screenshots/spectrum-' + percent + '.jpg';
+        const tag = section.match(new RegExp('<img id="' + id + '"[^>]*>'))?.[0];
+        assert.ok(tag?.includes('src="./' + path + '"'));
+        const bytes = readFileSync(new URL(path, root));
+        assert.equal(bytes.readUInt16BE(0), 0xffd8);
+        const hidden = tag.includes(' hidden');
+        assert.equal(hidden, percent === 200);
+        assert.ok(section.includes('aria-controls="' + id + '" aria-pressed="' + !hidden + '"'));
+        panels.set(id, { hidden });
+        buttons.push({ id, getAttribute() { return id; }, setAttribute(key, value) { this[key] = value; },
+            addEventListener(name, callback) { this[name] = callback; } });
+    }
+    const source = scripts.find(script => script.includes('const stationButtons ='));
+    vm.runInNewContext(source.slice(source.indexOf('const stationButtons ='), source.indexOf('const dialButtons =')), {
+        document: { querySelectorAll: selector => selector === '#kontrast button' ? buttons : [], getElementById: id => panels.get(id) }
+    });
+    for (const selected of [buttons[1], buttons[0]]) {
+        selected.click();
+        for (const button of buttons) {
+            assert.equal(button['aria-pressed'], String(button === selected));
+            assert.equal(panels.get(button.id).hidden, button !== selected);
+        }
+    }
+});
+
 test('Die Projektseite liest den Zaehler nur und setzt aktuell vor gesamt direkt hinter OpenSDR', async () => {
     assert.match(website, /<footer [^>]+>.*Open<span class="accent">SDR<\/span><\/span><small id="usage-count" hidden><\/small>/);
     const counter = {hidden:true,closest:()=>({})};

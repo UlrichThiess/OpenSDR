@@ -1,5 +1,25 @@
 # Änderungen
 
+## 2.9.2 – DRM30, DMR, STANAG 4285 und gemeinsame Spektrumfarben · 1. Januar 2027
+
+### Drei neue Decoder
+
+- **DRM30** empfängt digitalen Rundfunk auf Lang-, Mittel- und Kurzwelle mit RTL-SDR, RSPduo oder KiwiSDR. Das DRM-Fenster zeigt die Programme, die Audioqualität, Radiotext und übertragene Bilder.
+- **DMR** zeigt beide Zeitschlitze mit Color Code, Teilnehmer-ID und Gesprächsgruppe an. Mit RTL-SDR oder RSPduo lässt sich ein Zeitschlitz fest auswählen. **Auto** folgt einem unverschlüsselten Sprachruf.
+- **STANAG 4285** erkennt Datenrate und Verschachtelung bei zwölf Varianten mit Fehlerkorrektur. Das Fenster gibt Klartext in ITA2 oder ASCII und andere Daten als Hexadezimalwerte aus. Die Senderliste enthält 83 dokumentierte Frequenzen.
+
+Unter **Einstellungen → Quelle → Testsignal** lassen sich alle drei Decoder ohne Antenne ausprobieren. Für einen Fernschreibtest **FUE · Brest** auf **4,295 MHz** wählen. Nach etwa zehn Sekunden erscheint „OPENSDR 4285“.
+
+### Spektrum und Wasserfall
+
+Bei **Regenbogen** bestimmt der Kontrastregler des Wasserfalls auch die Farben der 2D-Linie und der 3D-Konturen. Kurze Spitzen erscheinen farbig, während die Kurvenhöhe geglättet bleibt. Beim Zoomen bleibt die letzte Kurve sichtbar, bis neue Messwerte vorliegen. Bei USB-Empfängern gleicht OpenSDR den Einfluss der FFT-Auflösung auf den angezeigten Rauschpegel aus.
+
+### Senderwahl und Signalanalyse
+
+Ein Klick auf einen Sender in der Weltkarte schließt sie und stellt Frequenz und Betriebsart ein. In der Senderliste lässt sich nach **Betriebsart** sortieren. Während der Suche kann **Spektrum** die Treffer auf den sichtbaren Frequenzbereich begrenzen.
+
+Die Signalanalyse erkennt STANAG 4285 und weist anhand von Impulsfolgen und Frequenzrampen auf mögliche Überhorizontradare hin.
+
 ## 2.9.1.14 – Wasserfallkontrast im Signalspektrum · 1. Januar 2027
 
 Bei **Regenbogen** verwenden die 2D-Linie und die 3D-Konturen die Momentanpegel und die Farbskala des Wasserfalls. Kurze Spitzen erreichen bei derselben Einstellung Rot. Bei geringem Kontrast bleiben schwache Signale dunkelblau. Die Glättung der Kurvenhöhe bleibt erhalten.

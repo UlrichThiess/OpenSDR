@@ -8,13 +8,13 @@
 
 OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR lässt sich Kurzwelle weltweit ohne eigene Antenne hören. Für den Empfang vor Ort unterstützt OpenSDR RTL-SDR und den [SDRplay RSPduo](OpenSDR/RSP.md) per USB. Die Oberfläche ist auf Deutsch, Englisch, Französisch, Italienisch, Spanisch, Niederländisch, Polnisch und Portugiesisch verfügbar.
 
-### [OpenSDR 2.9.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.1) · Sender auf der Weltkarte, KiwiSDR und RC-28
+### [OpenSDR 2.9.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.2) · DRM30, DMR und STANAG 4285
 
-- **Weltkarte** · Das Globussymbol neben der Trefferzahl zeigt die gefilterte Senderliste auf der Karte. **Esc** schließt die Ansicht, **W** öffnet die allgemeine Weltkarte mit den bisherigen Einstellungen.
-- **KiwiSDR** · Ein Doppelklick auf die Frequenzachse zeigt den gesamten Empfangsbereich, häufig 0 bis 30 MHz. Beim Verbindungsaufbau zu einem gespeicherten Empfänger wartet OpenSDR höchstens fünf Sekunden auf den ersten Ton.
-- **ICOM RC-28** · Raster und Beschriftung der Achse folgen der Schrittweite. Beim Wechsel auf eine gröbere Stelle rundet OpenSDR die Frequenz.
+- **Drei neue Decoder** · Digitalen Rundfunk mit DRM30 hören, DMR-Gesprächsgruppen auf zwei Zeitschlitzen verfolgen und unverschlüsselten STANAG-4285-Fernschreibtext lesen. Alle drei Betriebsarten lassen sich mit einem Testsignal ausprobieren.
+- **Spektrum** · Der Kontrastregler des Wasserfalls steuert auch die Regenbogenfarben in 2D und 3D. Beim Zoomen bleibt das Spektrum sichtbar.
+- **Senderwahl** · Ein Klick auf einen Sender in der Weltkarte schließt die Karte und stellt Frequenz und Betriebsart ein.
 
-[Neu in 2.9.1](https://opensdr.io/#neu) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.9.1.zip) · [Alle Änderungen](OpenSDR/CHANGELOG.md)
+[Neu in 2.9.2](https://opensdr.io/#neu) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.9.2.zip) · [Alle Änderungen](OpenSDR/CHANGELOG.md)
 
 ### NAVTEX, APRS und HFDL
 
@@ -44,7 +44,7 @@ OpenSDR ist ein freier Radioempfänger im Browser. Über öffentliche KiwiSDR l�
 
 **[STANAG](OpenSDR/README.md#stanag-4285)** oder **Umschalt+S** öffnet den Kurzwellen-Decoder mit Qualitätsbalken, automatischer Datenratenerkennung und Ausgabe in ITA2, ASCII oder HEX. Die Suche nach **STANAG 4285** zeigt 83 Frequenzen mit dokumentierten Klartextaussendungen. Die Signalanalyse erkennt STANAG 4285 und misst bei Zweiton-FSK Baudrate und Frequenzabstand.
 
-Alle sechs Decoder lassen sich unter **Einstellungen → Quelle → Testsignal** ohne Hardware ausprobieren.
+Alle drei Betriebsarten lassen sich unter **Einstellungen → Quelle → Testsignal** ohne Hardware ausprobieren.
 
 ### ADS-B und Flugspuren auf der Weltkarte
 
@@ -144,7 +144,7 @@ KiwiSDR unterstützt AM, USB, LSB, CW, RTTY, SSTV, WFAX, DCF77, DGNSS, FT4, FT8 
 
 **Bei Zugriffsproblemen** öffnet der gelbe oder rote Button in der Auswahl die Anleitung. HTTPS-Empfänger mit sicheren WebSockets benötigen keine Ausnahme für unsichere Inhalte. Alternativ lässt sich **OpenSDR-Kiwi.html** aus der Auswahl herunterladen und lokal in Chrome öffnen. HTTP bleibt unverschlüsselt.
 
-[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.9.1.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
+[KiwiSDR-Anleitung und Datenschutz](docs/kiwisdr.md) · [Startfertiges ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.9.2.zip) · [Versionshinweise](OpenSDR/CHANGELOG.md)
 
 ### Verzeichnisstruktur
 
@@ -202,13 +202,13 @@ Beiträge zu Code, Tests, Daten und Übersetzungen sind willkommen. Ideen und W�
 
 OpenSDR is a free software-defined radio that runs in a web browser. Public KiwiSDR receivers make it possible to listen to shortwave around the world without a local antenna. For local reception, OpenSDR supports RTL-SDR and the [SDRplay RSPduo](OpenSDR/RSP.md) over USB. The interface is available in German, English, French, Italian, Spanish, Dutch, Polish and Portuguese.
 
-### [OpenSDR 2.9.1](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.1) · Station map, KiwiSDR and RC-28
+### [OpenSDR 2.9.2](https://github.com/UlrichThiess/OpenSDR/releases/tag/v2.9.2) · DRM30, DMR and STANAG 4285
 
-- **World map** · The globe next to the result count shows the filtered station list on the map. **Esc** closes this view. **W** reopens the world map with the previous settings.
-- **KiwiSDR** · Double-click the frequency axis to see the receiver’s full range, typically 0 to 30 MHz. OpenSDR waits up to five seconds for the first audio packet from a saved receiver.
-- **ICOM RC-28** · The frequency grid and labels follow the tuning step. Selecting a coarser step rounds the frequency to the nearest multiple.
+- **Three new decoders** · Listen to DRM30 broadcasts, follow DMR talkgroups across two time slots and read clear text sent over STANAG 4285. Each mode includes a test signal.
+- **Spectrum** · Waterfall contrast now controls the rainbow colours in both 2D and 3D. The spectrum stays visible while zooming.
+- **Station selection** · Selecting a station on the world map closes the map and sets the frequency and mode.
 
-[What's new in 2.9.1](https://opensdr.io/?lang=en#neu) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.9.1.zip) · [All changes](OpenSDR/CHANGELOG.md)
+[What's new in 2.9.2](https://opensdr.io/?lang=en#neu) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.9.2.zip) · [All changes](OpenSDR/CHANGELOG.md)
 
 ### NAVTEX, APRS and HFDL
 
@@ -231,6 +231,12 @@ Try all five decoders without hardware under **Settings → Source → Test sign
 ### Digital Radio Mondiale
 
 **[DRM](OpenSDR/README.md#drm)** receives digital broadcasts on long, medium and short waves. The station list and radio dial select DRM automatically. The DRM panel offers programme selection, audio quality, radio text and slides.
+
+### DMR and STANAG 4285
+
+**[DMR](OpenSDR/README.md#dmr)** displays both time slots, colour code, radio IDs and talkgroups. With an RTL-SDR or RSPduo, select TS 1, TS 2 or automatic playback of unencrypted voice calls.
+
+**[STANAG 4285](OpenSDR/README.md#stanag-4285)** detects the data rate and interleaving. The station list includes 83 documented frequencies. The decoder displays ITA2, ASCII or hexadecimal data. It does not decrypt transmissions.
 
 ### ADS-B and aircraft tracks on the world map
 
@@ -330,7 +336,7 @@ KiwiSDR supports AM, USB, LSB, CW, RTTY, SSTV, WFAX, DCF77, DGNSS, FT4, FT8 and 
 
 **Connection problems?** The yellow or red button in the list opens the troubleshooting guide. HTTPS receivers with secure WebSockets need no exception for insecure content. Another option is to download **OpenSDR-Kiwi.html** from the list and open it locally in Chrome. HTTP traffic remains unencrypted.
 
-[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.9.1.zip) · [Release notes](OpenSDR/CHANGELOG.md)
+[KiwiSDR guide and privacy](docs/kiwisdr.md) · [Ready-to-run ZIP](https://github.com/UlrichThiess/OpenSDR/archive/refs/tags/v2.9.2.zip) · [Release notes](OpenSDR/CHANGELOG.md)
 
 ### Directory layout
 
