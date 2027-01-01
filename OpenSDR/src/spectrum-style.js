@@ -53,8 +53,29 @@ export function spectrumStroke(ctx, height, palette, bounds, colorBounds = bound
     return spectrumGradient(ctx, height, bounds, colorBounds, contrast, steps, colors);
 }
 
-export function paintSpectrumTrace(ctx, { width, height, levelAt, bounds, palette, colorBounds = bounds, contrast, lineWidth = .75 }) {
-    const stroke = spectrumStroke(ctx, height, palette, bounds, colorBounds, contrast);
+// Im geglaetteten HF-Spektrum liegen schwache Spitzen oft nur wenige dB
+// ueber dem Rauschen. Diesen Bereich auch bei grosser Pegelspanne aufspreizen.
+function signalRainbow(ctx, height, bounds, floor, top) {
+    const scale = height / (bounds.max - bounds.min);
+    const gradient = ctx.createLinearGradient(0, (bounds.max - floor) * scale, 0, (bounds.max - top) * scale);
+    // Bei hohem Kontrast die ersten Farbstufen vor dem gelben Bereich halten.
+    const db = 1 / Math.max(24, top - floor);
+    gradient.addColorStop(0, '#465cc9');
+    gradient.addColorStop(2 * db, '#4679ff');
+    gradient.addColorStop(5 * db, '#26c4ff');
+    gradient.addColorStop(8 * db, '#16f4fa');
+    gradient.addColorStop(13 * db, '#0bed89');
+    const colors = waterfallScheme('classic').palette;
+    gradient.addColorStop(.83, colors[214]);
+    gradient.addColorStop(.94, colors[240]);
+    gradient.addColorStop(1, colors[255]);
+    return gradient;
+}
+
+export function paintSpectrumTrace(ctx, { width, height, levelAt, bounds, palette, colorBounds = bounds, noiseFloor, contrast, lineWidth = .75 }) {
+    const radioRainbow = palette === 'classic' && Number.isFinite(noiseFloor);
+    const stroke = radioRainbow ? signalRainbow(ctx, height, bounds, noiseFloor, colorBounds.max)
+        : spectrumStroke(ctx, height, palette, bounds, colorBounds, contrast);
     ctx.beginPath();
     let left = -1, right = 0;
     for (let x = 0; x < Math.ceil(width); x++) {
@@ -69,5 +90,5 @@ export function paintSpectrumTrace(ctx, { width, height, levelAt, bounds, palett
     // Nur die offene Signallinie zeichnen; der Flaechenrand bekommt keinen Rahmen.
     ctx.lineTo(right, height); ctx.lineTo(left, height); ctx.closePath();
     const alpha = ctx.globalAlpha ?? 1;
-    ctx.globalAlpha = alpha * .14; ctx.fillStyle = stroke; ctx.fill(); ctx.globalAlpha = alpha;
+    ctx.globalAlpha = alpha * (radioRainbow ? .22 : .14); ctx.fillStyle = stroke; ctx.fill(); ctx.globalAlpha = alpha;
 }

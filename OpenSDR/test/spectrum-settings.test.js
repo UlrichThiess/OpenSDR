@@ -114,7 +114,7 @@ test('Sehr schnelle Glaettung reagiert flotter, bleibt geglaettet und ungueltige
 });
 
 
-test('Regenbogenlinie hellt nur dunkle Farben auf; starke Signale behalten die satten Wasserfallfarben', () => {
+test('Regenbogenlinie ohne HF-Rauschbezug hellt nur dunkle Farben auf', () => {
     const before = structuredClone(waterfallScheme('classic'));
     const palette = spectrumStroke(context(), 200, 'classic', { min: 0, max: 255 }).stops.map(stop => stop.color);
     for (let i = 0; i < 256; i++) {
@@ -124,6 +124,46 @@ test('Regenbogenlinie hellt nur dunkle Farben auf; starke Signale behalten die s
         if (i / 255 >= .58) assert.deepEqual(rgb, original);
     }
     assert.deepEqual(waterfallScheme('classic'), before);
+});
+
+test('HF-Regenbogen hebt schwache Spitzen relativ zum Rauschboden hervor und behaelt die Pegelkurve', () => {
+    const before = structuredClone(waterfallScheme('classic'));
+    for (const bounds of [{ min: -95, max: -52 }, { min: -130, max: 0 }, { min: -85, max: -60 }]) {
+        for (const contrast of [50, 100, 200]) {
+            const ctx = context(), noiseFloor = -90, colorBounds = { min: -93, max: -93 + 43 * 100 / contrast };
+            const options = { width: 5, height: 325, levelAt: x => [-90, -88, -85, -82, -77][x],
+                bounds, palette: 'classic', colorBounds };
+            paintSpectrumTrace(ctx, options);
+            paintSpectrumTrace(ctx, { ...options, noiseFloor });
+            assert.deepEqual(ctx.lines[1].path, ctx.lines[0].path);
+            const { axis, stops } = ctx.lines[1].color;
+            const dbAt = ({ at }) => bounds.max - (axis[1] + at * (axis[3] - axis[1])) / 325 * (bounds.max - bounds.min);
+            assert.ok(Math.abs(dbAt(stops[0]) - noiseFloor) < 1e-6);
+            assert.ok(Math.abs(dbAt(stops.at(-1)) - colorBounds.max) < 1e-6);
+            assert.ok(stops.every(({ at }, i) => !i || at > stops[i - 1].at));
+            const [noise, , weak, cyan, green] = stops.slice(0, 5).map(({ color }) =>
+                color.slice(1).match(/../g).map(channel => parseInt(channel, 16)));
+            assert.ok(dbAt(stops[2]) <= noiseFloor + 5.001 && weak[1] >= noise[1] + 85);
+            assert.ok(cyan[1] > 220 && cyan[2] > 220 && green[1] > green[2]);
+            assert.equal(stops.at(-1).color, before.palette[255]);
+            assert.strictEqual(ctx.fillColor, ctx.lines[1].color);
+            assert.equal(ctx.globalAlpha, 1);
+        }
+    }
+    assert.deepEqual(waterfallScheme('classic'), before);
+});
+
+test('HF-Rauschbezug laesst die uebrigen Spektrumfarben unveraendert', () => {
+    for (const palette of ['gray', 'green', 'blue', 'red', 'fire', 'viridis']) {
+        const ctx = context(), options = { width: 2, height: 100, bounds: { min: -95, max: -52 },
+            levelAt: x => x ? -70 : -90, palette };
+        paintSpectrumTrace(ctx, options);
+        const alpha = ctx.fillAlpha;
+        paintSpectrumTrace(ctx, { ...options, noiseFloor: -90 });
+        assert.deepEqual(ctx.gradients[0]?.stops, ctx.gradients[1]?.stops);
+        assert.equal(ctx.fillAlpha, alpha);
+        if (!ctx.gradients.length) assert.equal(ctx.lines[1].color, ctx.lines[0].color);
+    }
 });
 
 test('Linie und Fuellflaeche verwenden denselben vertikalen Farbverlauf unabhaengig von Frequenz und Glaettung', () => {

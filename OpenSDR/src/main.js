@@ -1971,18 +1971,21 @@ function paintCharts(utc = Date.now()) {
     const { floor, range } = levels;
     const waterfallRange = range / (state.contrast / 100);
     const bounds = spectrumBounds(), displayRange = bounds.max - bounds.min;
+    const spectrumPalette = $('spectrum-palette').value;
+    const colorBounds = { min: floor - 3, max: floor - 3 + waterfallRange };
     if (threeD) {
         if (levels.initialized && (fresh || !spectrumHistory.length)) spectrumHistory.push(smooth, now, measured, centerHz);
         spectrumHistory.paint(ctx, { width: chart.width, height: chart.height, bounds,
             perspective: Number($('spectrum-angle').value),
-            colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, palette: $('spectrum-palette').value,
+            colorBounds, palette: spectrumPalette,
             rate, centerHz: (view.min + view.max) / 2, peakRate: measured, peakCenterHz: centerHz,
             zoom: rate / (view.max - view.min), ticks: axisTicks.get('spectrum') || [],
             ratio,
             peaks: $('peak-hold').value !== 'off' ? levels.peaks : null });
     } else paintSpectrumTrace(ctx, { width: chart.width, height: chart.height, bounds,
         levelAt: x => peakAtPixel(smooth, x, startBin, step),
-        palette: $('spectrum-palette').value, colorBounds: { min: floor - 3, max: floor - 3 + waterfallRange }, lineWidth: .75 * ratio });
+        palette: spectrumPalette, colorBounds, noiseFloor: floor,
+        lineWidth: (spectrumPalette === 'classic' ? 1 : .75) * ratio });
     if (!threeD && $('peak-hold').value !== 'off') {
         ctx.beginPath();
         for (let x = 0; x < chart.width; x++) {

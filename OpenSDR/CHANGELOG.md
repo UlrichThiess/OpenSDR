@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.1.12 – Schwache Signale im Regenbogenspektrum · 1. Januar 2027
+
+Im 2D-Signalspektrum hebt **Regenbogen** schwache Sender durch hellblaue und türkise Spitzen vom blauen Rauschen ab. Die Farbstufen folgen dem Rauschboden. Linie und Füllung sind etwas kräftiger. Messwerte und Wasserfall bleiben unverändert.
+
 ## 2.9.1.11 – Ruhiger Zoom im Signalspektrum · 1. Januar 2027
 
 Bei lokalen Empfängern gleicht OpenSDR den Einfluss der FFT-Auflösung auf den angezeigten Rauschpegel aus. Der Kanalpegel bleibt unverändert. Beim Zoomen in 2D und 3D bleibt die bisherige Kurve sichtbar, bis die neue FFT bereit ist. Glättung und Spitzenwerte folgen den Frequenzen im neuen Ausschnitt.
