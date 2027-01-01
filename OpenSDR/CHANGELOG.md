@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.9.1.13 – Regenbogen im 3D-Signalspektrum · 1. Januar 2027
+
+Die Konturen im 3D-Signalspektrum verwenden dieselben Regenbogenfarben wie die 2D-Kurve. Leicht abgedunkelte Flächen trennen die einzelnen Kurven voneinander. Schwache Signale heben sich hellblau und türkis vom Rauschen ab.
+
 ## 2.9.1.12 – Schwache Signale im Regenbogenspektrum · 1. Januar 2027
 
 Im 2D-Signalspektrum hebt **Regenbogen** schwache Sender durch hellblaue und türkise Spitzen vom blauen Rauschen ab. Die Farbstufen folgen dem Rauschboden. Linie und Füllung sind etwas kräftiger. Messwerte und Wasserfall bleiben unverändert.

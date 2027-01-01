@@ -39,6 +39,9 @@ function spectrumGradient(ctx, height, bounds, colorBounds, contrast, steps, col
 }
 
 export function spectrum3DStroke(ctx, height, palette, bounds, colorBounds = bounds, contrast = 100, contour = false) {
+    if (palette === 'classic' && Number.isFinite(colorBounds.noiseFloor)) {
+        return signalRainbow(ctx, height, bounds, colorBounds.noiseFloor, colorBounds.max, !contour);
+    }
     const scheme = waterfallScheme(palette);
     if (monochrome.has(palette)) return scheme.palette[255];
     const colors = palette === 'classic' ? contour ? contourColors : surfaceColors : scheme.palette;
@@ -53,23 +56,51 @@ export function spectrumStroke(ctx, height, palette, bounds, colorBounds = bound
     return spectrumGradient(ctx, height, bounds, colorBounds, contrast, steps, colors);
 }
 
-// Im geglaetteten HF-Spektrum liegen schwache Spitzen oft nur wenige dB
-// ueber dem Rauschen. Diesen Bereich auch bei grosser Pegelspanne aufspreizen.
-function signalRainbow(ctx, height, bounds, floor, top) {
+// Dieselben Farbstufen fuer die 2D-Linie und die 3D-Konturen. Nur die
+// deckenden 3D-Flaechen unten schattieren, damit die Profile erkennbar bleiben.
+const weakSignal = ['#465cc9', '#4679ff', '#26c4ff', '#16f4fa', '#0bed89'];
+const strongSignal = [214, 240, 255].map(i => waterfallScheme('classic').rgb[i]);
+const signalColors = [
+    ...weakSignal.map(hex => hex.slice(1).match(/../g).map(value => parseInt(value, 16))),
+    ...strongSignal
+];
+const shading = [.4, .55, .72, .84, .92, 1, 1, 1];
+const signalSurface = signalColors.map((rgb, i) => rgb.map(value => Math.round(value * shading[i])));
+const cssColor = rgb => `rgb(${rgb.join(',')})`;
+const signalCss = [...weakSignal, ...strongSignal.map(cssColor)];
+const surfaceCss = signalSurface.map(cssColor);
+
+// Schwache Spitzen auch bei grosser Pegelspanne aufspreizen. Bei hohem
+// Kontrast bleiben die ersten Farbstufen unterhalb des gelben Bereichs.
+function signalPositions(floor, top) {
+    const db = 1 / Math.max(24, top - floor);
+    return [0, 2 * db, 5 * db, 8 * db, 13 * db, .83, .94, 1];
+}
+
+function signalRainbow(ctx, height, bounds, floor, top, surface = false) {
     const scale = height / (bounds.max - bounds.min);
     const gradient = ctx.createLinearGradient(0, (bounds.max - floor) * scale, 0, (bounds.max - top) * scale);
-    // Bei hohem Kontrast die ersten Farbstufen vor dem gelben Bereich halten.
-    const db = 1 / Math.max(24, top - floor);
-    gradient.addColorStop(0, '#465cc9');
-    gradient.addColorStop(2 * db, '#4679ff');
-    gradient.addColorStop(5 * db, '#26c4ff');
-    gradient.addColorStop(8 * db, '#16f4fa');
-    gradient.addColorStop(13 * db, '#0bed89');
-    const colors = waterfallScheme('classic').palette;
-    gradient.addColorStop(.83, colors[214]);
-    gradient.addColorStop(.94, colors[240]);
-    gradient.addColorStop(1, colors[255]);
+    const colors = surface ? surfaceCss : signalCss;
+    signalPositions(floor, top).forEach((position, i) => gradient.addColorStop(position, colors[i]));
     return gradient;
+}
+
+// Nur den Farbverlauf vom Rauschboden bis Rot abtasten. So bleibt die
+// Farbaufloesung auch bei einer weit aufgezogenen Pegelachse erhalten.
+export function signalRainbowTexture({ noiseFloor, max }) {
+    const positions = signalPositions(noiseFloor, max);
+    const width = 512, pixels = new Uint8Array(width * 2 * 3);
+    for (let x = 0, stop = 1; x < width; x++) {
+        const position = x / (width - 1);
+        while (position > positions[stop]) stop++;
+        const fraction = (position - positions[stop - 1]) / (positions[stop] - positions[stop - 1]);
+        for (let row = 0; row < 2; row++) {
+            const colors = row ? signalColors : signalSurface;
+            const a = colors[stop - 1], b = colors[stop];
+            for (let c = 0; c < 3; c++) pixels[(row * width + x) * 3 + c] = Math.round(a[c] + fraction * (b[c] - a[c]));
+        }
+    }
+    return pixels;
 }
 
 export function paintSpectrumTrace(ctx, { width, height, levelAt, bounds, palette, colorBounds = bounds, noiseFloor, contrast, lineWidth = .75 }) {

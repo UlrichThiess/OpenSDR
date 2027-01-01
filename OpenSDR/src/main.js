@@ -1977,7 +1977,7 @@ function paintCharts(utc = Date.now()) {
         if (levels.initialized && (fresh || !spectrumHistory.length)) spectrumHistory.push(smooth, now, measured, centerHz);
         spectrumHistory.paint(ctx, { width: chart.width, height: chart.height, bounds,
             perspective: Number($('spectrum-angle').value),
-            colorBounds, palette: spectrumPalette,
+            colorBounds: { ...colorBounds, noiseFloor: floor }, palette: spectrumPalette,
             rate, centerHz: (view.min + view.max) / 2, peakRate: measured, peakCenterHz: centerHz,
             zoom: rate / (view.max - view.min), ticks: axisTicks.get('spectrum') || [],
             ratio,

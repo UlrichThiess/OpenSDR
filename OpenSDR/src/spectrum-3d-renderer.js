@@ -63,7 +63,7 @@ export class Spectrum3DRenderer {
             // Der automatische Rauschboden aendert sich mit jedem FFT. Seine Farben
             // duerfen wie die Profile einen Grafikauftrag nachlaufen, sonst wird nie
             // ein fertiges Bild verwendet. Geometrie und Bedienwerte muessen passen.
-            const frameKey = JSON.stringify([key, colorBounds.min, colorBounds.max]);
+            const frameKey = JSON.stringify([key, colorBounds.min, colorBounds.max, colorBounds.noiseFloor]);
             const changed = frameKey !== this.lastKey || profiles.length !== this.lastProfiles?.length || profiles.some((profile, i) => profile !== this.lastProfiles[i]);
             if (!this.pending && changed) {
                 const id = ++this.serial, profileData = this.transfer.encode(profiles);

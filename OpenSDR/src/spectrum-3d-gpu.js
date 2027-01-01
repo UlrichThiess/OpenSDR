@@ -1,13 +1,14 @@
-import { spectrum3DPalette } from './spectrum-style.js';
+import { signalRainbowTexture, spectrum3DPalette } from './spectrum-style.js';
 import { levelFraction } from './level-scale.js';
 import { createSpectrumContext } from './graphics-capability.js';
 
 const vertexSource = `
 attribute vec2 point;
 uniform vec4 plane;
+uniform vec2 colorAxis;
 varying float level;
 void main() {
-    level = point.y;
+    level = colorAxis.x + point.y * colorAxis.y;
     gl_Position = vec4((plane.x + point.x * plane.y) * 2.0 - 1.0,
         1.0 - (plane.z - point.y * plane.w) * 2.0, 0.0, 1.0);
 }`;
@@ -19,13 +20,22 @@ uniform float dark;
 uniform float alpha;
 varying float level;
 void main() {
-    vec3 color = texture2D(colors, vec2((0.5 + clamp(level, 0.0, 1.0) * 31.0) / 32.0, row)).rgb;
+    vec3 color = texture2D(colors, vec2(level, row)).rgb;
     color = mix(color, vec3(6.0, 15.0, 27.0) / 255.0, dark);
     gl_FragColor = vec4(color * alpha, alpha);
 }`;
 
-// Dieselben 32 Farbstuetzstellen wie der Canvas-Verlauf, Flaeche und Kontur getrennt.
+// Pegel auf die Texelmitten abbilden. CLAMP_TO_EDGE haelt die Randfarben.
+export function spectrum3DColorAxis(palette, bounds, colorBounds, columns) {
+    const span = (columns - 1) / columns, first = .5 / columns;
+    if (palette !== 'classic' || !Number.isFinite(colorBounds.noiseFloor)) return [first, span];
+    const scale = span / (colorBounds.max - colorBounds.noiseFloor);
+    return [first + (bounds.min - colorBounds.noiseFloor) * scale, (bounds.max - bounds.min) * scale];
+}
+
+// Dieselben Farbstuetzstellen wie der Canvas-Verlauf, Flaeche und Kontur getrennt.
 export function spectrum3DTexture(palette, bounds, colorBounds = bounds, contrast = 100) {
+    if (palette === 'classic' && Number.isFinite(colorBounds.noiseFloor)) return signalRainbowTexture(colorBounds);
     const pixels = new Uint8Array(32 * 2 * 3);
     for (let row = 0; row < 2; row++) {
         const colors = spectrum3DPalette(palette, !!row);
@@ -65,7 +75,7 @@ export class Spectrum3DGpu {
         gl.deleteShader(vertex); gl.deleteShader(fragment);
         if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { const error = gl.getProgramInfoLog(program); gl.deleteProgram(program); throw new Error(error); }
         gl.useProgram(program);
-        this.uniforms = Object.fromEntries(['plane', 'colors', 'row', 'dark', 'alpha'].map(name => [name, gl.getUniformLocation(program, name)]));
+        this.uniforms = Object.fromEntries(['plane', 'colors', 'colorAxis', 'row', 'dark', 'alpha'].map(name => [name, gl.getUniformLocation(program, name)]));
         this.buffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
         const point = gl.getAttribLocation(program, 'point'); gl.enableVertexAttribArray(point); gl.vertexAttribPointer(point, 2, gl.FLOAT, false, 0, 0);
         this.texture = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texture);
@@ -81,7 +91,7 @@ export class Spectrum3DGpu {
             if (!this.initialize() || this.gl.isContextLost()) return false;
             const gl = this.gl, u = this.uniforms;
             const pixelWidth = Math.max(1, Math.round(width)), pixelHeight = Math.max(1, Math.round(height));
-            const colorKey = JSON.stringify([palette, bounds.min, bounds.max, colorBounds.min, colorBounds.max, contrast]);
+            const colorKey = JSON.stringify([palette, bounds.min, bounds.max, colorBounds.min, colorBounds.max, colorBounds.noiseFloor, contrast]);
             const key = JSON.stringify([pixelWidth, pixelHeight, colorKey, lineWidth, planes]);
             const changed = key !== this.lastKey || profiles.length !== this.lastProfiles.length || profiles.some((profile, i) => profile !== this.lastProfiles[i]);
             if (changed) {
@@ -89,7 +99,10 @@ export class Spectrum3DGpu {
                 if (this.canvas.height !== pixelHeight) this.canvas.height = pixelHeight;
                 gl.viewport(0, 0, pixelWidth, pixelHeight); gl.clear(gl.COLOR_BUFFER_BIT);
                 if (this.textureKey !== colorKey) {
-                    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 32, 2, 0, gl.RGB, gl.UNSIGNED_BYTE, spectrum3DTexture(palette, bounds, colorBounds, contrast));
+                    const pixels = spectrum3DTexture(palette, bounds, colorBounds, contrast);
+                    const columns = pixels.length / (2 * 3);
+                    gl.uniform2f(u.colorAxis, ...spectrum3DColorAxis(palette, bounds, colorBounds, columns));
+                    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, columns, 2, 0, gl.RGB, gl.UNSIGNED_BYTE, pixels);
                     this.textureKey = colorKey;
                 }
                 const needed = profiles.reduce((sum, values) => sum + values.length * 8, 0);
